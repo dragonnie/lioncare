@@ -1,0 +1,92 @@
+---
+// 核心价值主张：大字断言 + 发布策略注脚（左右不对称，注脚下沉错位）
+import { home } from '../../data';
+import type { Locale } from '../../utils/i18n';
+
+interface Props {
+  locale: Locale;
+}
+
+const { locale } = Astro.props;
+const h = home[locale];
+---
+
+<section class="section statement" aria-labelledby="statement-title">
+  <div class="container statement__grid">
+    <div class="statement__main">
+      <div class="section__head" data-reveal>
+        <p class="eyebrow">
+          <span class="eyebrow__line"></span>
+          <span>{h.valueProposition.label}</span>
+        </p>
+        <h2 id="statement-title" class="statement__text" data-reveal style="--reveal-order: 1">
+          {h.valueProposition.text}
+        </h2>
+      </div>
+    </div>
+
+    <aside class="statement__note" data-reveal style="--reveal-order: 2">
+      <p class="statement__note-label">{h.launchStrategy.label}</p>
+      <p class="statement__note-body">{h.launchStrategy.text}</p>
+    </aside>
+  </div>
+</section>
+
+<style>
+  .statement {
+    background: var(--color-bg);
+    border-bottom: var(--rule-hairline);
+  }
+
+  .statement__grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+    gap: clamp(2.5rem, 6vw, 6rem);
+    align-items: start;
+  }
+
+  .statement__text {
+    font-family: var(--font-serif);
+    font-size: clamp(1.5rem, 2.6vw, 2.1rem);
+    font-weight: var(--weight-semibold);
+    line-height: var(--leading-snug);
+    letter-spacing: var(--tracking-tight);
+    color: var(--color-heading);
+    text-wrap: pretty;
+  }
+
+  .statement__note {
+    margin-top: clamp(2rem, 6vw, 5.5rem); /* 错位下沉：打破对齐网格 */
+    padding: var(--space-6);
+    background: var(--color-surface);
+    border: var(--rule-hairline);
+    border-top: 2px solid var(--color-gold-600);
+    box-shadow: var(--shadow-md);
+  }
+
+  .statement__note-label {
+    font-family: var(--font-sans);
+    font-size: var(--text-xs);
+    font-weight: var(--weight-semibold);
+    letter-spacing: var(--tracking-caps);
+    text-transform: uppercase;
+    color: var(--color-gold-700);
+    margin-bottom: var(--space-4);
+  }
+
+  .statement__note-body {
+    font-size: var(--text-sm);
+    line-height: var(--leading-relaxed);
+    color: var(--color-text-secondary);
+  }
+
+  @media (max-width: 900px) {
+    .statement__grid {
+      grid-template-columns: 1fr;
+      gap: var(--space-6);
+    }
+    .statement__note {
+      margin-top: 0;
+    }
+  }
+</style>

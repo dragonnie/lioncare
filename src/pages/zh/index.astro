@@ -1,0 +1,14 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import SiteNav from '../../components/SiteNav.astro';
+import HomePage from '../../components/home/HomePage.astro';
+import { site } from '../../data';
+
+const locale = 'zh' as const;
+const s = site[locale];
+---
+
+<BaseLayout locale={locale} title={`${s.name} — ${s.tagline}`} description={s.slogan}>
+  <SiteNav slot="nav" locale={locale} />
+  <HomePage locale={locale} />
+</BaseLayout>

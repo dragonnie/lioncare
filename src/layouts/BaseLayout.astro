@@ -1,0 +1,120 @@
+---
+import '../styles/global.css';
+import '../styles/chrome.css';
+import '../styles/sections.css';
+import LocaleSwitcher from '../components/LocaleSwitcher.astro';
+import { site as siteData } from '../data/site';
+import { navigation } from '../data/nav';
+import type { Locale } from '../utils/i18n';
+
+interface Props {
+  locale: Locale;
+  title: string;
+  description?: string;
+}
+
+const {
+  locale,
+  title,
+  description,
+} = Astro.props;
+
+const canonicalURL = new URL(Astro.url.pathname, Astro.site ?? 'https://www.lioncare.sg');
+const ogImage = Astro.site ? new URL('/favicon.svg', Astro.site) : null;
+
+const site = siteData[locale];
+const footerNav = navigation[locale].items;
+const siteSlogan = siteData[locale].slogan;
+---
+
+<!doctype html>
+<html lang={locale}>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description ?? siteSlogan} />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="canonical" href={canonicalURL} />
+
+    <!-- Open Graph / 社交占位 -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="LIONCARE" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonicalURL} />
+    <meta property="og:image" content={ogImage} />
+    <meta property="og:locale" content={locale === 'zh' ? 'zh_CN' : 'en_US'} />
+    <meta name="twitter:card" content={ogImage ? 'summary_large_image' : 'summary'} />
+    <meta name="twitter:title" content={title} />
+    <meta name="twitter:description" content={description} />
+    {ogImage && <meta name="twitter:image" content={ogImage} />}
+
+    <meta name="generator" content={Astro.generator} />
+
+    <!-- 动效降级开关：加 .js 后入场动画才启用；
+         若动效脚本 3 秒内未执行（加载失败/被拦截），移除 .js 保证内容始终可见 -->
+    <script is:inline>
+      document.documentElement.classList.add('js');
+      setTimeout(function () {
+        if (!document.documentElement.hasAttribute('data-reveal')) {
+          document.documentElement.classList.remove('js');
+        }
+      }, 3000);
+    </script>
+
+    <!-- 导航滚动阴影：在 body 渲染完后追加，不影响渲染 -->
+    <script is:inline>
+      (function () {
+        var header = document.querySelector('.site-header');
+        if (!header) return;
+        window.addEventListener('scroll', function () {
+          header.classList.toggle('is-scrolled', window.scrollY > 8);
+        }, { passive: true });
+      })();
+    </script>
+  </head>
+
+  <body>
+    <a class="skip-link" href="#main">Skip to content / 跳到正文</a>
+
+    <header class="site-header">
+      <div class="container site-header__inner">
+        <a class="site-logo" href={`/${locale}/`} aria-label="LIONCARE 首页">LIONCARE</a>
+
+        <slot name="nav">
+          <nav class="site-nav" aria-label="Primary / 主导航">
+            <a href={`/${locale}/`}>首页</a>
+            <!-- 默认占位导航；正式导航由页面通过 <slot name="nav"> 传入 SiteNav -->
+          </nav>
+        </slot>
+
+        <slot name="locale-switcher">
+          <LocaleSwitcher locale={locale} />
+        </slot>
+      </div>
+    </header>
+
+    <main id="main" class="site-main">
+      <slot />
+    </main>
+
+    <footer class="site-footer">
+      <div class="container site-footer__inner">
+        <div>
+          <p class="site-footer__logo">LIONCARE</p>
+          <p class="site-footer__tag">{site.brandLine}</p>
+        </div>
+        <nav class="site-footer__nav" aria-label="Footer / 页脚导航">
+          {footerNav.map((item) => (
+            <a href={`/${locale}${item.href}`}>{item.label}</a>
+          ))}
+        </nav>
+      </div>
+      <div class="container site-footer__base">
+        <p>© {new Date().getFullYear()} 狮城医管家. All rights reserved.</p>
+        <p>{site.location}</p>
+      </div>
+    </footer>
+  </body>
+</html>

@@ -1,0 +1,64 @@
+---
+// 产品架构：1 + 4 + N 结构表（编辑式细线表）
+import { home } from '../../data';
+import type { Locale } from '../../utils/i18n';
+
+interface Props {
+  locale: Locale;
+}
+
+const { locale } = Astro.props;
+const h = home[locale];
+const a = h.architecture;
+---
+
+<section class="section architecture" aria-labelledby="architecture-title">
+  <div class="container">
+    <div class="section__head" data-reveal>
+      <p class="eyebrow">
+        <span class="eyebrow__line"></span>
+      </p>
+      <h2 id="architecture-title" class="section__title section__title--display-3">
+        {a.headline}
+      </h2>
+    </div>
+
+    <div class="table-scroll" data-reveal style="--reveal-order: 1">
+      <table class="data-table">
+        <thead>
+          <tr>
+            {a.headers.map((head) => <th scope="col">{head}</th>)}
+          </tr>
+        </thead>
+        <tbody>
+          {
+            a.rows.map((row) => (
+              <tr>
+                <td>{row.layer}</td>
+                <td>
+                  <strong>{row.product}</strong>
+                </td>
+                <td>{row.role}</td>
+              </tr>
+            ))
+          }
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<style>
+  .architecture {
+    background: var(--color-bg);
+  }
+
+  .section__title--display-3 {
+    font-size: var(--text-display-3);
+    max-width: 26ch;
+  }
+
+  .table-scroll {
+    overflow-x: auto;
+  }
+</style>

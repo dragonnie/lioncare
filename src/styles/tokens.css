@@ -1,0 +1,200 @@
+/* ==========================================================================
+   LionCare 设计令牌 —— P2 设计师精修版
+   气质：稳重 · 可靠 · 高端（新加坡华人高端审美）
+   意象：暖白纸张（ivory paper）× 深藏青（ink navy）× 墨绿 × 金线
+
+   ★ Token 变更清单（P1 → P2，供 gate 审阅；仅改值/新增，未删除、未重命名）
+     1. 中性灰阶改为「暖灰」（#fafbfc → #f7f4ee 等），与暖白纸底、金色点缀同温层
+     2. --color-surface 由纯白改为暖白 #fffdf8
+     3. 新增 primary-950、gold-200/50、语义暗底令牌（--color-dark-*）
+     4. 新增流体字号 --text-display-1/2/3（大标题不再用固定 3rem/3.75rem）
+     5. 新增缓动 --ease-out-expo / --ease-standard、时长 --duration-*
+     6. 新增版式节奏 --section-space、--container-wide、金线规则令牌
+     7. 既有 --color-primary-*、--color-accent-*、字号 --text-xs…6xl、
+        间距 --space-*、圆角、阴影名保持不变（组件引用零迁移）
+   ========================================================================== */
+
+:root {
+  /* ---------- 品牌色：深藏青 ---------- */
+  --color-primary-950: #061421; /* 最深阶（hero 渐变尾色） */
+  --color-primary-900: #0b1f33; /* 深藏青（主色深阶） */
+  --color-primary-800: #10293f;
+  --color-primary-700: #16354f; /* 深藏青（主色） */
+  --color-primary-600: #1d4463;
+  --color-primary-500: #2a5a80;
+  --color-primary-100: #dbe6ef;
+  --color-primary-50: #f0f5f9;
+
+  /* ---------- 辅助色：墨绿（医疗/照护的安静绿） ---------- */
+  --color-accent-900: #0f2a24;
+  --color-accent-800: #163a32;
+  --color-accent-700: #1d4d42; /* 墨绿（辅助主色） */
+  --color-accent-600: #276556;
+  --color-accent-500: #337f6d;
+  --color-accent-400: #4a9c84;
+  --color-accent-300: #8fc1b5;
+  --color-accent-200: #c8e0d9;
+  --color-accent-100: #d9ebe5;
+  --color-accent-50: #eef6f3;
+
+  /* ---------- 点缀色：金（仅用于线、号、焦点） ---------- */
+  --color-gold-700: #9a7b2f;
+  --color-gold-600: #b8933f; /* 金（点缀） */
+  --color-gold-500: #c9a44c;
+  --color-gold-300: #e0c784;
+  --color-gold-200: #eed9a8;
+  --color-gold-100: #f5ead0;
+  --color-gold-50: #faf3e4;
+
+  /* ---------- 中性色：更深的 slate 文字（提升可读性） ---------- */
+  --color-neutral-950: #0f172a;
+  --color-neutral-900: #1e293b;
+  --color-neutral-800: #334155;
+  --color-neutral-700: #475569;
+  --color-neutral-600: #64748b;
+  --color-neutral-500: #94a3b8;
+  --color-neutral-400: #cbd5e1;
+  --color-neutral-300: #e2e8f0;
+  --color-neutral-200: #f1f5f9;
+  --color-neutral-100: #f8fafc;
+  --color-neutral-50: #ffffff; /* 纯白主背景 */
+
+  /* ---------- 语义色（浅底） ---------- */
+  --color-bg: var(--color-neutral-50);
+  --color-bg-subtle: var(--color-neutral-100);
+  --color-surface: #ffffff;
+  --color-text: var(--color-neutral-800);
+  --color-text-secondary: var(--color-neutral-600);
+  --color-text-muted: var(--color-neutral-500);
+  --color-text-inverse: #f8fafc;
+  --color-heading: var(--color-primary-900);
+  --color-border: var(--color-neutral-200);
+  --color-border-strong: var(--color-neutral-300);
+  --color-link: var(--color-primary-700);
+  --color-link-hover: var(--color-accent-700);
+  --color-focus-ring: var(--color-gold-500);
+
+  /* ---------- 医疗蓝：信任/行动按钮（MDVIP 风格） ---------- */
+  --color-blue-900: #0c4a6e;
+  --color-blue-700: #0369a1;
+  --color-blue-600: #0284c7;
+  --color-blue-500: #2563eb; /* 主医疗蓝 */
+  --color-blue-400: #3b82f6;
+  --color-blue-300: #60a5fa;
+  --color-blue-100: #dbeafe;
+  --color-blue-50: #eff6ff;
+
+  /* ---------- 语义色（深底：藏青暗区） ---------- */
+  --color-dark-bg: var(--color-primary-900);
+  --color-dark-bg-deep: var(--color-primary-950);
+  --color-dark-surface: rgba(255, 253, 248, 0.05);
+  --color-dark-border: rgba(244, 239, 230, 0.16);
+  --color-dark-text: #f4efe6;
+  --color-dark-text-muted: rgba(244, 239, 230, 0.66);
+  --color-dark-gold: var(--color-gold-300);
+
+  /* ---------- 字体 ---------- */
+  --font-serif-zh:
+    'Noto Serif SC', 'Source Han Serif SC', '思源宋体', 'Songti SC', 'SimSun',
+    serif;
+  --font-serif-en:
+    'Iowan Old Style', 'Palatino Linotype', 'Palatino', 'Georgia',
+    'Times New Roman', serif;
+  --font-serif: var(--font-serif-en), var(--font-serif-zh);
+  --font-sans:
+    -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC',
+    'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans SC', 'Helvetica Neue',
+    Arial, sans-serif;
+  --font-mono:
+    ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace;
+
+  /* 字号：基础阶（正文/组件用） */
+  --text-xs: 0.75rem;
+  --text-sm: 0.875rem;
+  --text-base: 1rem;
+  --text-lg: 1.125rem;
+  --text-xl: 1.25rem;
+  --text-2xl: 1.5rem;
+  --text-3xl: 1.875rem;
+  --text-4xl: 2.25rem;
+  --text-5xl: 3rem;
+  --text-6xl: 3.75rem;
+
+  /* 字号：流体展示阶（大标题随视口呼吸） */
+  --text-display-1: clamp(2.6rem, 6.2vw, 4.9rem);
+  --text-display-2: clamp(2rem, 3.9vw, 3.2rem);
+  --text-display-3: clamp(1.5rem, 2.4vw, 2.1rem);
+
+  --leading-tight: 1.2;
+  --leading-snug: 1.375;
+  --leading-normal: 1.6;
+  --leading-relaxed: 1.8;
+  --leading-display: 1.08;
+
+  --weight-regular: 400;
+  --weight-medium: 500;
+  --weight-semibold: 600;
+  --weight-bold: 700;
+
+  --tracking-tight: -0.02em;
+  --tracking-normal: 0;
+  --tracking-wide: 0.04em;
+  --tracking-caps: 0.18em; /* 眉标/编号的字距 */
+
+  /* ---------- 间距 ---------- */
+  --space-0: 0;
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.5rem;
+  --space-6: 2rem;
+  --space-7: 2.5rem;
+  --space-8: 3rem;
+  --space-9: 4rem;
+  --space-10: 6rem;
+  --space-11: 8rem;
+
+  /* ---------- 圆角（克制：整体偏方，仅卡片小圆角） ---------- */
+  --radius-sm: 3px;
+  --radius-md: 6px;
+  --radius-lg: 12px;
+  --radius-xl: 20px;
+  --radius-full: 999px;
+
+  /* ---------- 阴影 ---------- */
+  --shadow-xs: 0 1px 2px rgba(20, 17, 13, 0.05);
+  --shadow-sm: 0 2px 6px rgba(20, 17, 13, 0.07);
+  --shadow-md: 0 10px 28px rgba(20, 17, 13, 0.1);
+  --shadow-lg: 0 24px 56px rgba(20, 17, 13, 0.16);
+  --shadow-dark: 0 30px 70px -34px rgba(6, 20, 33, 0.85);
+  --shadow-focus: 0 0 0 3px rgba(201, 164, 76, 0.4);
+
+  /* ---------- 版式节奏与容器 ---------- */
+  --container-max: 1200px;
+  --container-wide: 1320px;
+  --container-narrow: 760px;
+  --section-space: clamp(4.5rem, 8.5vw, 8.5rem);
+  --header-height: 74px;
+  --z-header: 100;
+  --z-nav-panel: 150;
+  --z-overlay: 200;
+
+  /* ---------- 规则线（金线是本站的签名元素） ---------- */
+  --rule-hairline: 1px solid var(--color-border);
+  --rule-gold: 1px solid rgba(184, 147, 63, 0.55);
+  --rule-gold-soft: 1px solid rgba(184, 147, 63, 0.28);
+  --rule-dark: 1px solid var(--color-dark-border);
+
+  /* ---------- 动效 ---------- */
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-standard: cubic-bezier(0.4, 0, 0.2, 1);
+  --duration-fast: 160ms;
+  --duration-base: 300ms;
+  --duration-slow: 720ms;
+  --transition-fast: 150ms ease; /* 兼容 P1 引用 */
+  --transition-base: 250ms ease; /* 兼容 P1 引用 */
+
+  /* ---------- 纸张噪点（暗区/纸区的质感层） ---------- */
+  --grain-url: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}

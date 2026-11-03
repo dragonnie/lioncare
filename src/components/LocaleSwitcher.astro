@@ -1,0 +1,94 @@
+---
+import { locales, switchLocaleHref, isSameLocale, type Locale } from '../utils/i18n';
+
+interface Props {
+  /** 当前 locale（占位用途，切换逻辑基于 pathname 计算） */
+  locale?: Locale;
+  /** 当前页面 pathname（默认取 Astro.url.pathname） */
+  pathname?: string;
+}
+
+const { pathname = Astro.url.pathname } = Astro.props;
+
+/** 统一标签，两个 locale 均显示相同文案 */
+const DISPLAY_LABELS: Record<Locale, string> = { zh: '简体', en: 'English' };
+---
+
+<nav class="locale-switcher" aria-label="Language / 语言">
+  {
+    locales.map((l, i) => (
+      <>
+        {i > 0 && <span class="locale-switcher__sep" aria-hidden="true">|</span>}
+        {isSameLocale(pathname, l) ? (
+          <span class="locale-switcher__item is-active" aria-current="page">
+            {DISPLAY_LABELS[l]}
+          </span>
+        ) : (
+          <a
+            class="locale-switcher__item"
+            href={switchLocaleHref(pathname, l)}
+            hreflang={l}
+            rel="alternate"
+          >
+            {DISPLAY_LABELS[l]}
+          </a>
+        )}
+      </>
+    ))
+  }
+</nav>
+
+<style>
+  /* ---------- Inline text switcher — serif, smaller, secondary to nav ---------- */
+  .locale-switcher {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5em;
+    font-family: var(--font-serif);
+    font-size: var(--text-xs);
+    letter-spacing: 0.03em;
+    line-height: 1;
+    color: var(--color-text-muted);
+  }
+
+  .locale-switcher__item {
+    display: inline;
+    color: inherit;
+    text-decoration: none;
+    white-space: nowrap;
+    transition: color var(--duration-base) var(--ease-standard);
+  }
+
+  /* Inactive link hover: gold tint */
+  .locale-switcher__item:hover {
+    color: var(--color-gold-600);
+  }
+
+  /* Active language: gold + semibold */
+  .locale-switcher__item.is-active {
+    color: var(--color-gold-700);
+    font-weight: var(--weight-semibold);
+    cursor: default;
+  }
+
+  /* Muted pipe separator between labels */
+  .locale-switcher__sep {
+    display: inline;
+    color: var(--color-neutral-400);
+    user-select: none;
+  }
+
+  /* Focus-visible ring on clickable links only */
+  .locale-switcher__item:not(.is-active):focus-visible {
+    outline: 2px solid var(--color-focus-ring);
+    outline-offset: 2px;
+    border-radius: 1px;
+  }
+
+  /* Respect reduced-motion preference */
+  @media (prefers-reduced-motion: reduce) {
+    .locale-switcher__item {
+      transition: none;
+    }
+  }
+</style>

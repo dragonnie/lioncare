@@ -1,0 +1,56 @@
+---
+// 首页装配：数据驱动的九个分区 + 入场动效脚本
+import type { Locale } from '../../utils/i18n';
+import Hero from './Hero.astro';
+import StatsBar from './StatsBar.astro';
+import Statement from './Statement.astro';
+import Positioning from './Positioning.astro';
+import Architecture from './Architecture.astro';
+import Benefits from './Benefits.astro';
+import SolutionsGrid from './SolutionsGrid.astro';
+import Pricing from './Pricing.astro';
+import ClosingCta from './ClosingCta.astro';
+
+interface Props {
+  locale: Locale;
+}
+
+const { locale } = Astro.props;
+---
+
+<div class="home">
+  <Hero locale={locale} />
+  <StatsBar locale={locale} />
+  <Statement locale={locale} />
+  <Positioning locale={locale} />
+  <Architecture locale={locale} />
+  <Benefits locale={locale} />
+  <SolutionsGrid locale={locale} />
+  <Pricing locale={locale} />
+  <ClosingCta locale={locale} />
+</div>
+
+<script>
+  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const targets = document.querySelectorAll<HTMLElement>('[data-reveal]');
+
+  document.documentElement.setAttribute('data-reveal', 'on');
+
+  if (reduce || !('IntersectionObserver' in window)) {
+    targets.forEach((el) => el.classList.add('is-revealed'));
+  } else {
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add('is-revealed');
+            observer.unobserve(entry.target);
+          }
+        });
+      },
+      { rootMargin: '0px 0px -6% 0px', threshold: 0.1 }
+    );
+
+    targets.forEach((el) => observer.observe(el));
+  }
+</script>

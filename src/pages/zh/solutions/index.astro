@@ -1,0 +1,205 @@
+---
+import BaseLayout from '../../../layouts/BaseLayout.astro';
+import SiteNav from '../../../components/SiteNav.astro';
+import { solutions, site } from '../../../data';
+
+const locale = 'zh' as const;
+const s = solutions[locale];
+const brand = site[locale];
+---
+
+<BaseLayout locale={locale} title={`${brand.name} — ${s.title}`} description="四大医疗解决方案：极速通道、重大疾病管理、主动健康与中新双主场管家">
+  <SiteNav slot="nav" locale={locale} />
+
+  <!-- 页头 -->
+  <section class="section section--dark grain">
+    <div class="container container--wide" style="max-width:var(--container-narrow)">
+      <p class="eyebrow"><span class="eyebrow__line"></span>解决方案</p>
+      <h1 class="section__title">{s.title}<span class="section__en">Four core solutions</span></h1>
+    </div>
+  </section>
+
+  <!-- 四大方案循环 -->
+  {s.solutions.map((sol, si) => (
+    <section class:list={['section', si % 2 === 1 && 'section--tint', 'grain', 'solution-section']}>
+      <div class="container container--wide" style="max-width:var(--container-wide)">
+        <div class="solution-block">
+          <div class="solution-block__head">
+            <p class="eyebrow"><span class="eyebrow__line"></span>{sol.englishTitle}</p>
+            <h2 class="solution-block__title">{sol.title}</h2>
+            <p class="solution-block__tagline">{sol.tagline}</p>
+          </div>
+
+          {/* 表格（有 headers/rows 的方案） */}
+          {sol.headers && sol.rows && (
+            <div class="solution-block__table-wrap reveal" data-reveal style="--reveal-order:0">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    {sol.headers.map((h) => <th>{h}</th>)}
+                  </tr>
+                </thead>
+                <tbody>
+                  {sol.rows.map((row) => (
+                    <tr>
+                      {Object.values(row).map((cell: string) => <td>{cell}</td>)}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+
+          {/* 服务边界声明 */}
+          {sol.serviceBoundary && (
+            <div class="solution-block__disclaimer reveal" data-reveal style="--reveal-order:1">
+              <strong>{sol.serviceBoundary.label}：</strong>{sol.serviceBoundary.text}
+            </div>
+          )}
+
+          {/* 收费逻辑 */}
+          {sol.feeLogic && (
+            <div class="solution-block__fee reveal" data-reveal style="--reveal-order:1">
+              <strong>{sol.feeLogic.label}：</strong>
+              <ul>
+                {sol.feeLogic.items.map((item: string) => <li>{item}</li>)}
+              </ul>
+            </div>
+          )}
+
+          {/* 会员权益与项目收费关系 */}
+          {sol.pricingRelation && (
+            <div class="solution-block__fee reveal" data-reveal style="--reveal-order:1">
+              <strong>{sol.pricingRelation.label}：</strong>
+              <ul>
+                {sol.pricingRelation.items.map((item: string) => <li>{item}</li>)}
+              </ul>
+            </div>
+          )}
+
+          {/* 产品原则 */}
+          {sol.principles && (
+            <div class="solution-block__disclaimer reveal" data-reveal style="--reveal-order:1">
+              <strong>{sol.principles.label}：</strong>{sol.principles.text}
+            </div>
+          )}
+
+          {/* 差异化定位 */}
+          {sol.differentiation && (
+            <div class="solution-block__diff reveal" data-reveal style="--reveal-order:1">
+              <strong>{sol.differentiation.label}：</strong>{sol.differentiation.text}
+            </div>
+          )}
+        </div>
+      </div>
+    </section>
+  ))}
+</BaseLayout>
+
+<style>
+.solution-section {
+  padding-block: clamp(3rem, 6vw, 6rem);
+}
+
+.solution-block {
+  max-width: var(--container-wide);
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: clamp(1.5rem, 3vw, 2.5rem);
+}
+
+.solution-block__head {
+  max-width: var(--container-narrow);
+}
+
+.solution-block__title {
+  font-family: var(--font-serif);
+  font-size: clamp(1.75rem, 3vw, 2.5rem);
+  font-weight: var(--weight-semibold);
+  letter-spacing: var(--tracking-tight);
+  color: var(--color-heading);
+  line-height: var(--leading-display);
+  text-wrap: balance;
+  margin-bottom: var(--space-4);
+}
+
+.solution-block__tagline {
+  font-size: var(--text-lg);
+  line-height: var(--leading-relaxed);
+  color: var(--color-text-secondary);
+  max-width: 64ch;
+}
+
+.solution-block__table-wrap {
+  overflow-x: auto;
+}
+
+.solution-block__disclaimer,
+.solution-block__fee {
+  padding: var(--space-5) var(--space-6);
+  background: rgba(184, 147, 63, 0.07);
+  border-inline-start: 3px solid var(--color-gold-600);
+  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+  font-size: var(--text-sm);
+  line-height: var(--leading-normal);
+  color: var(--color-text-secondary);
+}
+
+.solution-block__disclaimer strong,
+.solution-block__fee strong {
+  font-family: var(--font-serif);
+  color: var(--color-heading);
+  letter-spacing: var(--tracking-tight);
+}
+
+.solution-block__fee ul {
+  margin-top: var(--space-3);
+  padding-inline-start: var(--space-5);
+  list-style: disc;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.solution-block__diff {
+  padding: var(--space-6) var(--space-7);
+  background: var(--color-primary-900);
+  color: var(--color-text-inverse);
+  border-radius: var(--radius-sm);
+  font-size: var(--text-lg);
+  font-family: var(--font-serif);
+  letter-spacing: var(--tracking-tight);
+  line-height: var(--leading-snug);
+}
+
+.solution-block__diff strong {
+  display: block;
+  font-family: var(--font-sans);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-medium);
+  letter-spacing: var(--tracking-caps);
+  text-transform: uppercase;
+  color: var(--color-gold-500);
+  margin-bottom: var(--space-3);
+}
+
+/* 入场动效 */
+.solution-block__table-wrap,
+.solution-block__disclaimer,
+.solution-block__fee,
+.solution-block__diff {
+  opacity: 0;
+  transform: translateY(18px);
+}
+.solution-block__table-wrap.is-revealed,
+.solution-block__disclaimer.is-revealed,
+.solution-block__fee.is-revealed,
+.solution-block__diff.is-revealed {
+  opacity: 1;
+  transform: none;
+  transition:
+    opacity 0.65s var(--ease-out-expo),
+    transform 0.65s var(--ease-out-expo);
+  transition-delay: calc(var(--reveal-order, 0) * 70ms);
+}
+</style>

@@ -1,0 +1,20 @@
+---
+// 根路径 -> /en/（meta refresh + 脚本兜底，静态托管友好）
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Redirecting to the English site…</title>
+    <meta http-equiv="refresh" content="0; url=/en/" />
+    <link rel="canonical" href="https://www.lioncare.sg/en/" />
+    <script is:inline>
+      location.replace('/en/');
+    </script>
+  </head>
+  <body>
+    <p><a href="/en/">Go to English site / 进入英文站</a></p>
+  </body>
+</html>

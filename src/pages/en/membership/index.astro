@@ -1,0 +1,175 @@
+---
+import BaseLayout from '../../../layouts/BaseLayout.astro';
+import SiteNav from '../../../components/SiteNav.astro';
+import { membership, site } from '../../../data';
+
+const locale = 'en' as const;
+const s = membership[locale];
+const brand = site[locale];
+---
+
+<BaseLayout locale={locale} title={`${brand.name} — ${s.title}`} description={s.intro}>
+  <SiteNav slot="nav" locale={locale} />
+
+  <!-- 页头 -->
+  <section class="section section--dark grain">
+    <div class="container container--wide" style="max-width:var(--container-narrow)">
+      <p class="eyebrow"><span class="eyebrow__line"></span>Membership benefits</p>
+      <h1 class="section__title">{s.title}</h1>
+      <p class="section__lede">{s.intro}</p>
+    </div>
+  </section>
+
+  <!-- 五项权益 -->
+  <section class="section">
+    <div class="container container--wide">
+      <p class="eyebrow"><span class="eyebrow__line"></span>{s.benefitsLabel}</p>
+      <ol class="benefits-list">
+        {s.benefits.map((b, i) => (
+          <li class:list={['benefit-card', 'js', 'reveal']} data-reveal style={`--reveal-order:${i}`}>
+            <div class="benefit-card__body">
+              <h3 class="benefit-card__title">{b.title}</h3>
+              <p class="benefit-card__text">{b.description}</p>
+            </div>
+          </li>
+        ))}
+      </ol>
+    </div>
+  </section>
+
+  <!-- 价格与首发理由 -->
+  <section class="section section--tint grain">
+    <div class="container container--wide" style="max-width:var(--container-narrow);display:grid;grid-template-columns:1fr 1fr;gap:clamp(2rem,4vw,4rem)">
+      <div class="reveal" data-reveal>
+        <p class="eyebrow"><span class="eyebrow__line"></span>Annual price</p>
+        <div class="price-tag">{s.price}</div>
+        <p class="section__lede" style="margin-top:var(--space-4);font-size:var(--text-sm);color:var(--color-text-muted)">What a member buys is a one-year family medical management relationship, not a set of vouchers or a few isolated services.</p>
+      </div>
+      <div class="reveal" data-reveal>
+        <p class="eyebrow"><span class="eyebrow__line"></span>{s.singleTier.label}</p>
+        <ol class="reason-list">
+          {s.singleTier.reasons.map((r) => (
+            <li class="reason-list__item" style="--reveal-order:{i}" data-reveal>
+              <strong>{r.title}</strong>
+              <span>{r.detail}</span>
+            </li>
+          ))}
+        </ol>
+      </div>
+    </div>
+  </section>
+
+  <script is:inline define:vars={[{ reveal: Array.from(document.querySelectorAll('[data-reveal]')) }]}>
+    // IntersectionObserver 入场动效由 BaseLayout 内联脚本统一驱动
+  </script>
+</BaseLayout>
+
+<style>
+.benefits-list {
+  list-style: none;
+  counter-reset: benefit;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+
+.benefit-card {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--space-2);
+  padding: clamp(1.75rem, 3vw, 2.75rem) 0;
+  border-bottom: var(--rule-hairline);
+  align-items: start;
+  opacity: 0;
+  transform: translateY(22px);
+}
+
+.benefit-card.is-revealed {
+  opacity: 1;
+  transform: none;
+  transition:
+    opacity 0.7s var(--ease-out-expo),
+    transform 0.7s var(--ease-out-expo);
+  transition-delay: calc(var(--reveal-order, 0) * 80ms);
+}
+
+.benefit-card__title {
+  font-family: var(--font-serif);
+  font-size: var(--text-xl);
+  font-weight: var(--weight-semibold);
+  letter-spacing: var(--tracking-tight);
+  color: var(--color-heading);
+  line-height: var(--leading-snug);
+  margin-bottom: var(--space-3);
+}
+
+.benefit-card__text {
+  font-size: var(--text-base);
+  line-height: var(--leading-relaxed);
+  color: var(--color-text-secondary);
+  max-width: 62ch;
+}
+
+.price-tag {
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--space-2);
+  padding: var(--space-5) var(--space-7);
+  background: var(--color-primary-900);
+  color: var(--color-text-inverse);
+  border-radius: var(--radius-sm);
+  font-family: var(--font-serif-en);
+  font-size: clamp(1.25rem, 2vw, 1.6rem);
+  font-weight: var(--weight-semibold);
+  letter-spacing: 0.02em;
+}
+
+.reason-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+.reason-list__item {
+  padding-left: var(--space-5);
+  border-left: 2px solid var(--color-gold-500);
+  opacity: 0;
+  transform: translateY(16px);
+}
+
+.reason-list__item.is-revealed {
+  opacity: 1;
+  transform: none;
+  transition:
+    opacity 0.6s var(--ease-out-expo),
+    transform 0.6s var(--ease-out-expo);
+  transition-delay: calc(var(--reveal-order, 0) * 70ms);
+}
+
+.reason-list__item strong {
+  display: block;
+  font-family: var(--font-serif);
+  font-size: var(--text-lg);
+  font-weight: var(--weight-semibold);
+  color: var(--color-heading);
+  letter-spacing: var(--tracking-tight);
+  margin-bottom: var(--space-2);
+}
+
+.reason-list__item span {
+  font-size: var(--text-sm);
+  line-height: var(--leading-normal);
+  color: var(--color-text-secondary);
+}
+
+@media (max-width: 768px) {
+  .benefit-card {
+    grid-template-columns: 1fr;
+    gap: var(--space-2);
+  }
+  .container--wide {
+    grid-template-columns: 1fr;
+  }
+}
+</style>

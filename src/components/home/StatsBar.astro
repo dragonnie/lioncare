@@ -1,0 +1,74 @@
+---
+// 信任信号栏：紧接 Hero 下方，展示核心数字与资质（仅使用 PDF 可推导事实）
+import { site } from '../../data';
+import type { Locale } from '../../utils/i18n';
+
+interface Props {
+  locale: Locale;
+}
+
+const { locale } = Astro.props;
+const s = site[locale];
+---
+
+<div class="stats-bar" aria-label={locale === 'zh' ? '信任信号' : 'Trust signals'}>
+  <div class="container stats-bar__grid">
+    {
+      s.stats.map((stat, i) => (
+        <div class="stats-bar__item" data-reveal style={i > 0 ? `--reveal-order: ${i - 1}` : undefined}>
+          <span class="stats-bar__number">{stat.number}</span>
+          <span class="stats-bar__label">
+            {locale === 'zh' ? stat.label : stat.labelEn !== stat.label ? stat.labelEn : stat.label}
+          </span>
+        </div>
+      ))
+    }
+  </div>
+</div>
+
+<style>
+  .stats-bar {
+    background: var(--color-surface);
+    border-bottom: var(--rule-hairline);
+    border-top: 1px solid rgba(201, 164, 76, 0.3);
+    padding-block: clamp(2rem, 4vw, 3rem);
+  }
+
+  .stats-bar__grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: clamp(1rem, 3vw, 2rem);
+    text-align: center;
+  }
+
+  .stats-bar__item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.35rem;
+  }
+
+  .stats-bar__number {
+    font-family: var(--font-serif-en);
+    font-size: clamp(1.5rem, 3vw, 2.125rem);
+    font-weight: var(--weight-semibold);
+    line-height: 1.15;
+    letter-spacing: -0.01em;
+    color: var(--color-primary-900);
+  }
+
+  .stats-bar__label {
+    font-family: var(--font-sans);
+    font-size: var(--text-sm);
+    color: var(--color-text-secondary);
+    letter-spacing: 0.02em;
+    line-height: var(--leading-normal);
+  }
+
+  @media (max-width: 760px) {
+    .stats-bar__grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: clamp(1rem, 4vw, 2rem);
+    }
+  }
+</style>

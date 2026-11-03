@@ -1,0 +1,90 @@
+---
+// 年度会员：五项核心权益（自然排序）+ 价签
+import { membership } from '../../data';
+import type { Locale } from '../../utils/i18n';
+
+interface Props {
+  locale: Locale;
+}
+
+const { locale } = Astro.props;
+const m = membership[locale];
+const showEnglishTitle = m.englishTitle !== m.title;
+---
+
+<section class="section section--tint benefits" aria-labelledby="benefits-title">
+  <div class="container">
+    <div class="section__head" data-reveal>
+      <p class="eyebrow"><span class="eyebrow__line"></span><span>{m.benefitsLabel}</span></p>
+      <h2 id="benefits-title" class="section__title">{m.title}</h2>
+      {
+        showEnglishTitle && (
+          <span class="section__en" lang="en">
+            {m.englishTitle}
+          </span>
+        )
+      }
+      <p class="section__lede">{m.intro}</p>
+    </div>
+
+    <ol class="benefit-list">
+      {
+        m.benefits.map((benefit, i) => (
+          <li class="benefit" data-reveal style={`--reveal-order: ${i}`}>
+            <div class="benefit__body">
+              <h3 class="benefit__title">{benefit.title}</h3>
+              <p class="benefit__text">{benefit.description}</p>
+            </div>
+          </li>
+        ))
+      }
+    </ol>
+
+    <p class="benefits__price" data-reveal style={`--reveal-order: ${m.benefits.length}`}>
+      <span class="chip"><span class="chip__value">{m.price}</span></span>
+    </p>
+  </div>
+</section>
+
+<style>
+  .benefit-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    border-top: var(--rule-gold-soft);
+  }
+
+  .benefit {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-3);
+    padding-block: clamp(1.5rem, 3vw, 2.25rem);
+    border-bottom: var(--rule-hairline);
+    transition: background-color var(--duration-base) var(--ease-standard);
+  }
+
+  .benefit:hover {
+    background: rgba(255, 253, 248, 0.75);
+  }
+
+  .benefit__title {
+    font-family: var(--font-serif);
+    font-size: clamp(1.15rem, 1.7vw, 1.4rem);
+    font-weight: var(--weight-semibold);
+    line-height: var(--leading-snug);
+    letter-spacing: var(--tracking-tight);
+    color: var(--color-heading);
+  }
+
+  .benefit__text {
+    margin-top: var(--space-3);
+    max-width: 76ch;
+    font-size: var(--text-base);
+    line-height: var(--leading-relaxed);
+    color: var(--color-text-secondary);
+  }
+
+  .benefits__price {
+    margin-top: var(--space-7);
+  }
+</style>

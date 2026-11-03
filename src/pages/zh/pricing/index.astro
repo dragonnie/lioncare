@@ -1,0 +1,115 @@
+---
+import BaseLayout from '../../../layouts/BaseLayout.astro';
+import SiteNav from '../../../components/SiteNav.astro';
+import { pricing, site } from '../../../data';
+
+const locale = 'zh' as const;
+const s = pricing[locale];
+const brand = site[locale];
+---
+
+<BaseLayout locale={locale} title={`${brand.name} — ${s.title}`} description={s.intro}>
+  <SiteNav slot="nav" locale={locale} />
+
+  <!-- 页头 -->
+  <section class="section section--dark grain">
+    <div class="container container--wide" style="max-width:var(--container-narrow)">
+      <p class="eyebrow"><span class="eyebrow__line"></span>收费结构</p>
+      <h1 class="section__title">{s.title}<span class="section__en">Membership relationship + paid services</span></h1>
+      <p class="section__lede">{s.intro}</p>
+    </div>
+  </section>
+
+  <!-- 四层收费结构 -->
+  <section class="section">
+    <div class="container container--wide" style="max-width:var(--container-wide)">
+      <table class="data-table reveal" data-reveal>
+        <thead>
+          <tr>
+            {s.headers.map((h) => <th>{h}</th>)}
+          </tr>
+        </thead>
+        <tbody>
+          {s.tiers.map((tier, i) => (
+            <tr class:list={['pricing-tier', 'reveal']} data-reveal style={`--reveal-order:${i}`}>
+              <td><strong class="tier-label">{tier.tier}</strong></td>
+              <td>{tier.product}</td>
+              <td>{tier.logic}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- 重要收费原则 -->
+  <section class="section section--tint grain">
+    <div class="container container--wide" style="max-width:var(--container-narrow)">
+      <p class="eyebrow"><span class="eyebrow__line"></span>{s.principles.label}</p>
+      <ul class="principles-list">
+        {s.principles.items.map((item, i) => (
+          <li class:list={['principle-item', 'reveal']} data-reveal style={`--reveal-order:${i}`}>
+            <span class="principle-item__num">{i + 1}</span>
+            <span>{item}</span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  </section>
+</BaseLayout>
+
+<style>
+.tier-label {
+  font-family: var(--font-serif-en);
+  font-size: var(--text-sm);
+  color: var(--color-gold-700);
+  letter-spacing: 0.06em;
+}
+
+.pricing-tier {
+  opacity: 0;
+  transform: translateY(14px);
+}
+.pricing-tier.is-revealed {
+  opacity: 1;
+  transform: none;
+  transition:
+    opacity 0.55s var(--ease-out-expo),
+    transform 0.55s var(--ease-out-expo);
+  transition-delay: calc(var(--reveal-order, 0) * 80ms);
+}
+
+.principles-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  margin-top: var(--space-6);
+}
+
+.principle-item {
+  display: grid;
+  grid-template-columns: minmax(24px, 36px) 1fr;
+  gap: var(--space-4);
+  align-items: baseline;
+  font-size: var(--text-base);
+  line-height: var(--leading-relaxed);
+  color: var(--color-text-secondary);
+  opacity: 0;
+  transform: translateY(12px);
+}
+.principle-item.is-revealed {
+  opacity: 1;
+  transform: none;
+  transition:
+    opacity 0.5s var(--ease-out-expo),
+    transform 0.5s var(--ease-out-expo);
+  transition-delay: calc(var(--reveal-order, 0) * 70ms);
+}
+
+.principle-item__num {
+  font-family: var(--font-serif-en);
+  font-size: var(--text-base);
+  color: var(--color-gold-500);
+}
+</style>

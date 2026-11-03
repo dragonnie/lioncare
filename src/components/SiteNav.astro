@@ -1,0 +1,49 @@
+---
+// 主导航：locale 前缀由本组件统一拼接（P1 结构风险 #1 的约定落点）
+import { navigation } from '../data/nav';
+import type { Locale } from '../utils/i18n';
+
+interface Props {
+  locale: Locale;
+  /** 当前页面 pathname，默认取 Astro.url.pathname */
+  pathname?: string;
+}
+
+const { locale, pathname = Astro.url.pathname } = Astro.props;
+const items = navigation[locale].items;
+
+const normalized = pathname.endsWith('/') ? pathname : `${pathname}/`;
+
+function isActive(href: string): boolean {
+  const full = `/${locale}${href === '/' ? '/' : href}`;
+  return normalized === full;
+}
+---
+
+<nav class="site-nav" aria-label="Primary / 主导航">
+  <input
+    type="checkbox"
+    id="site-nav-toggle"
+    class="nav-toggle-input"
+    aria-label={locale === 'zh' ? '打开导航菜单' : 'Toggle navigation menu'}
+  />
+  <label class="nav-toggle" for="site-nav-toggle" aria-hidden="true">
+    <span class="nav-toggle__bar"></span>
+  </label>
+
+  <ul class="site-nav__list">
+    {
+      items.map((item) => (
+        <li>
+          <a
+            class:list={['site-nav__link', isActive(item.href) && 'is-active']}
+            href={`/${locale}${item.href}`}
+            aria-current={isActive(item.href) ? 'page' : undefined}
+          >
+            {item.label}
+          </a>
+        </li>
+      ))
+    }
+  </ul>
+</nav>

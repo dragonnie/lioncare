@@ -1,0 +1,456 @@
+/* ==========================================================================
+   共享版式基元（P2 设计系统 · 由 BaseLayout 引入）
+   分区节奏 / 眉标编号 / 按钮 / 金线 / 质感层 / 入场动效
+   ========================================================================== */
+
+/* ---------- 分区 ---------- */
+.section {
+  position: relative;
+  padding-block: var(--section-space);
+}
+
+.section--tight {
+  padding-block: clamp(3rem, 5vw, 5rem);
+}
+
+.section--tint {
+  background: var(--color-bg-subtle);
+}
+
+.section--dark {
+  background: var(--color-dark-bg);
+  color: var(--color-dark-text);
+}
+
+.section--dark .section__title,
+.section--dark h2,
+.section--dark h3 {
+  color: var(--color-dark-text);
+}
+
+.container--wide {
+  max-width: var(--container-wide);
+}
+
+/* ---------- Stats Bar（信任信号） ---------- */
+.stats-bar {
+  position: relative;
+  background: var(--color-surface);
+  border-bottom: var(--rule-hairline);
+  border-top: 1px solid rgba(201, 164, 76, 0.3);
+  padding-block: clamp(2rem, 4vw, 3rem);
+}
+
+.stats-bar__grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: clamp(1rem, 3vw, 2rem);
+  text-align: center;
+}
+
+.stats-bar__item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.stats-bar__number {
+  font-family: var(--font-serif-en);
+  font-size: clamp(1.5rem, 3vw, 2.125rem);
+  font-weight: var(--weight-semibold);
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+  color: var(--color-primary-900);
+}
+
+.stats-bar__label {
+  font-family: var(--font-sans);
+  font-size: var(--text-sm);
+  color: var(--color-text-secondary);
+  letter-spacing: 0.02em;
+  line-height: var(--leading-normal);
+}
+
+.stats-bar__sep {
+  width: 1px;
+  background: var(--color-border);
+  align-self: stretch;
+  margin: 0 var(--space-2);
+}
+
+@media (max-width: 760px) {
+  .stats-bar__grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: clamp(1rem, 4vw, 2rem);
+  }
+  .stats-bar__sep {
+    display: none;
+  }
+}
+
+/* ---------- 卡片基础样式（提升圆角与阴影） ---------- */
+.card {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+  overflow: hidden;
+  transition:
+    transform var(--duration-base) var(--ease-out-expo),
+    box-shadow var(--duration-base) var(--ease-standard);
+}
+
+.card:hover {
+  transform: translateY(-3px);
+  box-shadow: var(--shadow-md);
+}
+
+/* ---------- 眉标：编号 + 金线 + 标签（全站签名元素） ---------- */
+.eyebrow {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  font-family: var(--font-sans);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-medium);
+  letter-spacing: var(--tracking-caps);
+  text-transform: uppercase;
+  color: var(--color-text-muted);
+  margin-bottom: var(--space-5);
+}
+
+.eyebrow__index {
+  font-family: var(--font-serif-en);
+  font-size: var(--text-sm);
+  letter-spacing: 0.08em;
+  color: var(--color-gold-700);
+}
+
+.eyebrow__line {
+  flex: 0 0 clamp(2rem, 6vw, 4.5rem);
+  height: 1px;
+  background: linear-gradient(
+    90deg,
+    rgba(184, 147, 63, 0.85),
+    rgba(184, 147, 63, 0.15)
+  );
+}
+
+.section--dark .eyebrow {
+  color: var(--color-dark-text-muted);
+}
+.section--dark .eyebrow__index {
+  color: var(--color-dark-gold);
+}
+
+/* ---------- 分区标题组 ---------- */
+.section__head {
+  max-width: var(--container-narrow);
+  margin-bottom: clamp(2.5rem, 4vw, 4rem);
+}
+
+.section__title {
+  font-family: var(--font-serif);
+  font-size: var(--text-display-2);
+  font-weight: var(--weight-semibold);
+  line-height: var(--leading-display);
+  letter-spacing: var(--tracking-tight);
+  color: var(--color-heading);
+  text-wrap: balance;
+}
+
+.section__lede {
+  margin-top: var(--space-5);
+  font-size: var(--text-lg);
+  line-height: var(--leading-relaxed);
+  color: var(--color-text-secondary);
+  max-width: 62ch;
+}
+
+.section--dark .section__lede {
+  color: var(--color-dark-text-muted);
+}
+
+.section__en {
+  display: block;
+  margin-top: var(--space-3);
+  font-family: var(--font-serif-en);
+  font-size: var(--text-base);
+  font-style: italic;
+  font-weight: var(--weight-regular);
+  letter-spacing: 0.02em;
+  color: var(--color-gold-700);
+}
+
+.section--dark .section__en {
+  color: var(--color-dark-gold);
+}
+
+/* ---------- 按钮 ---------- */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: 0.85rem 1.75rem;
+  font-family: var(--font-sans);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+  letter-spacing: 0.06em;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  text-decoration: none;
+  transition:
+    background-color var(--duration-base) var(--ease-standard),
+    color var(--duration-base) var(--ease-standard),
+    border-color var(--duration-base) var(--ease-standard),
+    transform var(--duration-base) var(--ease-out-expo),
+    box-shadow var(--duration-base) var(--ease-standard);
+}
+
+.btn::after {
+  content: '→';
+  font-family: var(--font-sans);
+  transition: transform var(--duration-base) var(--ease-out-expo);
+}
+
+.btn:hover {
+  transform: translateY(-2px);
+}
+.btn:hover::after {
+  transform: translateX(4px);
+}
+
+.btn--primary {
+  background: var(--color-primary-900);
+  color: var(--color-text-inverse);
+  border-color: var(--color-primary-900);
+}
+.btn--primary:hover {
+  background: var(--color-primary-700);
+  border-color: var(--color-primary-700);
+  color: var(--color-text-inverse);
+  box-shadow: var(--shadow-md);
+}
+
+.btn--ghost {
+  background: transparent;
+  color: var(--color-heading);
+  border-color: var(--color-border-strong);
+}
+.btn--ghost:hover {
+  border-color: var(--color-gold-600);
+  color: var(--color-primary-700);
+  background: var(--color-gold-50);
+}
+
+.btn--blue {
+  background: var(--color-blue-500);
+  color: #ffffff;
+  border-color: var(--color-blue-500);
+}
+.btn--blue:hover {
+  background: var(--color-blue-600);
+  border-color: var(--color-blue-600);
+  color: #ffffff;
+  box-shadow: var(--shadow-md);
+}
+
+.btn--onDark {
+  background: var(--color-gold-500);
+  color: var(--color-primary-950);
+  border-color: var(--color-gold-500);
+  font-weight: var(--weight-semibold);
+}
+.btn--onDark:hover {
+  background: var(--color-gold-300);
+  border-color: var(--color-gold-300);
+  color: var(--color-primary-950);
+  box-shadow: var(--shadow-dark);
+}
+
+.btn--ghostOnDark {
+  background: transparent;
+  color: var(--color-dark-text);
+  border-color: var(--color-dark-border);
+}
+.btn--ghostOnDark:hover {
+  border-color: var(--color-gold-500);
+  color: var(--color-dark-gold);
+  background: rgba(255, 253, 248, 0.06);
+}
+
+.btn-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+}
+
+/* ---------- 价签 / 徽标 ---------- */
+.chip {
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--space-3);
+  padding: 0.5rem 1rem;
+  border: var(--rule-gold-soft);
+  border-radius: var(--radius-full);
+  background: rgba(255, 253, 248, 0.6);
+  font-family: var(--font-sans);
+  font-size: var(--text-sm);
+  color: var(--color-text-secondary);
+}
+
+.chip__value {
+  font-family: var(--font-serif-en);
+  font-size: var(--text-base);
+  font-weight: var(--weight-semibold);
+  color: var(--color-primary-900);
+  letter-spacing: 0.01em;
+}
+
+.chip--onDark {
+  background: rgba(255, 253, 248, 0.06);
+  border-color: rgba(201, 164, 76, 0.45);
+  color: var(--color-dark-text-muted);
+}
+.chip--onDark .chip__value {
+  color: var(--color-dark-gold);
+}
+
+/* ---------- 纸张质感层 ---------- */
+.grain::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image: var(--grain-url);
+  background-size: 160px 160px;
+  opacity: 0.05;
+  mix-blend-mode: overlay;
+  pointer-events: none;
+}
+
+.grain--dark::after {
+  opacity: 0.09;
+  mix-blend-mode: soft-light;
+}
+
+/* ---------- 数据表（编辑式细线表） ---------- */
+.data-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-family: var(--font-sans);
+  font-size: var(--text-base);
+}
+
+.data-table th {
+  padding: var(--space-3) var(--space-4);
+  text-align: start;
+  font-size: var(--text-xs);
+  font-weight: var(--weight-medium);
+  letter-spacing: var(--tracking-caps);
+  text-transform: uppercase;
+  color: var(--color-text-muted);
+  border-bottom: var(--rule-gold);
+}
+
+.data-table td {
+  padding: var(--space-5) var(--space-4);
+  vertical-align: top;
+  border-bottom: var(--rule-hairline);
+  color: var(--color-text-secondary);
+  line-height: var(--leading-normal);
+}
+
+.data-table tbody tr {
+  transition: background-color var(--duration-base) var(--ease-standard);
+}
+
+.data-table tbody tr:hover {
+  background: rgba(255, 253, 248, 0.85);
+}
+
+.data-table td:first-child {
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+  white-space: nowrap;
+}
+
+.data-table td strong {
+  display: block;
+  font-family: var(--font-serif);
+  font-size: var(--text-lg);
+  font-weight: var(--weight-semibold);
+  color: var(--color-heading);
+  letter-spacing: var(--tracking-tight);
+}
+
+/* ---------- 入场动效（JS 加 .js 后才隐藏，失败即可见） ---------- */
+.js [data-reveal] {
+  opacity: 0;
+  transform: translateY(22px);
+}
+
+.js [data-reveal].is-revealed {
+  opacity: 1;
+  transform: none;
+  transition:
+    opacity var(--duration-slow) var(--ease-out-expo),
+    transform var(--duration-slow) var(--ease-out-expo);
+  transition-delay: calc(var(--reveal-order, 0) * 70ms);
+}
+
+@keyframes lc-rise {
+  from {
+    opacity: 0;
+    transform: translateY(26px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes lc-grow {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+/* ---------- 数据表：窄屏改为堆叠卡片式行 ---------- */
+@media (max-width: 720px) {
+  .data-table,
+  .data-table tbody,
+  .data-table tr,
+  .data-table td {
+    display: block;
+    width: 100%;
+  }
+
+  .data-table thead {
+    display: none;
+  }
+
+  .data-table tr {
+    padding-block: var(--space-5);
+    border-bottom: var(--rule-hairline);
+  }
+
+  .data-table td {
+    border: 0;
+    padding: 0;
+  }
+
+  .data-table td + td {
+    margin-top: var(--space-2);
+  }
+
+  .data-table td:first-child {
+    white-space: normal;
+    font-size: var(--text-xs);
+    letter-spacing: var(--tracking-caps);
+    text-transform: uppercase;
+  }
+}
