@@ -1,0 +1,33 @@
+// 公共工具:字段助手、路径解析(相对 server 根目录)
+import { fileURLToPath } from 'node:url';
+import { join, resolve, normalize } from 'node:path';
+
+// 服务端根目录(apps/server)
+export const SERVER_ROOT = fileURLToPath(new URL('..', import.meta.url));
+
+export const dataDir = config => join(SERVER_ROOT, config.paths.dataDir);
+export const adminDistDir = config => join(SERVER_ROOT, config.paths.adminDist);
+
+// 限定 rel 必须落在 root 内,越界返回 null(防目录穿越)
+export function pathIn(root, rel) {
+  if (!rel) return null;
+  const t = resolve(join(root, normalize(String(rel))));
+  return t.startsWith(resolve(root) + '/') ? t : null;
+}
+
+// 业务员对外可见字段(wecom_qr 解析为 URL 或 null)
+export function publicSalesperson(sp) {
+  let wecomQr = null;
+  if (sp.wecom_qr) wecomQr = /^https?:/i.test(sp.wecom_qr) ? sp.wecom_qr : '/' + sp.wecom_qr;
+  return { id: sp.id, name: sp.name, wecomQr };
+}
+
+export const str = v => (v === null || v === undefined ? '' : String(v));
+export const nullish = v => (v === null || v === undefined || v === '' ? null : v);
+
+// 解析 clamp(非法值取 def)
+export function clamp(v, min, max, def) {
+  const n = parseInt(v, 10);
+  if (!Number.isFinite(n)) return def;
+  return Math.max(min, Math.min(max, n));
+}

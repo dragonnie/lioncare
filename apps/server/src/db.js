@@ -1,0 +1,87 @@
+// SQLite 封装(node:sqlite)—— 建表、幂等 seed
+import { DatabaseSync } from 'node:sqlite';
+import { mkdirSync } from 'node:fs';
+import { join } from 'node:path';
+
+export function openDb(dataDirPath) {
+  mkdirSync(dataDirPath, { recursive: true });
+  const db = new DatabaseSync(join(dataDirPath, 'lioncare.db'));
+  db.exec('PRAGMA journal_mode = WAL;');
+  migrate(db);
+  seed(db);
+  return db;
+}
+
+function migrate(db) {
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS salespeople (
+      id INTEGER PRIMARY KEY,
+      name TEXT NOT NULL,
+      wecom_userid TEXT,
+      wecom_qr TEXT,
+      active INTEGER DEFAULT 1,
+      created_at TEXT,
+      updated_at TEXT
+    );
+    CREATE TABLE IF NOT EXISTS users (
+      id INTEGER PRIMARY KEY,
+      name TEXT NOT NULL,
+      phone TEXT NOT NULL UNIQUE,
+      wecom TEXT,
+      address TEXT,
+      source TEXT,
+      remark TEXT,
+      created_by INTEGER REFERENCES salespeople(id),
+      created_at TEXT,
+      updated_at TEXT
+    );
+    CREATE TABLE IF NOT EXISTS services (
+      id INTEGER PRIMARY KEY,
+      name TEXT NOT NULL,
+      description TEXT,
+      price REAL NOT NULL,
+      unit TEXT NOT NULL DEFAULT '元',
+      active INTEGER DEFAULT 1,
+      created_at TEXT,
+      updated_at TEXT
+    );
+    CREATE TABLE IF NOT EXISTS orders (
+      id INTEGER PRIMARY KEY,
+      order_no TEXT UNIQUE NOT NULL,
+      user_id INTEGER REFERENCES users(id),
+      service_id INTEGER REFERENCES services(id),
+      amount REAL NOT NULL,
+      status TEXT NOT NULL DEFAULT 'new',
+      note TEXT,
+      created_by INTEGER REFERENCES salespeople(id),
+      created_at TEXT,
+      updated_at TEXT
+    );
+    CREATE INDEX IF NOT EXISTS idx_orders_user ON orders(user_id);
+    CREATE INDEX IF NOT EXISTS idx_orders_service ON orders(service_id);
+  `);
+}
+
+// 幂等 seed:仅当表为空时写入
+function seed(db) {
+  const now = new Date().toISOString();
+  const empty = q => db.prepare(q).get() === undefined;
+
+  if (empty('SELECT 1 FROM salespeople LIMIT 1')) {
+    const sp = db.prepare(`INSERT INTO salespeople (id, name, wecom_userid, wecom_qr, active, created_at, updated_at)
+                           VALUES (?,?,?,NULL,1,?,?)`);
+    sp.run(1, '李明', 'lm01', now, now);
+    sp.run(2, '王芳', 'wf02', now, now);
+  }
+  if (empty('SELECT 1 FROM services LIMIT 1')) {
+    const rows = [
+      [1, 'LionCare 家庭健康档案 · 年度', '建立全家健康档案并年度管理', 5980, '元/年'],
+      [2, '家庭健康管家 · 月度会员', '月度健康咨询与提醒服务', 199, '元/月'],
+      [3, '健康咨询服务包(10 次)', '医生团队 10 次 1v1 咨询', 980, '元'],
+      [4, '上门健康评估', '专业人员上门评估并出具报告', 388, '元/次'],
+    ];
+    const ins = db.prepare(`INSERT INTO services (id, name, description, price, unit, active, created_at, updated_at)
+                            VALUES (?,?,?,?,?,1,?,?)`);
+    for (const [id, name, desc, price, unit] of rows) ins.run(id, name, desc, price, unit, now, now);
+  }
+}

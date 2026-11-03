@@ -1,0 +1,13 @@
+{
+  "name": "lioncare-app-server",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "LionCare 业务系统后端(Node 22+, 内置 node:sqlite, 零生产依赖)",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node server.js"
+  },
+  "devDependencies": {}
+}

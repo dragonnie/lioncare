@@ -1,0 +1,131 @@
+import { useCallback, useEffect, useState } from 'react';
+import { apiClient, User, SOURCE_OPTIONS } from '../lib';
+import { useToast } from '../App';
+
+type Form = { name: string; phone: string; wecom: string; address: string; source: string; remark: string };
+const empty: Form = { name: '', phone: '', wecom: '', address: '', source: '', remark: '' };
+
+export default function Users() {
+  const toast = useToast();
+  const [form, setForm] = useState<Form>(empty);
+  const [editing, setEditing] = useState<number | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [list, setList] = useState<User[]>([]);
+  const [total, setTotal] = useState(0);
+  const [q, setQ] = useState('');
+  const [page, setPage] = useState(0);
+  const LIMIT = 10;
+
+  const load = useCallback(async (pageNo: number, keyword: string) => {
+    const r = await apiClient.users({ limit: LIMIT, offset: pageNo * LIMIT, q: keyword });
+    setList(r.items); setTotal(r.total);
+  }, []);
+
+  useEffect(() => {
+    load(page, q).catch(e => toast(e.message, true));
+  }, [page, q]);
+
+  const submit = async () => {
+    setBusy(true);
+    const body = {
+      name: form.name, phone: form.phone,
+      wecom: form.wecom || undefined, address: form.address || undefined,
+      source: form.source || undefined, remark: form.remark || undefined,
+    };
+    try {
+      if (editing !== null) {
+        await apiClient.updateUser(editing, body);
+        toast(`已更新用户「${form.name}」`);
+      } else {
+        await apiClient.createUser(body);
+        toast(`已登记用户「${form.name}」`);
+      }
+      setForm(empty); setEditing(null); setPage(0); await load(0, q);
+    } catch (e) { toast((e as Error).message, true); }
+    finally { setBusy(false); }
+  };
+
+  const startEdit = async (u: User) => {
+    setEditing(u.id);
+    setForm({
+      name: u.name, phone: u.phone,
+      wecom: u.wecom ?? '', address: u.address ?? '',
+      source: u.source ?? '', remark: u.remark ?? '',
+    });
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const remove = async (u: User) => {
+    if (!confirm(`确定删除用户「${u.name}」(${u.phone})?`)) return;
+    try {
+      await apiClient.deleteUser(u.id);
+      toast('用户已删除');
+      await load(page, q);
+    } catch (e) { toast((e as Error).message, true); }
+  };
+
+  const openOrder = (u: User) => {
+    sessionStorage.setItem('lioncare.order.uid', String(u.id));
+    location.hash = '#/orders';
+  };
+
+  return (
+    <>
+      <div className="card">
+        <h2>{editing !== null ? '编辑用户' : '登记新用户'}
+          {editing !== null && <button className="btn ghost small" style={{ float: 'right' }} onClick={() => { setEditing(null); setForm(empty); }}>取消编辑</button>}
+        </h2>
+        <div className="grid-2">
+          <div className="field"><label>姓名 <b>*</b></label>
+            <input value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} placeholder="用户姓名" /></div>
+          <div className="field"><label>电话 <b>*</b></label>
+            <input value={form.phone} onChange={e => setForm({ ...form, phone: e.target.value })} placeholder="手机号" inputMode="tel" /></div>
+          <div className="field"><label>企微号</label>
+            <input value={form.wecom} onChange={e => setForm({ ...form, wecom: e.target.value })} placeholder="企业微信账号(可选)" /></div>
+          <div className="field"><label>来源</label>
+            <select value={form.source} onChange={e => setForm({ ...form, source: e.target.value })}>
+              <option value="">未指定</option>
+              {SOURCE_OPTIONS.map(s => <option key={s} value={s}>{s}</option>)}
+            </select></div>
+          <div className="field" style={{ gridColumn: '1 / -1' }}><label>地址</label>
+            <input value={form.address} onChange={e => setForm({ ...form, address: e.target.value })} placeholder="居住城市 / 区域" /></div>
+          <div className="field" style={{ gridColumn: '1 / -1' }}><label>备注</label>
+            <textarea rows={2} value={form.remark} onChange={e => setForm({ ...form, remark: e.target.value })} placeholder="健康状况、需求等(可选)" /></div>
+        </div>
+        <button className="btn" onClick={submit} disabled={busy}>{editing !== null ? '保存修改' : '登记用户'}</button>
+      </div>
+
+      <div className="card">
+        <h2>已登记用户<span className="sub">共 {total} 位</span></h2>
+        <div className="toolbar">
+          <input type="search" placeholder="搜索姓名 / 电话…" value={q}
+            onChange={e => { setQ(e.target.value); setPage(0); }} />
+        </div>
+        <div className="list">
+          {list.length === 0 && <div className="muted" style={{ color: 'var(--text-2)' }}>暂无数据</div>}
+          {list.map(u => (
+            <div key={u.id} className="row-item">
+              <div className="grow">
+                <span className="name">{u.name}</span>
+                <span className="muted"> {u.phone}</span>
+                {u.source && <span className="chip" style={{ marginLeft: 8 }}>{u.source}</span>}
+                {u.address && <div className="muted">{u.address}</div>}
+              </div>
+              <button className="btn small gold" onClick={() => openOrder(u)}>开单</button>
+              <button className="btn small ghost" onClick={() => startEdit(u)}>编辑</button>
+              <button className="btn small danger" onClick={() => remove(u)}>删除</button>
+            </div>
+          ))}
+        </div>
+        {total > LIMIT && (
+          <div className="pager">
+            <button className="btn small ghost" disabled={page === 0} onClick={() => setPage(p => p - 1)}>上一页</button>
+            <span>{page + 1} / {Math.ceil(total / LIMIT)}</span>
+            <div className="spacer" />
+            <button className="btn small ghost" disabled={(page + 1) * LIMIT >= total} onClick={() => setPage(p => p + 1)}>下一页</button>
+          </div>
+        )}
+      </div>
+    </>
+  );
+}
