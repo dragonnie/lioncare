@@ -1,6 +1,16 @@
 import { useEffect, useState } from 'react';
 import { apiClient, setToken, Salesperson } from '../lib';
 
+// 企业微信登录占位图标(骨架期禁用,仅展示;开通后移除 disabled 并接回 doWecom)
+function WeComIcon() {
+  return (
+    <svg width="26" height="26" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <path d="M4.5 9.6C4.5 5.7 7.9 3 12 3s7.5 2.7 7.5 6.6-3.4 6.6-7.5 6.6c-.4 0-.8 0-1.1-.1-.9 1-1.8 1.6-3 2.4v-2.1c-1.8-1.1-3.4-2.8-3.4-4.8Z" stroke="currentColor" strokeWidth="1.4" strokeLinejoin="round" />
+      <path d="M9 8.5h.01M15 8.5h.01M9.4 11.6c.5.6 1.3.9 2.6.9s2.1-.3 2.6-.9" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
+    </svg>
+  );
+}
+
 export default function Login({ onLogin, onErr }: {
   onLogin: (sp: Salesperson) => void; onErr: (msg: string, err?: boolean) => void;
 }) {
@@ -24,12 +34,6 @@ export default function Login({ onLogin, onErr }: {
     finally { setBusy(false); }
   };
 
-  // 企业微信登录(一期为预留骨架:后端返回 403 wecom_not_configured,前端 toast 展示后端 message)
-  const doWecom = async () => {
-    try { await apiClient.wecomLogin(); }
-    catch (e) { onErr((e as Error).message, true); }
-  };
-
   return (
     <div className="login-wrap">
       <div className="login-card">
@@ -44,8 +48,11 @@ export default function Login({ onLogin, onErr }: {
         </div>
         <button className="btn" onClick={doLogin} disabled={busy || !list.length}>登录</button>
         <div className="divider">其他登录方式</div>
-        <button className="btn ghost" onClick={doWecom}>企业微信登录</button>
-        <div className="wecom-note">企业微信登录开通后,可扫码或免密进入</div>
+        <button className="wecom-icon" title="企业微信登录(即将开通)" aria-label="企业微信登录(即将开通)"
+               disabled onClick={() => {}}>
+          <WeComIcon />
+        </button>
+        <div className="wecom-note">企业微信登录即将开通,敬请期待</div>
       </div>
     </div>
   );
