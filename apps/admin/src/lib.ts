@@ -96,7 +96,7 @@ export const apiClient = {
   updateOrder: (id: number, b: { status?: OrderStatus; note?: string }) =>
     api<Order>(`/api/orders/${id}`, 'PUT', b),
 
-  qrUrl: (spId: number) => `/api/salespeople/${spId}/wecom-qr`,
+  qrImageUrl: (spId: number, ts?: number) => `/uploads/qr_${spId}.png${ts ? `?v=${ts}` : ''}`,
   uploadQr: (spId: number, data: string) => api<{ ok: boolean }>(`/api/salespeople/${spId}/wecom-qr`, 'PUT', { data }),
 };
 

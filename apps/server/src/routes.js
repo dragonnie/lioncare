@@ -262,7 +262,8 @@ export function buildApiRouter(config) {
     }
     const file = pathIn(dataDir(config), sp.wecom_qr); // 限定在 data/ 内
     if (!file || !existsSync(file)) return httpError(res, 404, 'qr_not_set', '二维码文件不存在');
-    const mime = { '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp' }[extname(file).toLowerCase()] ?? 'application/octet-stream';
+    // MIME 以落盘相对路径(DB 值,形如 uploads/qr_<id>.png)为准,而非本地文件名
+    const mime = { '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp' }[extname(sp.wecom_qr).toLowerCase()] ?? 'application/octet-stream';
     res.writeHead(200, { 'Content-Type': mime, 'Cache-Control': 'public, max-age=3600' });
     res.end(readFileSync(file));
   });
@@ -272,19 +273,19 @@ export function buildApiRouter(config) {
     if (!sp) return httpError(res, 404, 'not_found', '业务员不存在');
     if (sp.id !== sid) return httpError(res, 403, 'forbidden', '只能更新自己的名片二维码');
     let b64 = str(body?.data);
-    let ext = 'png';
     const m = b64.match(/^data:(image\/(png|jpe?g|webp));base64,(.+)$/s);
-    if (m) { ext = m[2] === 'jpeg' ? 'jpg' : m[2]; b64 = m[3]; }
+    if (m) b64 = m[3];
     const buf = Buffer.from(b64.replace(/\s/g, ''), 'base64');
     if (!buf.length) return httpError(res, 400, 'bad_request', '二维码数据无效');
     if (buf.length > 2 * 1024 * 1024) return httpError(res, 400, 'bad_request', '图片不能超过 2MB');
     const uploads = join(dataDir(config), 'uploads');
     mkdirSync(uploads, { recursive: true });
-    const rel = `uploads/qr_${sp.id}.${ext}`;
-    writeFileSync(join(uploads, `qr_${sp.id}.${ext}`), buf);
+    // 统一落盘为规范路径 qr_<id>.png(客户端据此预测 /uploads 直链:qrImageUrl)
+    const rel = `uploads/qr_${sp.id}.png`;
+    writeFileSync(join(uploads, `qr_${sp.id}.png`), buf);
     db.prepare('UPDATE salespeople SET wecom_qr = ?, updated_at = ? WHERE id = ?')
       .run(rel, now(), sp.id);
-    json(res, 200, { ok: true, me: { ...publicSalesperson(sp), wecomQr: '/' + rel } });
+    json(res, 200, { ok: true });
   });
 
   return { router: r, lastOrder };

@@ -6,8 +6,8 @@ import { verifyToken } from './auth.js';
 import { buildApiRouter, serveStatic } from './routes.js';
 import { json, httpError } from './router.js';
 import { dataDir, adminDistDir, siteDistDir, pathIn } from './util.js';
-import { existsSync, statSync } from 'node:fs';
-import { extname, join } from 'node:path';
+import { existsSync, statSync, readFileSync } from 'node:fs';
+import { extname, join, dirname, basename } from 'node:path';
 
 export function startServer() {
   const config = loadConfig();
@@ -72,7 +72,10 @@ export function startServer() {
       const root = join(dataDir(config), 'uploads');
       const file = pathIn(root, path.slice('/uploads/'.length));
       if (!file || !existsSync(file)) return httpError(res, 404, 'not_found', '文件不存在');
-      return serveStatic(res, file, MIME[extname(file).toLowerCase()] ?? 'application/octet-stream');
+      const mime = MIME[extname(file).toLowerCase()] ?? 'application/octet-stream';
+      res.writeHead(200, { 'Content-Type': mime, 'Cache-Control': 'no-store' });
+      res.end(readFileSync(file));
+      return;
     }
 
     // ---------------- /app:业务系统 admin SPA(挂在官网同域子路径下)----------------

@@ -5,7 +5,7 @@ import { useToast } from '../App';
 export default function Card({ me }: { me: Salesperson }) {
   const toast = useToast();
   const [busy, setBusy] = useState(false);
-  const [qr, setQr] = useState<string | null>(me.wecomQr ? apiClient.qrUrl(me.id) : null);
+  const [qr, setQr] = useState<string | null>(me.wecomQr ? apiClient.qrImageUrl(me.id) : null);
   const fileRef = useRef<HTMLInputElement>(null);
 
   const pick = async (f: File) => {
@@ -21,7 +21,8 @@ export default function Card({ me }: { me: Salesperson }) {
       });
       await apiClient.uploadQr(me.id, b64);
       toast('名片二维码已更新');
-      setQr(apiClient.qrUrl(me.id));
+      // 带时间戳破缓存:强制重新拉取 /uploads 上的新二维码
+      setQr(apiClient.qrImageUrl(me.id, Date.now()));
     } catch (e) { toast((e as Error).message, true); }
     finally { setBusy(false); }
   };
@@ -32,6 +33,7 @@ export default function Card({ me }: { me: Salesperson }) {
       <div className="qr-box">
         {qr
           ? <img className="qr-img" src={qr} alt="企业微信名片二维码"
+                 loading="eager" decoding="sync"
                  onError={() => setQr(null)} />
           : <div className="qr-empty">尚未设置企业微信名片二维码<br />用户无法扫码添加您</div>}
         <div>
