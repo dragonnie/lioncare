@@ -2,6 +2,7 @@
 import { DatabaseSync } from 'node:sqlite';
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
+import { defaultPasswordFor } from './pwdefault.js';
 
 export function openDb(dataDirPath) {
   mkdirSync(dataDirPath, { recursive: true });
@@ -9,6 +10,7 @@ export function openDb(dataDirPath) {
   db.exec('PRAGMA journal_mode = WAL;');
   migrate(db);
   seed(db);
+  initPasswords(db);
   return db;
 }
 
@@ -67,6 +69,20 @@ function migrate(db) {
   } catch {
     /* 列已存在 */
   }
+  // 兼容旧库:业务员表补齐 password 列(dev 登录密码,默认=姓名拼音首字母+<REDACTED_SUFFIX>,首字母大写)
+  try {
+    db.exec('ALTER TABLE salespeople ADD COLUMN password TEXT');
+  } catch {
+    /* 列已存在 */
+  }
+}
+
+// 幂等:为尚未设置密码的业务员初始化默认密码(姓名拼音首字母 + <REDACTED_SUFFIX>,首个字母大写)
+function initPasswords(db) {
+  const rows = db.prepare('SELECT id, name FROM salespeople WHERE password IS NULL').all();
+  if (!rows.length) return;
+  const set = db.prepare('UPDATE salespeople SET password = ? WHERE id = ?');
+  for (const row of rows) set.run(defaultPasswordFor(row.name), row.id);
 }
 
 // 幂等 seed:仅当表为空时写入
@@ -75,10 +91,10 @@ function seed(db) {
   const empty = q => db.prepare(q).get() === undefined;
 
   if (empty('SELECT 1 FROM salespeople LIMIT 1')) {
-    const sp = db.prepare(`INSERT INTO salespeople (id, name, phone, wecom_userid, wecom_qr, active, created_at, updated_at)
-                           VALUES (?,?,?,?,NULL,1,?,?)`);
-    sp.run(1, '李明', '+65 9123 4567', 'lm01', now, now);
-    sp.run(2, '王芳', '+65 9876 5432', 'wf02', now, now);
+    const sp = db.prepare(`INSERT INTO salespeople (id, name, phone, wecom_userid, wecom_qr, active, password, created_at, updated_at)
+                           VALUES (?,?,?,?,NULL,1,?,?,?)`);
+    sp.run(1, '李明', '+65 9123 4567', 'lm01', defaultPasswordFor('李明'), now, now);
+    sp.run(2, '王芳', '+65 9876 5432', 'wf02', defaultPasswordFor('王芳'), now, now);
   } else {
     // 旧库补齐 seed 业务员手机号
     const backfill = db.prepare('UPDATE salespeople SET phone = ? WHERE id = ? AND (phone IS NULL OR phone = ?)');

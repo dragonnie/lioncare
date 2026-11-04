@@ -3,6 +3,7 @@
 import { Router, json, httpError } from './router.js';
 import { issueToken } from './auth.js';
 import { publicSalesperson, str, nullish, clamp, pathIn, dataDir, adminDistDir } from './util.js';
+import { defaultPasswordFor } from './pwdefault.js';
 import { existsSync, mkdirSync, writeFileSync, readFileSync } from 'node:fs';
 import { join, extname } from 'node:path';
 
@@ -32,13 +33,19 @@ export function buildApiRouter(config) {
     json(res, 200, db.prepare('SELECT id, name, phone FROM salespeople WHERE active = 1 ORDER BY id').all()));
 
   r.add('POST', '/api/auth/login', ({ db, res, config, body }) => {
-    // 一期开发模式:选择业务员即签发 token。
+    // 一期开发模式:选择业务员 + 密码校验后签发 token。
+    // 密码规则(见 pwdefault.js):姓名拼音首字母 + <REDACTED_SUFFIX>,首个字母大写(李明 → <REDACTED_PASSWORD>);
+    // 旧库启动时自动初始化(见 db.js initPasswords),已存在的 password 优先。
     // TODO(企微接入): 启用 wecom 配置后,身份改由企业微信网页授权得出(见 /api/auth/wecom/login),届时关闭本端点。
     const salespersonId = Number(body?.salespersonId);
     if (!Number.isInteger(salespersonId))
       return httpError(res, 400, 'bad_request', '请选择业务员(salespersonId)');
     const sp = db.prepare('SELECT * FROM salespeople WHERE id = ? AND active = 1').get(salespersonId);
     if (!sp) return httpError(res, 404, 'not_found', '业务员不存在或已停用');
+    const password = str(body?.password);
+    const expected = sp.password ?? defaultPasswordFor(sp.name);
+    if (!password || password !== expected)
+      return httpError(res, 401, 'bad_credentials', '密码不正确');
     const token = issueToken(sp.id, config.auth.secret, config.auth.tokenTtlDays ?? 7);
     json(res, 200, { token, salesperson: publicSalesperson(sp) });
   });

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { apiClient, setToken, Salesperson } from '../lib';
+import { apiClient, defaultPasswordFor, setToken, Salesperson } from '../lib';
 
 // 企业微信登录占位图标(骨架期禁用,仅展示;开通后移除 disabled 并接回 doWecom)
 function WeComIcon() {
@@ -16,18 +16,30 @@ export default function Login({ onLogin, onErr }: {
 }) {
   const [list, setList] = useState<{ id: number; name: string; phone: string | null }[]>([]);
   const [pick, setPick] = useState<number | ''>('');
+  const [pwd, setPwd] = useState('');
   const [busy, setBusy] = useState(false);
 
+  // 选定业务员后立即显示密码框,并预填其默认密码(姓名拼音首字母 + <REDACTED_SUFFIX>,首字母大写)
+  const pickById = (id: number | '') => {
+    setPick(id);
+    const sp = list.find(x => x.id === id);
+    setPwd(sp ? defaultPasswordFor(sp.name) : '');
+  };
+
   useEffect(() => {
-    apiClient.salespeopleList().then(l => { setList(l); if (l.length === 1) setPick(l[0].id); })
+    apiClient.salespeopleList().then(l => {
+      setList(l);
+      if (l.length === 1) { setPick(l[0].id); setPwd(defaultPasswordFor(l[0].name)); }
+    })
       .catch(e => onErr(e.message, true));
   }, []);
 
   const doLogin = async () => {
     if (!pick) { onErr('请选择业务员', true); return; }
+    if (!pwd) { onErr('请输入密码', true); return; }
     setBusy(true);
     try {
-      const { token, salesperson } = await apiClient.login(Number(pick));
+      const { token, salesperson } = await apiClient.login(Number(pick), pwd);
       setToken(token);
       onLogin(salesperson);
     } catch (e) { onErr((e as Error).message, true); }
@@ -41,11 +53,19 @@ export default function Login({ onLogin, onErr }: {
         <h2>业务员登录</h2>
         <div className="field">
           <label>选择业务员</label>
-          <select value={pick} onChange={e => setPick(e.target.value ? Number(e.target.value) : '')} disabled={!list.length}>
+          <select value={pick} onChange={e => pickById(e.target.value ? Number(e.target.value) : '')} disabled={!list.length}>
             <option value="" disabled>请选择…</option>
             {list.map(s => <option key={s.id} value={s.id}>{s.phone ? `${s.name}(${s.phone})` : s.name}</option>)}
           </select>
         </div>
+        {pick !== '' && (
+          <div className="field">
+            <label>密码</label>
+            <input type="password" value={pwd} onChange={e => setPwd(e.target.value)}
+                   placeholder="姓名拼音首字母 + <REDACTED_SUFFIX>(首字母大写)" autoComplete="off" />
+            <div className="hint">默认密码 = 姓名拼音首字母 + <REDACTED_SUFFIX>,首个字母大写(如 李明 → <REDACTED_PASSWORD>)</div>
+          </div>
+        )}
         <button className="btn" onClick={doLogin} disabled={busy || !list.length}>登录</button>
         <div className="divider">其他登录方式</div>
         <button className="wecom-icon" title="企业微信登录(即将开通)" aria-label="企业微信登录(即将开通)"
