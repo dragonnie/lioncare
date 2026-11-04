@@ -1,9 +1,12 @@
 import type { InquiryFormData } from '../data/schema';
+import { showInquiryToast } from './toast';
 
 /**
  * 官网「很感兴趣」表单:POST /api/lead(与 /app/ 后台同一服务,公开无鉴权,渠道固定「官网」)。
  * 核验口径与后台业务员「用户登记」一致:称谓/手机号必填、手机号格式、手机号防重;
- * 前端拦截(友好提示 + 聚焦字段)与后台核验双保险;重复手机号时展示首次提交时间,提示耐心等待。
+ * 前端拦截(友好提示 + 聚焦字段)与后台核验双保险。
+ * 提示形式:校验错误 → 当页内联提示(聚焦对应输入框);
+ * 成功 / 重复手机号 → 精美 toast 弹窗(15s 倒计时自动关闭,期间可手动关闭)。
  * 在页面内以 module 方式引入:Astro 会将其打包并转译为 JS(避免内联 TS 语法直达浏览器)。
  */
 
@@ -15,10 +18,22 @@ export function initInquiryForm(f: InquiryFormData, locale: 'zh' | 'en'): void {
   const msg = document.getElementById('inquiry-msg') as HTMLElement;
   if (!form || !msg) return;
 
-  function showMsg(text: string, kind: 'ok' | 'err' | 'dup'): void {
+  /** 校验错误:当页内联提示 */
+  function showErr(text: string): void {
     msg.textContent = text;
-    msg.className = `inquiry-form__msg inquiry-form__msg--${kind}`;
+    msg.className = 'inquiry-form__msg inquiry-form__msg--err';
     msg.hidden = false;
+  }
+
+  /** 成功 / 重复:toast 弹窗(15s 倒计时,可手动关闭) */
+  function notify(kind: 'ok' | 'dup', text: string): void {
+    showInquiryToast({ kind, message: text, closeLabel: f.toastClose });
+  }
+
+  function clearInlineMsg(): void {
+    msg.hidden = true;
+    msg.textContent = '';
+    msg.className = 'inquiry-form__msg';
   }
 
   function formatTime(iso: string): string {
@@ -40,30 +55,29 @@ export function initInquiryForm(f: InquiryFormData, locale: 'zh' | 'en'): void {
     const phone = form.phone.value.trim();
     const email = form.email.value.trim();
     if (!name) {
-      showMsg(f.requiredName, 'err');
+      showErr(f.requiredName);
       (form.name as HTMLInputElement).focus();
       return;
     }
     if (!phone) {
-      showMsg(f.requiredPhone, 'err');
+      showErr(f.requiredPhone);
       (form.phone as HTMLInputElement).focus();
       return;
     }
     if (!PHONE_RE.test(phone)) {
-      showMsg(f.invalidPhone, 'err');
+      showErr(f.invalidPhone);
       (form.phone as HTMLInputElement).focus();
       return;
     }
     if (email && !EMAIL_RE.test(email)) {
-      showMsg(f.invalidEmail, 'err');
+      showErr(f.invalidEmail);
       (form.email as HTMLInputElement).focus();
       return;
     }
 
     btn.disabled = true;
     btn.textContent = f.submitting;
-    msg.hidden = true;
-    msg.className = 'inquiry-form__msg';
+    clearInlineMsg();
     const data: Record<string, string> = { name, phone };
     if (email) data.email = email;
     try {
@@ -74,16 +88,16 @@ export function initInquiryForm(f: InquiryFormData, locale: 'zh' | 'en'): void {
       });
       const body = await res.json().catch(() => null);
       if (res.status === 409) {
-        // 手机号防重:展示之前已提交的时间,提示耐心等待专员联系
+        // 手机号防重:toast 展示之前已提交的时间,提示耐心等待专员联系
         const time = body?.submittedAt ? formatTime(String(body.submittedAt)) : '';
-        showMsg(time ? f.duplicate.replace('{time}', time) : f.duplicateFallback, 'dup');
+        notify('dup', time ? f.duplicate.replace('{time}', time) : f.duplicateFallback);
         return;
       }
       if (!res.ok) throw new Error(body?.error || `HTTP ${res.status}`);
-      showMsg(f.success, 'ok');
+      notify('ok', f.success);
       form.reset();
     } catch {
-      showMsg(f.error, 'err');
+      showErr(f.error);
     } finally {
       btn.disabled = false;
       btn.textContent = original;

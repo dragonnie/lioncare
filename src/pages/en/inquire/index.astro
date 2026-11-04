@@ -2,6 +2,7 @@
 import BaseLayout from '../../../layouts/BaseLayout.astro';
 import SiteNav from '../../../components/SiteNav.astro';
 import { inquiry, site } from '../../../data';
+import '../../../styles/inquiry-toast.css';
 
 const locale = 'en' as const;
 const s = inquiry[locale];
@@ -95,9 +96,5 @@ const f = s.form;
 
 .inquiry-form__msg--err {
   color: #b4413a;
-}
-
-.inquiry-form__msg--dup {
-  color: var(--color-text-secondary);
 }
 </style>

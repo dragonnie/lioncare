@@ -389,6 +389,8 @@ export interface InquiryFormData {
   duplicate: string;
   /** 无法取得首次提交时间时的兜底文案 */
   duplicateFallback: string;
+  /** toast 弹窗关闭按钮的 aria-label(本地化) */
+  toastClose: string;
 }
 
 export interface InquiryData {
