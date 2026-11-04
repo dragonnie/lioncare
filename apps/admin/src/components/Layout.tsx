@@ -4,10 +4,13 @@ export type NavKey = 'users' | 'orders' | 'services' | 'card';
 
 const NAV: { key: NavKey; label: string; ico: string; tip: string }[] = [
   { key: 'users', label: '用户登记', ico: '☺', tip: '用户登记' },
-  { key: 'orders', label: '服务订单', ico: '✎', tip: '服务订单' },
+  { key: 'orders', label: '确认订单', ico: '✎', tip: '确认订单' },
   { key: 'services', label: '服务管理', ico: '▤', tip: '服务管理' },
   { key: 'card', label: '我的名片', ico: '▣', tip: '我的名片' },
 ];
+
+// 业务员显示名:李名(手机号)
+const whoLabel = (sp: Salesperson) => sp.phone ? `${sp.name}(${sp.phone})` : sp.name;
 
 export default function Layout({ me, active, onNavigate, onLogout, children }: {
   me: Salesperson; active: NavKey;
@@ -28,7 +31,7 @@ export default function Layout({ me, active, onNavigate, onLogout, children }: {
         </nav>
         <div className="side-foot">
           <div className="sub" style={{ color: '#c7d3de' }}>当前业务员</div>
-          <div className="who">{me.name}</div>
+          <div className="who">{whoLabel(me)}</div>
           <button onClick={onLogout} title="退出登录"><span className="ico">⎋</span><span className="txt">&nbsp;退出</span></button>
         </div>
       </aside>
@@ -36,7 +39,7 @@ export default function Layout({ me, active, onNavigate, onLogout, children }: {
         <header className="topbar">
           <h1>{current?.label}</h1>
           <div className="spacer" />
-          <span className="chip">{me.name}</span>
+          <span className="chip">{whoLabel(me)}</span>
         </header>
         <div className="content">{children}</div>
       </div>

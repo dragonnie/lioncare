@@ -20,7 +20,7 @@ function isActive(href: string): boolean {
 }
 ---
 
-<nav class="site-nav" aria-label="Primary / 主导航">
+<nav class="site-nav" aria-label={locale === 'en' ? 'Primary navigation' : '主导航'}>
   <input
     type="checkbox"
     id="site-nav-toggle"

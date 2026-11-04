@@ -11,8 +11,8 @@ const { locale } = Astro.props;
 const h = home[locale];
 const s = site[locale];
 
-const contact = nav[locale].items.find((i) => i.href === '/contact/');
-const membership = nav[locale].items.find((i) => i.href === '/membership/');
+const inquire = nav[locale].items.find((i) => i.href === '/inquire/');
+const services = nav[locale].items.find((i) => i.href === '/pricing/');
 
 const showEnglishTitle = h.hero.englishTitle !== h.hero.title;
 ---
@@ -39,16 +39,16 @@ const showEnglishTitle = h.hero.englishTitle !== h.hero.title;
 
     <div class="btn-row hero__actions hero__anim" style="--hero-delay: 540ms">
       {
-        contact && (
-          <a class="btn btn--blue" href={`/${locale}${contact.href}`}>
-            {contact.label}
+        inquire && (
+          <a class="btn btn--blue" href={`/${locale}${inquire.href}`}>
+            {inquire.label}
           </a>
         )
       }
       {
-        membership && (
-          <a class="btn btn--ghostOnDark" href={`/${locale}${membership.href}`}>
-            {membership.label}
+        services && (
+          <a class="btn btn--ghostOnDark" href={`/${locale}${services.href}`}>
+            {services.label}
           </a>
         )
       }

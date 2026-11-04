@@ -17,6 +17,7 @@ function migrate(db) {
     CREATE TABLE IF NOT EXISTS salespeople (
       id INTEGER PRIMARY KEY,
       name TEXT NOT NULL,
+      phone TEXT,
       wecom_userid TEXT,
       wecom_qr TEXT,
       active INTEGER DEFAULT 1,
@@ -60,6 +61,12 @@ function migrate(db) {
     CREATE INDEX IF NOT EXISTS idx_orders_user ON orders(user_id);
     CREATE INDEX IF NOT EXISTS idx_orders_service ON orders(service_id);
   `);
+  // 兼容旧库:业务员表补齐 phone 列(已存在则忽略)
+  try {
+    db.exec('ALTER TABLE salespeople ADD COLUMN phone TEXT');
+  } catch {
+    /* 列已存在 */
+  }
 }
 
 // 幂等 seed:仅当表为空时写入
@@ -68,10 +75,15 @@ function seed(db) {
   const empty = q => db.prepare(q).get() === undefined;
 
   if (empty('SELECT 1 FROM salespeople LIMIT 1')) {
-    const sp = db.prepare(`INSERT INTO salespeople (id, name, wecom_userid, wecom_qr, active, created_at, updated_at)
-                           VALUES (?,?,?,NULL,1,?,?)`);
-    sp.run(1, '李明', 'lm01', now, now);
-    sp.run(2, '王芳', 'wf02', now, now);
+    const sp = db.prepare(`INSERT INTO salespeople (id, name, phone, wecom_userid, wecom_qr, active, created_at, updated_at)
+                           VALUES (?,?,?,?,NULL,1,?,?)`);
+    sp.run(1, '李明', '+65 9123 4567', 'lm01', now, now);
+    sp.run(2, '王芳', '+65 9876 5432', 'wf02', now, now);
+  } else {
+    // 旧库补齐 seed 业务员手机号
+    const backfill = db.prepare('UPDATE salespeople SET phone = ? WHERE id = ? AND (phone IS NULL OR phone = ?)');
+    backfill.run('+65 9123 4567', 1, '');
+    backfill.run('+65 9876 5432', 2, '');
   }
   if (empty('SELECT 1 FROM services LIMIT 1')) {
     const rows = [

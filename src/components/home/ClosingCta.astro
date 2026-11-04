@@ -1,6 +1,6 @@
 ---
-// 收尾行动区：口号 + 价签 + 双 CTA（全部取自 src/data / nav）
-import { home, site, nav } from '../../data';
+// 收尾行动区：口号 + 双 CTA（全部取自 src/data / nav）
+import { site, nav } from '../../data';
 import type { Locale } from '../../utils/i18n';
 
 interface Props {
@@ -9,10 +9,9 @@ interface Props {
 
 const { locale } = Astro.props;
 const s = site[locale];
-const p = home[locale].positioning;
 
 const contact = nav[locale].items.find((i) => i.href === '/contact/');
-const membership = nav[locale].items.find((i) => i.href === '/membership/');
+const services = nav[locale].items.find((i) => i.href === '/pricing/');
 ---
 
 <section class="section section--dark grain grain--dark closing" aria-labelledby="closing-title">
@@ -23,13 +22,6 @@ const membership = nav[locale].items.find((i) => i.href === '/membership/');
     </div>
 
     <div class="closing__aside" data-reveal style="--reveal-order: 1">
-      <p class="closing__price">
-        <span class="chip chip--onDark">
-          <span>{p.priceLabel}</span>
-          <span class="chip__value">{p.price}</span>
-        </span>
-      </p>
-
       <div class="btn-row closing__actions">
         {
           contact && (
@@ -39,9 +31,9 @@ const membership = nav[locale].items.find((i) => i.href === '/membership/');
           )
         }
         {
-          membership && (
-            <a class="btn btn--ghostOnDark" href={`/${locale}${membership.href}`}>
-              {membership.label}
+          services && (
+            <a class="btn btn--ghostOnDark" href={`/${locale}${services.href}`}>
+              {services.label}
             </a>
           )
         }

@@ -27,9 +27,9 @@ export function buildApiRouter(config) {
   // ---------------- 无鉴权 ----------------
   r.add('GET', '/api/health', ({ res }) => json(res, 200, { ok: true, db: 'lite' }));
 
-  // 开发模式登录选择:活跃业务员列表
+  // 开发模式登录选择:活跃业务员列表(含绑定手机号,登录下拉展示)
   r.add('GET', '/api/auth/salespeople', ({ db, res }) =>
-    json(res, 200, db.prepare('SELECT id, name FROM salespeople WHERE active = 1 ORDER BY id').all()));
+    json(res, 200, db.prepare('SELECT id, name, phone FROM salespeople WHERE active = 1 ORDER BY id').all()));
 
   r.add('POST', '/api/auth/login', ({ db, res, config, body }) => {
     // 一期开发模式:选择业务员即签发 token。
@@ -51,6 +51,30 @@ export function buildApiRouter(config) {
     if (config.wecom?.enabled)
       return httpError(res, 501, 'not_implemented', '企业微信登录正在开通中');
     httpError(res, 403, 'wecom_not_configured', '企业微信登录尚未开通');
+  });
+
+  // ---- 官网询价表单(公开端点):写入 users,渠道标记 source=官网 ----
+  r.add('POST', '/api/lead', ({ db, res, body }) => {
+    const name = str(body?.name).trim();
+    const phone = str(body?.phone).trim();
+    const email = str(body?.email).trim();
+    if (!name) return httpError(res, 400, 'bad_request', '称谓不能为空');
+    if (!phone) return httpError(res, 400, 'bad_request', '手机号不能为空');
+    if (!/^[+\d][\d\s-]{5,20}$/.test(phone))
+      return httpError(res, 400, 'bad_request', '手机号格式不正确');
+    // 邮箱存入 wecom 字段?(不)——remark 记录邮箱,保持表结构不变
+    const remark = email ? `邮箱:${email}` : null;
+    try {
+      const info = db.prepare(
+        `INSERT INTO users (name, phone, remark, source, created_at, updated_at)
+         VALUES (?,?,?,?,?,?)`
+      ).run(name, phone, remark, '官网', now(), now());
+      json(res, 201, { ok: true, id: Number(info.lastInsertRowid) });
+    } catch (e) {
+      if (String(e.message).includes('UNIQUE'))
+        return httpError(res, 409, 'conflict', '该手机号已登记,请勿重复提交');
+      throw e;
+    }
   });
 
   // ---------------- 需鉴权 ----------------

@@ -16,11 +16,11 @@ export function pathIn(root, rel) {
   return t.startsWith(resolve(root) + '/') ? t : null;
 }
 
-// 业务员对外可见字段(wecom_qr 解析为 URL 或 null)
+// 业务员对外可见字段(wecom_qr 解析为 URL 或 null;phone 为绑定手机号)
 export function publicSalesperson(sp) {
   let wecomQr = null;
   if (sp.wecom_qr) wecomQr = /^https?:/i.test(sp.wecom_qr) ? sp.wecom_qr : '/' + sp.wecom_qr;
-  return { id: sp.id, name: sp.name, wecomQr };
+  return { id: sp.id, name: sp.name, phone: sp.phone ?? null, wecomQr };
 }
 
 export const str = v => (v === null || v === undefined ? '' : String(v));

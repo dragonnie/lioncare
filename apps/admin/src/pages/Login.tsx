@@ -14,7 +14,7 @@ function WeComIcon() {
 export default function Login({ onLogin, onErr }: {
   onLogin: (sp: Salesperson) => void; onErr: (msg: string, err?: boolean) => void;
 }) {
-  const [list, setList] = useState<{ id: number; name: string }[]>([]);
+  const [list, setList] = useState<{ id: number; name: string; phone: string | null }[]>([]);
   const [pick, setPick] = useState<number | ''>('');
   const [busy, setBusy] = useState(false);
 
@@ -43,7 +43,7 @@ export default function Login({ onLogin, onErr }: {
           <label>选择业务员</label>
           <select value={pick} onChange={e => setPick(e.target.value ? Number(e.target.value) : '')} disabled={!list.length}>
             <option value="" disabled>请选择…</option>
-            {list.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}
+            {list.map(s => <option key={s.id} value={s.id}>{s.phone ? `${s.name}(${s.phone})` : s.name}</option>)}
           </select>
         </div>
         <button className="btn" onClick={doLogin} disabled={busy || !list.length}>登录</button>

@@ -1,0 +1,141 @@
+---
+import BaseLayout from '../../../layouts/BaseLayout.astro';
+import SiteNav from '../../../components/SiteNav.astro';
+import { inquiry, site } from '../../../data';
+
+const locale = 'en' as const;
+const s = inquiry[locale];
+const brand = site[locale];
+const f = s.form;
+---
+
+<BaseLayout locale={locale} title={`${brand.name} — ${s.title}`} description={s.intro}>
+  <SiteNav slot="nav" locale={locale} />
+
+  <!-- 页头 -->
+  <section class="section section--dark grain">
+    <div class="container container--wide" style="max-width:var(--container-narrow)">
+      <p class="eyebrow"><span class="eyebrow__line"></span>Get in touch</p>
+      <h1 class="section__title">{s.title}</h1>
+      <p class="section__lede">{s.intro}</p>
+    </div>
+  </section>
+
+  <!-- 询价表单 -->
+  <section class="section">
+    <div class="container container--wide" style="max-width:var(--container-narrow)">
+      <form class="inquiry-form" id="inquiry-form" novalidate>
+        <div class="inquiry-form__field">
+          <label for="inquire-name">{f.nameLabel}</label>
+          <input type="text" id="inquire-name" name="name" placeholder={f.namePlaceholder} required autocomplete="name" />
+        </div>
+        <div class="inquiry-form__field">
+          <label for="inquire-phone">{f.phoneLabel}</label>
+          <input type="tel" id="inquire-phone" name="phone" placeholder={f.phonePlaceholder} required autocomplete="tel" />
+        </div>
+        <div class="inquiry-form__field">
+          <label for="inquire-email">{f.emailLabel}</label>
+          <input type="email" id="inquire-email" name="email" placeholder={f.emailPlaceholder} autocomplete="email" />
+        </div>
+        <div class="inquiry-form__actions">
+          <button type="submit" class="btn btn--primary">{f.submit}</button>
+        </div>
+        <p class="inquiry-form__msg" id="inquiry-msg" role="status" hidden></p>
+      </form>
+    </div>
+  </section>
+
+  <script define:vars={{ f }}>
+    // Submit to the dedicated backend API (same-origin: /api/lead)
+    const form = document.getElementById('inquiry-form') as HTMLFormElement;
+    const msg = document.getElementById('inquiry-msg') as HTMLElement;
+    form?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const btn = form.querySelector('button[type="submit"]') as HTMLButtonElement;
+      const original = btn.textContent;
+      btn.disabled = true;
+      btn.textContent = f.submitting;
+      msg.hidden = true;
+      msg.className = 'inquiry-form__msg';
+      const data: Record<string, string> = {
+        name: form.name.value.trim(),
+        phone: form.phone.value.trim(),
+      };
+      if (form.email.value.trim()) data.email = form.email.value.trim();
+      try {
+        const res = await fetch('/api/lead', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(data),
+        });
+        const body = await res.json().catch(() => null);
+        if (!res.ok) throw new Error(body?.error || `HTTP ${res.status}`);
+        msg.textContent = f.success;
+        msg.classList.add('inquiry-form__msg--ok');
+        form.reset();
+      } catch {
+        msg.textContent = f.error;
+        msg.classList.add('inquiry-form__msg--err');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = original;
+        msg.hidden = false;
+      }
+    });
+  </script>
+</BaseLayout>
+
+<style>
+.inquiry-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+.inquiry-form__field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.inquiry-form__field label {
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+  letter-spacing: 0.04em;
+  color: var(--color-text-secondary);
+}
+
+.inquiry-form__field input {
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+  font-family: var(--font-sans);
+  font-size: var(--text-base);
+  color: var(--color-heading);
+  transition: border-color var(--duration-base) var(--ease-standard);
+}
+
+.inquiry-form__field input:focus {
+  outline: none;
+  border-color: var(--color-gold-500);
+}
+
+.inquiry-form__actions {
+  margin-top: var(--space-2);
+}
+
+.inquiry-form__msg {
+  margin-top: var(--space-4);
+  font-size: var(--text-sm);
+  line-height: var(--leading-relaxed);
+}
+
+.inquiry-form__msg--ok {
+  color: var(--color-gold-700);
+}
+
+.inquiry-form__msg--err {
+  color: #b4413a;
+}
+</style>

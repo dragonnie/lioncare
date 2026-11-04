@@ -1,6 +1,6 @@
 // LionCare 业务系统 · 类型与 API 客户端(契约 docs/apps-architecture.md §4)
 
-export type Salesperson = { id: number; name: string; wecomQr: string | null };
+export type Salesperson = { id: number; name: string; phone: string | null; wecomQr: string | null };
 export type User = {
   id: number; name: string; phone: string; wecom: string | null;
   address: string | null; source: string | null; remark: string | null;
@@ -59,7 +59,7 @@ export async function api<T = unknown>(path: string, method = 'GET', body?: unkn
 
 export const apiClient = {
   health: () => api<{ ok: boolean }>('/api/health'),
-  salespeopleList: () => api<Pick<Salesperson, 'id' | 'name'>[]>('/api/auth/salespeople'),
+  salespeopleList: () => api<Pick<Salesperson, 'id' | 'name' | 'phone'>[]>('/api/auth/salespeople'),
   login: (salespersonId: number) => api<{ token: string; salesperson: Salesperson }>('/api/auth/login', 'POST', { salespersonId }),
   wecomLogin: () => api<unknown>('/api/auth/wecom/login', 'POST'),
   me: () => api<Salesperson>('/api/auth/me'),

@@ -43,7 +43,7 @@ export const contact: { zh: ContactData; en: ContactData } = {
   en: {
     title: 'Contact us',
     englishTitle: 'Contact us',
-    intro: 'LionCare (狮城医管家) is based in Singapore. Please reach us through the following channels.',
+    intro: 'LionCare is based in Singapore. Please reach us through the following channels.',
     channels: [
       {
         label: 'Phone',

@@ -9,7 +9,7 @@ export const home: { zh: HomeData; en: HomeData } = {
     },
     launchStrategy: {
       label: '首发产品策略',
-      text: '第一阶段只推出一个核心家庭会员产品：S$1,899 / 年 / 家庭。先用现有个人网络和高信任转介绍获得首批用户，验证交付、续费与真实医疗需求；入门型与更高端会员层级暂不对外推出。',
+      text: '第一阶段只推出一个核心家庭会员产品：家庭医疗管家·年度会员。先用现有个人网络和高信任转介绍获得首批用户，验证交付、续费与真实医疗需求；入门型与更高端会员层级暂不对外推出。',
     },
     valueProposition: {
       label: '核心价值主张',
@@ -21,8 +21,8 @@ export const home: { zh: HomeData; en: HomeData } = {
       title: 'LionCare Family Medical Concierge',
       subtitle: '家庭医疗管家',
       body: '一套面向在新加坡生活、并可能连接中国医疗资源的华人家庭的年度医疗管理服务。核心不是单次问诊或某一项“绿通”，而是建立一个持续、可信赖的家庭医疗入口。',
-      priceLabel: '产品价格',
-      price: 'S$1,899 / 年 / 家庭',
+      priceLabel: '产品',
+      price: '家庭医疗管家·年度会员',
     },
     architecture: {
       headline: '1 个年度会员底座 + 4 大解决方案 + N 项标准服务',
@@ -66,7 +66,7 @@ export const home: { zh: HomeData; en: HomeData } = {
     },
     launchStrategy: {
       label: 'Launch product strategy',
-      text: 'In phase one we launch a single core family membership product: S$1,899 / year / household. We first use our existing personal network and high-trust referrals to win the first users, validating delivery, renewal and real medical needs; entry-level and higher-end membership tiers are not offered publicly at this stage.',
+      text: 'In phase one we launch a single core family membership product: the annual family medical concierge membership. We first use our existing personal network and high-trust referrals to win the first users, validating delivery, renewal and real medical needs; entry-level and higher-end membership tiers are not offered publicly at this stage.',
     },
     valueProposition: {
       label: 'Core value proposition',
@@ -78,8 +78,8 @@ export const home: { zh: HomeData; en: HomeData } = {
       title: 'LionCare Family Medical Concierge',
       subtitle: 'Family Medical Concierge',
       body: 'An annual medical management service for Chinese families living in Singapore who may also connect with medical resources in China. The core is not a single consultation or any one “fast-track channel”, but a continuous, trusted point of entry to healthcare for the whole family.',
-      priceLabel: 'Product price',
-      price: 'S$1,899 / year / household',
+      priceLabel: 'Product',
+      price: 'Family Medical Concierge · Annual membership',
     },
     architecture: {
       headline: '1 annual membership base + 4 core solutions + N standard services',

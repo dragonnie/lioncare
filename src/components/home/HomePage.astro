@@ -1,14 +1,12 @@
 ---
-// 首页装配：数据驱动的九个分区 + 入场动效脚本
+// 首页装配：数据驱动的七个分区 + 入场动效脚本
 import type { Locale } from '../../utils/i18n';
 import Hero from './Hero.astro';
 import StatsBar from './StatsBar.astro';
 import Statement from './Statement.astro';
 import Positioning from './Positioning.astro';
-import Architecture from './Architecture.astro';
 import Benefits from './Benefits.astro';
 import SolutionsGrid from './SolutionsGrid.astro';
-import Pricing from './Pricing.astro';
 import ClosingCta from './ClosingCta.astro';
 
 interface Props {
@@ -23,10 +21,8 @@ const { locale } = Astro.props;
   <StatsBar locale={locale} />
   <Statement locale={locale} />
   <Positioning locale={locale} />
-  <Architecture locale={locale} />
   <Benefits locale={locale} />
   <SolutionsGrid locale={locale} />
-  <Pricing locale={locale} />
   <ClosingCta locale={locale} />
 </div>
 

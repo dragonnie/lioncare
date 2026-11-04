@@ -13,9 +13,9 @@ export const site: { zh: SiteData; en: SiteData } = {
     docLabel: 'LIONCARE · Product Package Draft · 2026',
     stats: [
       {
-        number: 'S$1,899 / 年 / 家庭',
-        label: '年度会员价格',
-        labelEn: 'Annual membership',
+        number: '会员关系',
+        label: '年度服务',
+        labelEn: 'Annual service',
       },
       {
         number: '7×24',
@@ -36,7 +36,7 @@ export const site: { zh: SiteData; en: SiteData } = {
   },
   en: {
     name: 'LIONCARE',
-    brandLine: 'Singapore Health Concierge · 狮城医管家',
+    brandLine: 'Singapore Health Concierge',
     productName: 'Family Medical Concierge',
     packageName: 'Launch Package',
     tagline: 'Family Medical Concierge · Launch Package',
@@ -45,9 +45,9 @@ export const site: { zh: SiteData; en: SiteData } = {
     docLabel: 'LIONCARE · Product Package Draft · 2026',
     stats: [
       {
-        number: 'S$1,899 / year / household',
-        label: 'Annual membership',
-        labelEn: 'Annual membership',
+        number: 'Relationship',
+        label: 'Annual service',
+        labelEn: 'Annual service',
       },
       {
         number: '7×24',

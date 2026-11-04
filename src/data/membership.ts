@@ -3,7 +3,7 @@ import type { MembershipData } from './schema';
 
 export const membership: { zh: MembershipData; en: MembershipData } = {
   zh: {
-    title: 'S$1,899 年度会员｜五项核心权益',
+    title: '年度会员｜五项核心权益',
     englishTitle: 'What the family receives every year',
     intro: '会员购买的是一年的家庭医疗管理关系，而不是若干张优惠券或几次孤立服务。',
     benefitsLabel: '五项核心权益',
@@ -34,7 +34,7 @@ export const membership: { zh: MembershipData; en: MembershipData } = {
           '年末形成《家庭健康年度报告》，总结家庭健康状态、已完成事项、医疗服务使用情况、待解决风险及下一年度建议，作为会员续费和下一年度管理的基础。',
       },
     ],
-    price: 'S$1,899 / 年 / 家庭',
+    price: '依需求询价',
     singleTier: {
       label: '首发阶段为什么只做这一档？',
       reasons: [
@@ -58,7 +58,7 @@ export const membership: { zh: MembershipData; en: MembershipData } = {
     },
   },
   en: {
-    title: 'S$1,899 annual membership | Five core benefits',
+    title: 'Annual membership | Five core benefits',
     englishTitle: 'What the family receives every year',
     intro:
       'What a member buys is a one-year family medical management relationship, not a set of vouchers or a few isolated services.',
@@ -90,7 +90,7 @@ export const membership: { zh: MembershipData; en: MembershipData } = {
           'At year end, a Family Annual Health Report summarises the family’s health status, what has been completed, how medical services were used, outstanding risks and recommendations for the next year, forming the basis for renewal and the following year’s management.',
       },
     ],
-    price: 'S$1,899 / year / household',
+    price: 'Price on request',
     singleTier: {
       label: 'Why only one tier at launch?',
       reasons: [

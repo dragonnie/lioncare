@@ -19,6 +19,7 @@ export function startServer() {
     '/api/auth/salespeople',
     '/api/auth/login',
     '/api/auth/wecom/login',
+    '/api/lead',
   ]);
 
   const MIME = {

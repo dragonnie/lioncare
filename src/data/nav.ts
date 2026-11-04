@@ -5,9 +5,9 @@ import type { NavData } from './schema';
 const nav: NavData = {
   items: [
     { label: '首页', href: '/' },
-    { label: '年度会员', href: '/membership/' },
+    { label: '服务与咨询', href: '/pricing/' },
     { label: '解决方案', href: '/solutions/' },
-    { label: '收费结构', href: '/pricing/' },
+    { label: '很感兴趣', href: '/inquire/' },
     { label: '联系我们', href: '/contact/' },
   ],
 };
@@ -17,9 +17,9 @@ export const navZh: NavData = nav;
 export const navEn: NavData = {
   items: [
     { label: 'Home', href: '/' },
-    { label: 'Membership', href: '/membership/' },
+    { label: 'Services & consultation', href: '/pricing/' },
     { label: 'Solutions', href: '/solutions/' },
-    { label: 'Pricing', href: '/pricing/' },
+    { label: 'I’m interested', href: '/inquire/' },
     { label: 'Contact', href: '/contact/' },
   ],
 };

@@ -99,7 +99,7 @@ export interface HomeData {
     subtitle: string;
     body: string;
     priceLabel: string;
-    /** S$1,899 / 年 / 家庭 → S$1,899 / year / household */
+    /** 产品名称（去价格化后，显示产品名而非金额） */
     price: string;
   };
   architecture: ProductArchitecture;
@@ -126,7 +126,7 @@ export interface SingleTierRationale {
 }
 
 export interface MembershipData {
-  /** S$1,899 年度会员｜五项核心权益 */
+  /** 年度会员｜五项核心权益 */
   title: string;
   /** What the family receives every year */
   englishTitle: string;
@@ -365,6 +365,30 @@ export interface FaqData {
 }
 
 /* ============ 13. 联系方式（全部占位） ============ */
+
+export interface InquiryFormData {
+  /** 称谓 */
+  nameLabel: string;
+  namePlaceholder: string;
+  /** 手机号 */
+  phoneLabel: string;
+  phonePlaceholder: string;
+  /** 邮箱（选填） */
+  emailLabel: string;
+  emailPlaceholder: string;
+  submit: string;
+  submitting: string;
+  success: string;
+  error: string;
+}
+
+export interface InquiryData {
+  /** 很感兴趣 / I'm interested */
+  title: string;
+  englishTitle: string;
+  intro: string;
+  form: InquiryFormData;
+}
 
 export interface ContactChannel {
   label: string;

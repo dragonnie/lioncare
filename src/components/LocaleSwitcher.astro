@@ -8,13 +8,13 @@ interface Props {
   pathname?: string;
 }
 
-const { pathname = Astro.url.pathname } = Astro.props;
+const { locale, pathname = Astro.url.pathname } = Astro.props;
 
 /** 统一标签，两个 locale 均显示相同文案 */
 const DISPLAY_LABELS: Record<Locale, string> = { zh: '简体', en: 'English' };
 ---
 
-<nav class="locale-switcher" aria-label="Language / 语言">
+<nav class="locale-switcher" aria-label={locale === 'en' ? 'Language' : '语言'}>
   {
     locales.map((l, i) => (
       <>
