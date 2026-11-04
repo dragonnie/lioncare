@@ -37,8 +37,8 @@ npm run preview
 ```
 
 流程:本地 `npm run build` → rsync 仅同步 `dist/` 到 `<REDACTED_USER>@<REDACTED_HOST>:~/lioncare/dist`
-→ 远程 `run-static.sh` 守护 `serve.sh`(`python3 -m http.server 37161`)提供服务
-→ 经隧道发布为 `<REDACTED_BACKEND>`。
+→ 该 `dist/` 目录现由业务系统 Node 服务(<REDACTED_PORT>)同域托管官网根路径;
+Python 静态服务(37161,`run-static.sh` 守护)仍随部署保留,仅作为局域网回退。
 
 > 部署只传输静态网站文件(`dist/`),不包含 git 仓库及任何仓库内部文件。
 > 仓库中刻意忽略 `dist/`、`node_modules/`、`.astro/`,构建产物不入库。
@@ -56,7 +56,7 @@ npm run preview
 
 - **`apps/server`** — 后端:Node 22+,仅内置模块(`node:sqlite` / `node:http` / `node:crypto`),
   **零生产依赖**,零 npm 安装即可运行
-- **`apps/admin`** — 前端 SPA:Vite + React 18 + TypeScript + 原生 CSS(响应式:桌面/平板/手机)
+- **`apps/admin`** — 前端 SPA:Vite + React 18 + TypeScript + 原生 CSS(响应式:桌面/平板/手机),构建产物以 `/app/` 为 base
 
 ### 本地开发
 
@@ -64,8 +64,9 @@ npm run preview
 # 后端(需 Node 22+,监听 127.0.0.1:<REDACTED_PORT>)
 cd apps/server && node server.js
 
-# 前端 dev server(代理 /api、/uploads → <REDACTED_PORT>)
+# 前端 dev server(挂载于 /app/,代理 /api、/uploads → <REDACTED_PORT>)
 cd apps/admin && npm install && npm run dev
+# dev 访问:http://localhost:5173/app/
 ```
 
 首次启动会自动建库 + 幂等 seed(2 名业务员、4 项服务),
@@ -81,12 +82,19 @@ cd apps/admin && npm install && npm run dev
 ./deploy_apps.sh
 ```
 
-流程:构建 admin → rsync 仅同步 `apps/server` 源码 + `admin/dist` 构建产物到
+流程:构建 admin(base 为 `/app/`)→ rsync 仅同步 `apps/server` 源码 + `admin/dist` 构建产物到
 `<REDACTED_USER>@<REDACTED_HOST>:~/lioncare/apps/{server,admin-dist}`(排除 `data/` 与 `node_modules/`,
-不同步远端数据库)→ pm2 启动/重启服务 `lioncare-app`(端口 <REDACTED_PORT>)→ 健康检查。
+不同步远端数据库)→ 远端 config 合并 `paths.siteDist`(保留已生成的 `auth.secret`)
+→ pm2 启动/重启服务 `lioncare-app`(端口 <REDACTED_PORT>)→ 健康检查。
 
-- 局域网访问:`http://<REDACTED_HOST>:<REDACTED_PORT>`
-- 远程配置 `~/lioncare/apps/server/config.json` 仅首次创建(密钥不随部署覆盖)
+- 同一 Node 服务同时托管:官网 `dist/`(根路径,目录映射 index.html)、
+  admin SPA(`/app/`)、API(`/api`)、上传文件(`/uploads`)
+- 局域网访问:`http://<REDACTED_HOST>:<REDACTED_PORT>/`(官网)与 `http://<REDACTED_HOST>:<REDACTED_PORT>/app/`(业务系统)
+- 线上访问:Cloudflare ingress 将 `<REDACTED_BACKEND>` 指向 <REDACTED_PORT> ——
+  官网 `https://<REDACTED_BACKEND>/en/`、业务系统 `https://<REDACTED_BACKEND>/app/`
+  (不再为业务系统单列二级域名)
+- 旧 Python 静态服务(37161)保留为局域网回退,不再承载公网流量
+- 远程配置 `~/lioncare/apps/server/config.json` 仅首次创建,`paths.siteDist` 由部署脚本合并写入(密钥不随部署覆盖)
 - 部署只传输运行所需代码,不包含 git 仓库及任何仓库内部文件
 
 ### 目录结构
