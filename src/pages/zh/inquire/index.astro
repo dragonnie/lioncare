@@ -12,15 +12,6 @@ const f = s.form;
 <BaseLayout locale={locale} title={`${brand.name} — ${s.title}`} description={s.intro}>
   <SiteNav slot="nav" locale={locale} />
 
-  <!-- 页头 -->
-  <section class="section section--dark grain">
-    <div class="container container--wide" style="max-width:var(--container-narrow)">
-      <p class="eyebrow"><span class="eyebrow__line"></span>很感兴趣</p>
-      <h1 class="section__title">{s.title}<span class="section__en">{s.englishTitle}</span></h1>
-      <p class="section__lede">{s.intro}</p>
-    </div>
-  </section>
-
   <!-- 询价表单 -->
   <section class="section">
     <div class="container container--wide" style="max-width:var(--container-narrow)">
@@ -45,43 +36,10 @@ const f = s.form;
     </div>
   </section>
 
-  <script define:vars={{ f, locale }}>
-    // 提交至后台专用 API（相对路径，与站点同域：/api/lead）
-    const form = document.getElementById('inquiry-form') as HTMLFormElement;
-    const msg = document.getElementById('inquiry-msg') as HTMLElement;
-    form?.addEventListener('submit', async (e) => {
-      e.preventDefault();
-      const btn = form.querySelector('button[type="submit"]') as HTMLButtonElement;
-      const original = btn.textContent;
-      btn.disabled = true;
-      btn.textContent = f.submitting;
-      msg.hidden = true;
-      msg.className = 'inquiry-form__msg';
-      const data: Record<string, string> = {
-        name: form.name.value.trim(),
-        phone: form.phone.value.trim(),
-      };
-      if (form.email.value.trim()) data.email = form.email.value.trim();
-      try {
-        const res = await fetch('/api/lead', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(data),
-        });
-        const body = await res.json().catch(() => null);
-        if (!res.ok) throw new Error(body?.error || `HTTP ${res.status}`);
-        msg.textContent = f.success;
-        msg.classList.add('inquiry-form__msg--ok');
-        form.reset();
-      } catch {
-        msg.textContent = f.error;
-        msg.classList.add('inquiry-form__msg--err');
-      } finally {
-        btn.disabled = false;
-        btn.textContent = original;
-        msg.hidden = false;
-      }
-    });
+  <script>
+    import inquiry from '../../../data/inquiry';
+    import { initInquiryForm } from '../../../scripts/inquiry';
+    initInquiryForm(inquiry.zh.form, 'zh');
   </script>
 </BaseLayout>
 
@@ -137,5 +95,9 @@ const f = s.form;
 
 .inquiry-form__msg--err {
   color: #b4413a;
+}
+
+.inquiry-form__msg--dup {
+  color: var(--color-text-secondary);
 }
 </style>

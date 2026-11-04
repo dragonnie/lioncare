@@ -380,6 +380,15 @@ export interface InquiryFormData {
   submitting: string;
   success: string;
   error: string;
+  /** 前端拦截提示 */
+  requiredName: string;
+  requiredPhone: string;
+  invalidPhone: string;
+  invalidEmail: string;
+  /** 重复手机号提示，{time} 由前端替换为服务端返回的首次提交时间 */
+  duplicate: string;
+  /** 无法取得首次提交时间时的兜底文案 */
+  duplicateFallback: string;
 }
 
 export interface InquiryData {

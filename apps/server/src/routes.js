@@ -53,7 +53,9 @@ export function buildApiRouter(config) {
     httpError(res, 403, 'wecom_not_configured', '企业微信登录尚未开通');
   });
 
-  // ---- 官网询价表单(公开端点):写入 users,渠道标记 source=官网 ----
+  // ---- 官网询价表单(公开端点):写入 users,渠道固定 source=官网 ----
+  // 核验口径与 /api/users(业务员界面用户登记)一致:称谓/手机号必填,手机号按手机号防重;
+  // 重复提交时返回该手机号首次登记的 created_at(submittedAt),供官网展示「耐心等待专员联系」
   r.add('POST', '/api/lead', ({ db, res, body }) => {
     const name = str(body?.name).trim();
     const phone = str(body?.phone).trim();
@@ -62,6 +64,13 @@ export function buildApiRouter(config) {
     if (!phone) return httpError(res, 400, 'bad_request', '手机号不能为空');
     if (!/^[+\d][\d\s-]{5,20}$/.test(phone))
       return httpError(res, 400, 'bad_request', '手机号格式不正确');
+    const existing = db.prepare('SELECT created_at FROM users WHERE phone = ?').get(phone);
+    if (existing)
+      return json(res, 409, {
+        error: 'conflict',
+        message: '该手机号已登记,请勿重复提交',
+        submittedAt: existing.created_at,
+      });
     // 邮箱存入 wecom 字段?(不)——remark 记录邮箱,保持表结构不变
     const remark = email ? `邮箱:${email}` : null;
     try {
@@ -71,8 +80,15 @@ export function buildApiRouter(config) {
       ).run(name, phone, remark, '官网', now(), now());
       json(res, 201, { ok: true, id: Number(info.lastInsertRowid) });
     } catch (e) {
-      if (String(e.message).includes('UNIQUE'))
-        return httpError(res, 409, 'conflict', '该手机号已登记,请勿重复提交');
+      // 竞态兜底(并发双提交):口径与上方前置查重一致
+      if (String(e.message).includes('UNIQUE')) {
+        const row = db.prepare('SELECT created_at FROM users WHERE phone = ?').get(phone);
+        return json(res, 409, {
+          error: 'conflict',
+          message: '该手机号已登记,请勿重复提交',
+          submittedAt: row?.created_at ?? null,
+        });
+      }
       throw e;
     }
   });

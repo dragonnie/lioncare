@@ -19,6 +19,14 @@ export const inquiry: { zh: InquiryData; en: InquiryData } = {
       submitting: '提交中…',
       success: '提交成功！我们会尽快与您联系。',
       error: '提交失败，请稍后再试或直接联系我们。',
+      requiredName: '请填写称谓',
+      requiredPhone: '请填写手机号',
+      invalidPhone: '手机号格式不正确，请检查后重试（可含 +、空格、-，5-20 位数字）',
+      invalidEmail: '邮箱格式不正确，请检查后重试',
+      // {time} 由前端替换为服务端返回的首次提交时间（submittedAt）
+      duplicate:
+        '该手机号已于 {time} 提交过需求，专员会尽快与您一对一联系，请耐心等待。',
+      duplicateFallback: '该手机号已提交过需求，专员会尽快与您联系，请耐心等待。',
     },
   },
   en: {
@@ -37,6 +45,16 @@ export const inquiry: { zh: InquiryData; en: InquiryData } = {
       submitting: 'Submitting…',
       success: 'Submitted! We will be in touch shortly.',
       error: 'Submission failed. Please try again or contact us directly.',
+      requiredName: 'Please enter your name',
+      requiredPhone: 'Please enter your phone number',
+      invalidPhone:
+        'Phone number format is incorrect — please check and retry (5–20 digits; +, spaces and hyphens allowed)',
+      invalidEmail: 'Email address format is incorrect — please check and retry',
+      // {time} is replaced by the client with the server-returned first submission time (submittedAt)
+      duplicate:
+        'This phone number was already submitted on {time}. A specialist will contact you one-on-one shortly — please wait patiently.',
+      duplicateFallback:
+        'This phone number has already been submitted. A specialist will contact you shortly — please wait patiently.',
     },
   },
 };
