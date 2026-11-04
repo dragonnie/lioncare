@@ -5,8 +5,8 @@ import { openDb } from './db.js';
 import { verifyToken } from './auth.js';
 import { buildApiRouter, serveStatic } from './routes.js';
 import { json, httpError } from './router.js';
-import { dataDir, adminDistDir, pathIn } from './util.js';
-import { existsSync } from 'node:fs';
+import { dataDir, adminDistDir, siteDistDir, pathIn } from './util.js';
+import { existsSync, statSync } from 'node:fs';
 import { extname, join } from 'node:path';
 
 export function startServer() {
@@ -75,15 +75,40 @@ export function startServer() {
       return serveStatic(res, file, MIME[extname(file).toLowerCase()] ?? 'application/octet-stream');
     }
 
-    // ---------------- 静态托管 admin dist(SPA fallback)----------------
-    const distRoot = adminDistDir(config);
-    if (!existsSync(join(distRoot, 'index.html')))
-      return httpError(res, 404, 'not_found', '业务系统前端尚未构建(apps/admin/dist 不存在)');
-    const rel = path === '/' ? 'index.html' : path.slice(1);
-    const file = pathIn(distRoot, rel);
-    if (file && existsSync(file))
-      return serveStatic(res, file, MIME[extname(file).toLowerCase()] ?? 'application/octet-stream');
-    return serveStatic(res, join(distRoot, 'index.html'), MIME['.html']);
+    // ---------------- /app:业务系统 admin SPA(挂在官网同域子路径下)----------------
+    if (path === '/app' || path === '/app/' || path.startsWith('/app/')) {
+      if (method !== 'GET' && method !== 'HEAD')
+        return httpError(res, 405, 'bad_request', '不支持的请求方法');
+      const distRoot = adminDistDir(config);
+      if (!existsSync(join(distRoot, 'index.html')))
+        return httpError(res, 404, 'not_found', '业务系统前端尚未构建(apps/admin/dist 不存在)');
+      // /app → index.html;/app/assets/... → 对应文件;其余路径 SPA fallback
+      const rel = (path === '/app' || path === '/app/') ? 'index.html' : path.slice('/app/'.length);
+      const file = pathIn(distRoot, rel);
+      if (file && existsSync(file))
+        return serveStatic(res, file, MIME[extname(file).toLowerCase()] ?? 'application/octet-stream');
+      return serveStatic(res, join(distRoot, 'index.html'), MIME['.html']);
+    }
+
+    // ---------------- 官网静态站(Astro dist,根路径;未命中返回 404)----------------
+    {
+      const siteRoot = siteDistDir(config);
+      if (existsSync(join(siteRoot, 'index.html'))) {
+        if (method !== 'GET' && method !== 'HEAD')
+          return httpError(res, 405, 'bad_request', '不支持的请求方法');
+        const rel = path === '/' ? 'index.html' : path.slice(1);
+        let file = pathIn(siteRoot, rel);
+        // 目录路径(/、/en/、/zh/)映射到该目录的 index.html
+        if (file && existsSync(file) && statSync(file).isDirectory())
+          file = join(file, 'index.html');
+        if (file && existsSync(file))
+          return serveStatic(res, file, MIME[extname(file).toLowerCase()] ?? 'application/octet-stream');
+        return httpError(res, 404, 'not_found', '页面不存在');
+      }
+    }
+
+    // 兜底:官网与 admin dist 都不存在
+    return httpError(res, 404, 'not_found', '静态资源不可用(缺少官网 dist 与 apps/admin/dist)');
   }
 
   server.listen(config.port, config.host ?? '127.0.0.1', () => {

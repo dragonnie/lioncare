@@ -7,6 +7,7 @@ export const SERVER_ROOT = fileURLToPath(new URL('..', import.meta.url));
 
 export const dataDir = config => join(SERVER_ROOT, config.paths.dataDir);
 export const adminDistDir = config => join(SERVER_ROOT, config.paths.adminDist);
+export const siteDistDir = config => join(SERVER_ROOT, config.paths.siteDist);
 
 // 限定 rel 必须落在 root 内,越界返回 null(防目录穿越)
 export function pathIn(root, rel) {

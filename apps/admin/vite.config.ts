@@ -3,6 +3,7 @@ import react from '@vitejs/plugin-react';
 
 // dev 时代理到本地后端(生产由 apps/server 同源托管,无需代理)
 export default defineConfig({
+  base: '/app/',
   plugins: [react()],
   server: {
     proxy: {
