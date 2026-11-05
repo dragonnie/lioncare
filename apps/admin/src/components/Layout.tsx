@@ -16,7 +16,7 @@ const NAV: { key: NavKey; label: string; ico: IconName; minLevel: 0 | 3; tip?: s
 const whoLabel = (sp: Salesperson) => sp.phone ? `${sp.name}(${sp.phone})` : sp.name;
 
 // Level 徽章(侧栏 footer + 顶栏 chip)
-export function LevelBadge({ level, size = 'md' }: { level: 0 | 1 | 2 | 3; size?: 'sm' | 'md' }) {
+export function LevelBadge({ level, size = 'md' }: { level: 0 | 1 | 2 | 3 | 4; size?: 'sm' | 'md' }) {
   const cls = `lv-badge lv-${level}${size === 'sm' ? ' sm' : ''}`;
   const meta = LEVEL_META[level];
   return <span className={cls} title={meta?.tip}>{meta?.label ?? `L${level}`}</span>;
@@ -27,7 +27,7 @@ export default function Layout({ me, active, onNavigate, onLogout, children }: {
   onNavigate: (k: NavKey) => void; onLogout: () => void;
   children: React.ReactNode;
 }) {
-  const lvl = (me.level ?? 0) as 0 | 1 | 2 | 3;
+  const lvl = (me.level ?? 0) as 0 | 1 | 2 | 3 | 4;
   const visible = NAV.filter(n => lvl >= n.minLevel);
   const current = NAV.find(n => n.key === active);
   return (

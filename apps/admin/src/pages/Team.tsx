@@ -8,16 +8,29 @@ import Select from '../components/Select';
 import { useConfirm } from '../components/Confirm';
 import Icon, { IconName } from '../components/Icon';
 
-// 业务员级别选择器:L3 仅可指派 L0–L2(级别上限 = L2)
-const LEVEL_OPTS: { value: string; label: string }[] = [
-  { value: '0', label: `L0 开单 · ${LEVEL_META[0].tip}` },
-  { value: '1', label: `L1 登记 · ${LEVEL_META[1].tip}` },
-  { value: '2', label: `L2 管理 · ${LEVEL_META[2].tip}` },
-];
+// 业务员级别选项:按调用者级别过滤
+//   L3(调用者):可指派 L0–L2
+//   L4(调用者):可指派 L0–L3
+const LEVEL_OPTS_BY_CALLER: Record<number, { value: string; label: string }[]> = {
+  3: [
+    { value: '0', label: `L0 开单 · ${LEVEL_META[0].tip}` },
+    { value: '1', label: `L1 登记 · ${LEVEL_META[1].tip}` },
+    { value: '2', label: `L2 管理 · ${LEVEL_META[2].tip}` },
+  ],
+  4: [
+    { value: '0', label: `L0 开单 · ${LEVEL_META[0].tip}` },
+    { value: '1', label: `L1 登记 · ${LEVEL_META[1].tip}` },
+    { value: '2', label: `L2 管理 · ${LEVEL_META[2].tip}` },
+    { value: '3', label: `L3 管理 · ${LEVEL_META[3].tip}` },
+  ],
+};
 
 export default function Team({ me }: { me: Salesperson }) {
   const toast = useToast();
   const { ask, element } = useConfirm();
+  const myLvl = (me.level ?? 0) as number;
+  // 新增时可选级别:调用者 L3 → L0–L2;调用者 L4 → L0–L3
+  const levelOpts = LEVEL_OPTS_BY_CALLER[myLvl] ?? LEVEL_OPTS_BY_CALLER[3];
   const [list, setList] = useState<SalespersonExtended[]>([]);
   const [busy, setBusy] = useState(false);
   // 新增表单
@@ -37,11 +50,12 @@ export default function Team({ me }: { me: Salesperson }) {
   // ---- 新增业务员(L3)----
   const submit = async () => {
     if (!name.trim()) { toast('姓名不能为空', true); return; }
+    if (!phone.trim()) { toast('手机号不能为空', true); return; }
     setBusy(true);
     try {
       const created = await apiClient.createSalesperson({
         name: name.trim(),
-        phone: phone.trim() || null,
+        phone: phone.trim(),
         level: Number(level) as Level,
       });
       setLastCreated(created);
@@ -52,24 +66,40 @@ export default function Team({ me }: { me: Salesperson }) {
     finally { setBusy(false); }
   };
 
-  // ---- 编辑 / 停用(L3,不能改自己级别/停用自己;不能改 L3 级业务员)----
+  // ---- 编辑 / 停用 / 密码重置(不可改/停自己级别;L4 同级互锁;L3 只能改 L0–L2)----
   const [editingId, setEditingId] = useState<number | null>(null);
+  const [editName, setEditName] = useState('');
+  const [editPhone, setEditPhone] = useState('');
   const [editLevel, setEditLevel] = useState('');
   const [editActive, setEditActive] = useState(true);
   const [editBusy, setEditBusy] = useState(false);
 
   const startEdit = (sp: SalespersonExtended) => {
     setEditingId(sp.id);
+    setEditName(sp.name);
+    setEditPhone(sp.phone || '');
     setEditLevel(String(sp.level ?? 0));
     setEditActive(sp.active === 1);
   };
-  const cancelEdit = () => { setEditingId(null); setEditLevel(''); setEditActive(true); };
+  const cancelEdit = () => { setEditingId(null); setEditName(''); setEditPhone(''); setEditLevel(''); setEditActive(true); };
+
+  // 编辑时可选级别:目标业务员级别不能高于调用者级别;L4 同级互锁
+  const editLevelOpts = (sp: SalespersonExtended) => {
+    const targetMax = myLvl >= 4 ? 3 : 2; // L4 可授到 L3,L3 可授到 L2
+    const opts = LEVEL_OPTS_BY_CALLER[myLvl] ?? LEVEL_OPTS_BY_CALLER[3];
+    return opts.filter(o => Number(o.value) <= targetMax);
+  };
 
   const saveEdit = async (sp: SalespersonExtended) => {
     setEditBusy(true);
     try {
-      await apiClient.updateSalesperson(sp.id, { level: Number(editLevel) as Level, active: editActive });
-      toast(`业务员「${sp.name}」已更新`);
+      await apiClient.updateSalesperson(sp.id, {
+        name: editName.trim(),
+        phone: editName.trim() ? editPhone.trim() : null,
+        level: Number(editLevel) as Level,
+        active: editActive,
+      });
+      toast(`业务员「${editName}」已更新`);
       cancelEdit(); load();
     } catch (e) { toast((e as Error).message, true); }
     finally { setEditBusy(false); }
@@ -93,9 +123,29 @@ export default function Team({ me }: { me: Salesperson }) {
     });
   };
 
-  // L3 级(自身或他人)不可再编辑/停用;不可停用自身
+  const resetPassword = (sp: SalespersonExtended) => {
+    ask({
+      title: `重置「${sp.name}」的密码?`,
+      body: `默认密码 = ${defaultPasswordFor(sp.name)}。重置后该业务员需使用新密码登录。`,
+      confirmLabel: '重置密码',
+      action: async () => {
+        try {
+          await apiClient.resetSalespersonPassword(sp.id);
+          toast(`业务员「${sp.name}」密码已重置`);
+        } catch (e) { toast((e as Error).message, true); }
+      },
+    });
+  };
+
+  // L4 级(自身或同级 L4)不可编辑/停用;L3 级(自身不可改/停,同级 L3 由服务端拦截);L4 调用者只管 L0–L3
   const isSelf = (sp: SalespersonExtended) => sp.id === me.id;
-  const editable = (sp: SalespersonExtended) => (sp.level ?? 0) < 3;
+  // L4 调用者:L0–L3 可编辑(不含 L4 同级);L3 调用者:L0–L2 可编辑
+  const editable = (sp: SalespersonExtended) => {
+    const spLvl = sp.level ?? 0;
+    if (myLvl >= 4) return spLvl < 4; // L4 可编辑 L0–L3,不可编辑 L4
+    if (myLvl === 3) return spLvl < 3; // L3 可编辑 L0–L2,不可编辑 L3/L4
+    return spLvl < myLvl; // L2 及以下不应看到团队页,兜底
+  };
 
   return (
     <>
@@ -105,11 +155,11 @@ export default function Team({ me }: { me: Salesperson }) {
         <div className="row">
           <div className="field"><label>姓名 <b>*</b></label>
             <input value={name} onChange={e => setName(e.target.value)} placeholder="业务员姓名" /></div>
-          <div className="field"><label>手机号</label>
-            <input value={phone} onChange={e => setPhone(e.target.value)} placeholder="可选" inputMode="tel" /></div>
+          <div className="field"><label>手机号 <b>*</b></label>
+            <input value={phone} onChange={e => setPhone(e.target.value)} placeholder="业务员手机号" inputMode="tel" /></div>
           <div className="field" style={{ maxWidth: 220 }}><label>权限级别</label>
             <Select ariaLabel="权限级别" value={level}
-                    options={LEVEL_OPTS}
+                    options={levelOpts}
                     onChange={setLevel} />
           </div>
           <button className="btn" onClick={submit} disabled={busy || !name.trim()}>新增</button>
@@ -125,7 +175,7 @@ export default function Team({ me }: { me: Salesperson }) {
       </div>
 
       <div className="card">
-        <h2>业务员列表<span className="sub">共 {list.length} 位 · 仅 L3 可管理</span></h2>
+        <h2>业务员列表<span className="sub">共 {list.length} 位 · L{myLvl} 可管理</span></h2>
         <div className="list">
           {list.length === 0 && <div style={{ color: 'var(--text-2)' }}>暂无业务员</div>}
           {list.map(sp => (
@@ -140,18 +190,30 @@ export default function Team({ me }: { me: Salesperson }) {
                 {sp.active ? null : <span className="chip chip-off">已停用</span>}
                 {sp.id === editingId && (
                   <div className="team-edit" role="group" aria-label={`编辑 ${sp.name}`}>
-                    <Select className="inline" ariaLabel={`修改 ${sp.name} 级别`} style={{ minWidth: 140 }}
-                            value={editLevel}
-                            options={LEVEL_OPTS}
-                            onChange={setEditLevel} />
-                    <button type="button"
-                            className={`btn small ${editActive ? 'ghost' : 'gold'}`}
-                            onClick={() => setEditActive(v => !v)}>
-                      {editActive ? '停用' : '启用'}
+                    <div className="row" style={{ gap: 8, marginBottom: 8 }}>
+                      <div className="field"><label>姓名</label>
+                        <input value={editName} onChange={e => setEditName(e.target.value)} placeholder={sp.name} /></div>
+                      <div className="field"><label>手机号</label>
+                        <input value={editPhone} onChange={e => setEditPhone(e.target.value)} placeholder={sp.phone || ''} inputMode="tel" /></div>
+                    </div>
+                    <div className="row" style={{ gap: 8, marginBottom: 8 }}>
+                      <div className="field" style={{ maxWidth: 140 }}><label>级别</label>
+                        <Select ariaLabel="修改级别" value={editLevel}
+                                options={editLevelOpts(sp)}
+                                onChange={setEditLevel} />
+                      </div>
+                      <button type="button"
+                              className={`btn small ${editActive ? 'ghost' : 'gold'}`}
+                              onClick={() => setEditActive(v => !v)}>
+                        {editActive ? '停用' : '启用'}
+                      </button>
+                      <button className="btn small" disabled={editBusy}
+                              onClick={() => saveEdit(sp)}>保存</button>
+                      <button className="btn small ghost" onClick={cancelEdit}>取消</button>
+                    </div>
+                    <button type="button" className="btn small" onClick={() => resetPassword(sp)}>
+                      <Icon name="shield" size={14} /> 重置密码
                     </button>
-                    <button className="btn small" disabled={editBusy}
-                            onClick={() => saveEdit(sp)}>保存</button>
-                    <button className="btn small ghost" onClick={cancelEdit}>取消</button>
                   </div>
                 )}
               </div>
@@ -168,7 +230,8 @@ export default function Team({ me }: { me: Salesperson }) {
           ))}
         </div>
         <p className="hint" style={{ marginTop: 12, color: 'var(--text-2)', fontSize: 13 }}>
-          L3 级业务员不可在此处编辑或停用;「我」本人不可停用自身,不可修改自身级别。
+          L{myLvl} 调用者:{myLvl >= 4 ? '可管理 L0–L3(L4 同级互锁,不可在此修改其他 L4);不可停用自身。' :
+                                     '可管理 L0–L2(不可修改/停用 L3+);「我」本人不可停用自身,不可修改自身级别。'}
         </p>
       </div>
     </>

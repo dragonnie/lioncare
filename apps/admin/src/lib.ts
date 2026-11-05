@@ -1,12 +1,13 @@
 // LionCare 业务系统 · 类型与 API 客户端(契约 docs/apps-architecture.md §4)
 
-// 权限分级:L0 开单 < L1 登记 < L2 数据管理 < L3 全权管理(服务端强制,前端做导航/操作显隐)
-export type Level = 0 | 1 | 2 | 3;
+// 权限分级:L0 开单 < L1 登记 < L2 数据管理 < L3 全权管理 < L4 系统管理员(服务端强制,前端做导航/操作显隐)
+export type Level = 0 | 1 | 2 | 3 | 4;
 export const LEVEL_META: Record<Level, { label: string; tip: string }> = {
   0: { label: 'L0 开单', tip: '仅为名下客户开单 / 取消订单' },
   1: { label: 'L1 登记', tip: 'L0 + 注册用户(注册即绑定本人名下)' },
   2: { label: 'L2 管理', tip: 'L1 + 用户/订单数据管理(改派仅到 L0/L1)' },
   3: { label: 'L3 管理', tip: 'L2 + 业务员管理(创建/停用/指派 L0–L2)' },
+  4: { label: 'L4 系统', tip: 'L3 + 系统管理员(可管理 L3 业务员,最高权限)' },
 };
 
 export type Salesperson = {
@@ -143,12 +144,13 @@ export const apiClient = {
   updateOrder: (id: number, b: { status?: OrderStatus; note?: string }) =>
     api<Order>(`/api/orders/${id}`, 'PUT', b),
 
-  // ---- 业务员管理(L2 拉改派池 L0/L1;L3 全量 + 增改/停用)----
+  // ---- 业务员管理(L2 拉改派池 L0/L1;L3 全量 + 增改/停用 L0–L2;L4 全量 + 增改/停用 L0–L3)----
   salespeople: () => api<SalespersonExtended[]>('/api/salespeople'),
-  createSalesperson: (b: { name: string; phone?: string | null; level?: Level }) =>
+  createSalesperson: (b: { name: string; phone: string; level?: Level }) =>
     api<SalespersonExtended & { defaultPassword?: string }>('/api/salespeople', 'POST', b),
   updateSalesperson: (id: number, b: { name?: string; phone?: string | null; active?: boolean; level?: Level }) =>
     api<SalespersonExtended>(`/api/salespeople/${id}`, 'PUT', b),
+  resetSalespersonPassword: (id: number) => api<{ defaultPassword: string }>(`/api/salespeople/${id}/password`, 'POST'),
 
   qrImageUrl: (spId: number, ts?: number) => `/uploads/qr_${spId}.png${ts ? `?v=${ts}` : ''}`,
   uploadQr: (spId: number, data: string) => api<{ ok: boolean }>(`/api/salespeople/${spId}/wecom-qr`, 'PUT', { data }),
@@ -165,6 +167,7 @@ export const ORDER_STATUS_HINTS: Record<Level, string> = {
   1: 'L1 仅可取消自己范围内的订单',
   2: 'L2 可修改订单状态与备注',
   3: 'L3 可修改订单状态与备注',
+  4: 'L4 系统管理员,可修改订单状态与备注',
 };
 
 export const SOURCE_OPTIONS = ['转介绍', '企微好友', '线下活动', '其他'];

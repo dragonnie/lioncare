@@ -23,8 +23,8 @@ export function publicSalesperson(sp) {
   return { id: sp.id, name: sp.name, phone: sp.phone ?? null, wecomQr, level: Number(sp.level ?? 1) };
 }
 
-// 权限分级常量(数值大小即权限高低):L0 开单 < L1 登记 < L2 数据管理 < L3 全权管理
-export const LVL = { ORDER: 0, REGISTER: 1, MANAGE: 2, ADMIN: 3 };
+// 权限分级常量(数值大小即权限高低):L0 开单 < L1 登记 < L2 数据管理 < L3 全权管理 < L4 系统管理员
+export const LVL = { ORDER: 0, REGISTER: 1, MANAGE: 2, ADMIN: 3, SUPER: 4 };
 
 export const str = v => (v === null || v === undefined ? '' : String(v));
 export const nullish = v => (v === null || v === undefined || v === '' ? null : v);

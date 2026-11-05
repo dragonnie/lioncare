@@ -347,6 +347,7 @@ export function buildApiRouter(config) {
   r.add('GET', '/api/salespeople', ({ db, res, sp }) => {
     const myLvl = lvl(sp);
     if (myLvl < LVL.MANAGE) return deny(res, LVL.MANAGE, '业务员数据');
+    // L4 可见全量(含 L3/L4);L3 可见全量 L0–L3;L2 仅可见 L0/L1(改派池)
     const rows = myLvl >= LVL.ADMIN
       ? db.prepare('SELECT id, name, phone, active, level FROM salespeople ORDER BY id').all()
       : db.prepare('SELECT id, name, phone, level FROM salespeople WHERE active = 1 AND COALESCE(level,1) <= ? ORDER BY id')
@@ -361,8 +362,10 @@ export function buildApiRouter(config) {
     if (body?.phone !== undefined && body?.phone !== null && String(body.phone).trim() &&
         !/^[+\d][\d\s-]{5,20}$/.test(String(body.phone).trim()))
       return httpError(res, 400, 'bad_request', '手机号格式不正确');
-    // 新建业务员最高授 L2(唯一 L3 由系统/旧库迁移产生),默认密码 = 拼音首字母 + <REDACTED_SUFFIX>
-    const level = clamp(body?.level, 0, LVL.MANAGE, LVL.REGISTER);
+    // 创建业务员权限上限:调用者是 L4(SUPER) → 可授 L0–L3;调用者是 L3(ADMIN) → 最高 L2
+    // 默认密码 = 拼音首字母 + <REDACTED_SUFFIX>
+    const maxLvl = lvl(sp) >= LVL.SUPER ? LVL.ADMIN : LVL.MANAGE;
+    const level = clamp(body?.level, 0, maxLvl, LVL.REGISTER);
     const pw = defaultPasswordFor(name);
     const info = db.prepare(
       `INSERT INTO salespeople (name, phone, active, password, level, created_at, updated_at)
@@ -373,11 +376,22 @@ export function buildApiRouter(config) {
   });
 
   r.add('PUT', '/api/salespeople/:id', ({ db, res, sp, sid, params, body }) => {
-    if (lvl(sp) < LVL.ADMIN) return deny(res, LVL.ADMIN, '业务员管理');
+    const myLvl = lvl(sp);
+    if (myLvl < LVL.ADMIN) return deny(res, LVL.ADMIN, '业务员管理');
     const t = db.prepare('SELECT * FROM salespeople WHERE id = ?').get(params.id);
     if (!t) return httpError(res, 404, 'not_found', '业务员不存在');
-    if (lvl(t) >= LVL.ADMIN) return httpError(res, 403, 'forbidden', 'L3 级业务员不可在此修改');
-    const level = body?.level !== undefined ? clamp(body.level, 0, LVL.MANAGE, lvl(t)) : lvl(t);
+    // 级别保护:
+    //   L4(调用者)可管理 L0–L3,但不可修改/停用 L4(同级互锁)
+    //   L3(调用者)可管理 L0–L2,不可操作 L3/L4(级别不低于调用者时拦截)
+    if (lvl(t) > myLvl)
+      return httpError(res, 403, 'forbidden', `L${lvl(t)} 级业务员不可由 L${myLvl} 管理`);
+    if (lvl(t) === myLvl && myLvl >= LVL.SUPER)
+      return httpError(res, 403, 'forbidden', 'L4 同级业务员不可在此修改');
+    const maxAssignable = myLvl >= LVL.SUPER ? LVL.ADMIN : LVL.MANAGE;
+    // 请求级别超过调用者可授予上限 → 400(明确拒绝,而非静默 clamp)
+    if (body?.level !== undefined && Number(body.level) > maxAssignable)
+      return httpError(res, 400, 'bad_request', `L${myLvl} 调用者最高可授予 L${maxAssignable},不可授予 L${body.level}`);
+    const level = body?.level !== undefined ? clamp(body.level, 0, maxAssignable, lvl(t)) : lvl(t);
     const active = body?.active !== undefined ? (body.active ? 1 : 0) : t.active;
     if (t.id === sid && level !== lvl(t)) return httpError(res, 403, 'forbidden', '不能修改自己的级别');
     if (t.id === sid && !active) return httpError(res, 403, 'forbidden', '不能停用自己');
@@ -426,6 +440,19 @@ export function buildApiRouter(config) {
     db.prepare('UPDATE salespeople SET wecom_qr = ?, updated_at = ? WHERE id = ?')
       .run(rel, now(), sp.id);
     json(res, 200, { ok: true });
+  });
+
+  // ---- 业务员密码重置(任何登录业务员可调用,不可重置自己或他人)----
+  r.add('POST', '/api/salespeople/:id/password', ({ db, res, sp, sid, params }) => {
+    const me = db.prepare('SELECT * FROM salespeople WHERE id = ?').get(sid);
+    if (!me) return httpError(res, 401, 'unauthorized', '未登录');
+    if (sid !== Number(params.id)) return httpError(res, 403, 'forbidden', '只能重置自己的密码');
+    const target = db.prepare('SELECT * FROM salespeople WHERE id = ?').get(params.id);
+    if (!target) return httpError(res, 404, 'not_found', '业务员不存在');
+    const pw = defaultPasswordFor(target.name);
+    db.prepare('UPDATE salespeople SET password = ?, updated_at = ? WHERE id = ?')
+      .run(pw, now(), target.id);
+    json(res, 200, { defaultPassword: pw });
   });
 
   return { router: r, lastOrder };

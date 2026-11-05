@@ -75,13 +75,22 @@ function migrate(db) {
   } catch {
     /* 列已存在 */
   }
-  // 兼容旧库:业务员表补齐 level 列(权限分级 L0 < L1 < L2 < L3;旧数据回填 id=1 → L3,其余 → L1)
+  // 兼容旧库:业务员表补齐 level 列(权限分级 L0 < L1 < L2 < L3 < L4;旧数据回填 id=1 → L4,其余 → L1)
   try {
     db.exec('ALTER TABLE salespeople ADD COLUMN level INTEGER');
   } catch {
     /* 列已存在 */
   }
-  db.prepare('UPDATE salespeople SET level = CASE WHEN id = 1 THEN 3 ELSE 1 END WHERE level IS NULL').run();
+  // 场景 A:全新旧库(level IS NULL,旧 L3 时代迁移)→ 回填 id=1 → L4,其余 → L1
+  db.prepare('UPDATE salespeople SET level = CASE WHEN id = 1 THEN 4 ELSE 1 END WHERE level IS NULL').run();
+  // 场景 B:已升级过的旧库(旧 L3 时代,id=1 level=3 非 NULL,且尚未升 L4)
+  //   用 user_version 标记:2 = L4 迁移已执行;幂等,重启不重复触发
+  const uv = db.prepare('PRAGMA user_version').get();
+  const uvNum = Number(uv?.user_version ?? 0);
+  if (uvNum < 2) {
+    db.prepare('UPDATE salespeople SET level = 4 WHERE id = 1 AND level = 3').run();
+    db.exec('PRAGMA user_version = 2');
+  }
   // 兼容旧库:用户表补齐 owner_id 列(客户归属业务员;旧数据回填 created_by —— 等同历史归属)
   try {
     db.exec('ALTER TABLE users ADD COLUMN owner_id INTEGER REFERENCES salespeople(id)');
@@ -108,8 +117,8 @@ function seed(db) {
   if (empty('SELECT 1 FROM salespeople LIMIT 1')) {
     const sp = db.prepare(`INSERT INTO salespeople (id, name, phone, wecom_userid, wecom_qr, active, password, level, created_at, updated_at)
                            VALUES (?,?,?,?,NULL,1,?,?,?)`);
-    // 李明 = L3(管理员);王芳 = L1(登记 + 开单)
-    sp.run(1, '李明', '+65 9123 4567', 'lm01', defaultPasswordFor('李明'), 3, now, now);
+    // 李明 = L4(系统管理员);王芳 = L1(登记 + 开单)
+    sp.run(1, '李明', '+65 9123 4567', 'lm01', defaultPasswordFor('李明'), 4, now, now);
     sp.run(2, '王芳', '+65 9876 5432', 'wf02', defaultPasswordFor('王芳'), 1, now, now);
   } else {
     // 旧库补齐 seed 业务员手机号
