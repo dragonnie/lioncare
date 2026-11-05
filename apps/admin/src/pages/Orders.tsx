@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useState } from 'react';
-import { apiClient, Order, OrderStatus, Service, STATUS_META, User, Salesperson } from '../lib';
+import { apiClient, Level, Order, OrderStatus, Salesperson, Service, STATUS_META, User } from '../lib';
 import { useToast } from '../App';
 import Select from '../components/Select';
+import { useConfirm } from '../components/Confirm';
 
 export default function Orders({ me }: { me: Salesperson }) {
   const toast = useToast();
+  const { ask, element } = useConfirm();
   const [users, setUsers] = useState<User[]>([]);
   const [svcs, setSvcs] = useState<Service[]>([]);
   const [uid, setUid] = useState<number | ''>('');
@@ -17,6 +19,8 @@ export default function Orders({ me }: { me: Salesperson }) {
   const [q, setQ] = useState('');
   const [page, setPage] = useState(0);
   const LIMIT = 10;
+  const lvl = (me.level ?? 0) as Level;
+  const canManage = lvl >= 2;
 
   useEffect(() => {
     apiClient.users({ limit: 200 }).then(r => setUsers(r.items)).catch(e => toast(e.message, true));
@@ -57,10 +61,24 @@ export default function Orders({ me }: { me: Salesperson }) {
       .catch((e: Error) => toast(e.message, true));
   };
 
+  const cancelOrder = (o: Order) => ask({
+    title: `取消订单 ${o.order_no}?`,
+    body: `${o.user_name}(${o.user_phone}) · ${o.service_name}`,
+    danger: true, confirmLabel: '取消订单',
+    action: async () => {
+      try {
+        await apiClient.cancelOrder(o.id);
+        toast(`订单 ${o.order_no} 已取消`);
+        await load(page);
+      } catch (e) { toast((e as Error).message, true); }
+    },
+  });
+
   const STATUS_OPTS = (Object.keys(STATUS_META) as OrderStatus[]).map(s => ({ value: s, label: STATUS_META[s].label }));
 
   return (
     <>
+      {element}
       <div className="card">
         <h2>新建订单<span className="sub">选用户 → 选服务 → 备注 → 确认</span></h2>
         <div className="row">
@@ -82,6 +100,9 @@ export default function Orders({ me }: { me: Salesperson }) {
             <input value={note} onChange={e => setNote(e.target.value)} placeholder="可选" /></div>
           <button className="btn gold" onClick={submit} disabled={busy || !uid || !sid}>确认</button>
         </div>
+        {!canManage && <p className="hint" style={{ marginTop: 10, color: 'var(--text-2)', fontSize: 13 }}>
+          L{lvl} 范围:仅可见名下客户全部订单 ∪ 我创建的订单;创建订单仅可为名下客户开单。
+        </p>}
       </div>
 
       <div className="card">
@@ -103,11 +124,17 @@ export default function Orders({ me }: { me: Salesperson }) {
                 {o.note && <div className="muted">备注:{o.note}</div>}
               </div>
               <span className={`badge ${STATUS_META[o.status].cls}`}>{STATUS_META[o.status].label}</span>
-              <Select className="inline sel-status" ariaLabel={`修改订单 ${o.order_no} 状态`}
-                      style={{ minWidth: 108 }}
-                      value={o.status}
-                      options={STATUS_OPTS}
-                      onChange={v => changeStatus(o, v as OrderStatus)} />
+              {canManage ? (
+                <Select className="inline sel-status" ariaLabel={`修改订单 ${o.order_no} 状态`}
+                        style={{ minWidth: 108 }}
+                        value={o.status}
+                        options={STATUS_OPTS}
+                        onChange={v => changeStatus(o, v as OrderStatus)} />
+              ) : o.status !== 'cancelled' ? (
+                <button className="btn small danger" onClick={() => cancelOrder(o)}>取消</button>
+              ) : (
+                <span className="muted" style={{ fontSize: 13 }}>已取消</span>
+              )}
             </div>
           ))}
         </div>

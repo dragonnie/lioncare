@@ -1,11 +1,12 @@
-import { createContext, useCallback, useContext, useEffect, useState } from 'react';
-import { apiClient, getToken, Salesperson } from './lib';
+import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
+import { apiClient, getToken, Salesperson, Level } from './lib';
 import Login from './pages/Login';
 import Layout, { NavKey } from './components/Layout';
 import Users from './pages/Users';
 import Orders from './pages/Orders';
 import Services from './pages/Services';
 import Card from './pages/Card';
+import Team from './pages/Team';
 
 /* ---------------- Toast ---------------- */
 type Toast = { id: number; msg: string; err?: boolean; leaving?: boolean };
@@ -16,7 +17,7 @@ export const useToast = () => useContext(ToastCtx);
 export function useHashRoute(): [NavKey | 'login', (r: NavKey | 'login') => void] {
   const parse = () => {
     const h = location.hash.replace(/^#\/?/, '').split('?')[0] || 'users';
-    return (['users', 'orders', 'services', 'card'].includes(h) ? h : 'login') as NavKey | 'login';
+    return (['users', 'orders', 'services', 'team', 'card'].includes(h) ? h : 'login') as NavKey | 'login';
   };
   const [route, setRoute] = useState(parse);
   useEffect(() => {
@@ -57,9 +58,16 @@ export default function App() {
   } else if (!me || route === 'login') {
     body = <Login onLogin={sp => { setMe(sp); go('users'); }} onErr={toast} />;
   } else {
-    const page = route === 'users' ? <Users /> : route === 'orders' ? <Orders me={me} /> :
-      route === 'services' ? <Services /> : <Card me={me} />;
-    body = <Layout me={me} active={route as NavKey} onNavigate={go} onLogout={() => {
+    const lvl = (me.level ?? 0) as Level;
+    // 越权路由保护:L<3 访问 services/team → 跳转 #/users
+    const guarded: NavKey = (route === 'services' || route === 'team') && lvl < 3
+      ? 'users' : route as NavKey;
+    const page = guarded === 'users' ? <Users me={me} /> :
+      guarded === 'orders' ? <Orders me={me} /> :
+      guarded === 'services' ? <Services me={me} /> :
+      guarded === 'team' ? <Team me={me} /> :
+      <Card me={me} />;
+    body = <Layout me={me} active={guarded} onNavigate={go} onLogout={() => {
       sessionStorage.clear(); setMe(null); go('login');
     }}>{page}</Layout>;
   }

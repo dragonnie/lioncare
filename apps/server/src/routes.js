@@ -1,8 +1,9 @@
 // 全部 API 端点(契约见 docs/apps-architecture.md §4)
-// ctx = { req, res, query, body, params, db, config, sid }
+// ctx = { req, res, query, body, params, db, config, sid, sp }
+//   sid:当前登录业务员 id(token 校验);sp:业务员整行(含权限级别 level),由鉴权中间件注入
 import { Router, json, httpError } from './router.js';
 import { issueToken } from './auth.js';
-import { publicSalesperson, str, nullish, clamp, pathIn, dataDir, adminDistDir } from './util.js';
+import { publicSalesperson, str, nullish, clamp, pathIn, dataDir, adminDistDir, LVL } from './util.js';
 import { defaultPasswordFor } from './pwdefault.js';
 import { existsSync, mkdirSync, writeFileSync, readFileSync } from 'node:fs';
 import { join, extname } from 'node:path';
@@ -12,6 +13,11 @@ const VALID_STATUS = ['new', 'in_service', 'completed', 'cancelled'];
 export function buildApiRouter(config) {
   const r = new Router();
   const now = () => new Date().toISOString();
+
+  // ---------------- 权限分级:L0 开单 < L1 登记 < L2 数据管理 < L3 全权管理 ----------------
+  const lvl = sp => Number(sp?.level ?? 1);
+  const deny = (res, min, what) =>
+    httpError(res, 403, 'forbidden', `该操作需要 L${min} 及以上权限${what ? `:${what}` : ''}`);
 
   // 订单号当日流水:LC-YYYYMMDD-XXXX
   const genOrderNo = db => {
@@ -104,35 +110,41 @@ export function buildApiRouter(config) {
   r.add('GET', '/api/auth/me', ({ db, res, sid }) => {
     const sp = db.prepare('SELECT * FROM salespeople WHERE id = ?').get(sid);
     if (!sp) return httpError(res, 404, 'not_found', '当前登录的业务员记录不存在');
-    json(res, 200, publicSalesperson(sp));
+    json(res, 200, publicSalesperson(sp)); // 含 level,前端据此做导航与操作显隐
   });
 
-  // ---- users(用户登记)----
-  r.add('GET', '/api/users', ({ db, res, query }) => {
+  // ---- users(用户登记/客户数据;L0/L1 仅见名下客户,L2+ 全量可管理)----
+  r.add('GET', '/api/users', ({ db, res, sp, sid, query }) => {
     const limit = clamp(query.get('limit'), 1, 200, 50);
     const offset = clamp(query.get('offset'), 0, Number.MAX_SAFE_INTEGER, 0);
     const q = str(query.get('q')).trim();
-    const where = q ? 'WHERE u.name LIKE ? OR u.phone LIKE ?' : '';
-    const args = q ? [`%${q}%`, `%${q}%`] : [];
+    const conds = [];
+    const args = [];
+    if (lvl(sp) < LVL.MANAGE) { conds.push('u.owner_id = ?'); args.push(sid); } // 仅名下客户
+    if (q) { conds.push('(u.name LIKE ? OR u.phone LIKE ?)'); args.push(`%${q}%`, `%${q}%`); }
+    const where = conds.length ? `WHERE ${conds.join(' AND ')}` : '';
     const total = db.prepare(`SELECT COUNT(*) AS n FROM users u ${where}`).get(...args).n;
     const items = db.prepare(
-      `SELECT u.*, s.name AS created_by_name
-       FROM users u LEFT JOIN salespeople s ON s.id = u.created_by
+      `SELECT u.*, s.name AS created_by_name, os.name AS owner_name
+       FROM users u
+       LEFT JOIN salespeople s ON s.id = u.created_by
+       LEFT JOIN salespeople os ON os.id = u.owner_id
        ${where} ORDER BY u.id DESC LIMIT ? OFFSET ?`
     ).all(...args, limit, offset);
     json(res, 200, { items, total, limit, offset });
   });
 
-  r.add('POST', '/api/users', ({ db, res, sid, body }) => {
+  r.add('POST', '/api/users', ({ db, res, sp, sid, body }) => {
+    if (lvl(sp) < LVL.REGISTER) return deny(res, LVL.REGISTER, '用户登记');
     const name = str(body?.name).trim();
     const phone = str(body?.phone).trim();
     if (!name) return httpError(res, 400, 'bad_request', '姓名不能为空');
     if (!phone) return httpError(res, 400, 'bad_request', '电话不能为空');
     try {
       const info = db.prepare(
-        `INSERT INTO users (name, phone, wecom, address, source, remark, created_by, created_at, updated_at)
-         VALUES (?,?,?,?,?,?,?,?,?)`
-      ).run(name, phone, nullish(body?.wecom), nullish(body?.address), nullish(body?.source), nullish(body?.remark), sid, now(), now());
+        `INSERT INTO users (name, phone, wecom, address, source, remark, created_by, owner_id, created_at, updated_at)
+         VALUES (?,?,?,?,?,?,?,?,?,?)`
+      ).run(name, phone, nullish(body?.wecom), nullish(body?.address), nullish(body?.source), nullish(body?.remark), sid, sid, now(), now());
       json(res, 201, db.prepare('SELECT * FROM users WHERE id = ?').get(info.lastInsertRowid));
     } catch (e) {
       if (String(e.message).includes('UNIQUE'))
@@ -141,9 +153,11 @@ export function buildApiRouter(config) {
     }
   });
 
-  r.add('GET', '/api/users/:id', ({ db, res, params }) => {
+  r.add('GET', '/api/users/:id', ({ db, res, sp, sid, params }) => {
     const u = db.prepare('SELECT * FROM users WHERE id = ?').get(params.id);
     if (!u) return httpError(res, 404, 'not_found', '用户不存在');
+    if (lvl(sp) < LVL.MANAGE && Number(u.owner_id ?? -1) !== sid)
+      return httpError(res, 403, 'forbidden', '该用户不在您的名下');
     const orders = db.prepare(
       `SELECT o.*, s.name AS service_name, s.unit AS service_unit
        FROM orders o LEFT JOIN services s ON s.id = o.service_id
@@ -152,7 +166,10 @@ export function buildApiRouter(config) {
     json(res, 200, { ...u, orders });
   });
 
-  r.add('PUT', '/api/users/:id', ({ db, res, params, body }) => {
+  r.add('PUT', '/api/users/:id', ({ db, res, sp, params, body }) => {
+    if (lvl(sp) < LVL.MANAGE) return deny(res, LVL.MANAGE, '用户数据编辑');
+    const u = db.prepare('SELECT * FROM users WHERE id = ?').get(params.id);
+    if (!u) return httpError(res, 404, 'not_found', '用户不存在');
     const fields = { name: null, phone: null, wecom: null, address: null, source: null, remark: null };
     const sets = [];
     const vals = [];
@@ -169,6 +186,15 @@ export function buildApiRouter(config) {
         vals.push(v);
       }
     }
+    // 客户改派(L2+):只能转到 L0/L1 名下(L2+ 不承担客户维护)
+    if (body?.ownerId !== undefined) {
+      const t = db.prepare('SELECT * FROM salespeople WHERE id = ?').get(Number(body.ownerId));
+      if (!t) return httpError(res, 400, 'bad_request', '目标业务员不存在');
+      if (!t.active) return httpError(res, 400, 'bad_request', '目标业务员已停用,不能改派');
+      if (lvl(t) > LVL.REGISTER) return httpError(res, 400, 'bad_request', '客户只能指派给 L0/L1 级业务员');
+      sets.push('owner_id = ?');
+      vals.push(t.id);
+    }
     if (!sets.length) return httpError(res, 400, 'bad_request', '没有可更新字段');
     try {
       db.prepare(`UPDATE users SET ${sets.join(', ')}, updated_at = ? WHERE id = ?`)
@@ -181,7 +207,8 @@ export function buildApiRouter(config) {
     json(res, 200, db.prepare('SELECT * FROM users WHERE id = ?').get(params.id));
   });
 
-  r.add('DELETE', '/api/users/:id', ({ db, res, params }) => {
+  r.add('DELETE', '/api/users/:id', ({ db, res, sp, params }) => {
+    if (lvl(sp) < LVL.MANAGE) return deny(res, LVL.MANAGE, '用户数据删除');
     const ref = db.prepare('SELECT COUNT(*) AS n FROM orders WHERE user_id = ?').get(params.id).n;
     if (ref > 0) return httpError(res, 409, 'order_exists', '该用户已有订单,不能删除');
     const info = db.prepare('DELETE FROM users WHERE id = ?').run(params.id);
@@ -189,11 +216,12 @@ export function buildApiRouter(config) {
     json(res, 200, { ok: true });
   });
 
-  // ---- services(产品/服务项目子系统)----
+  // ---- services(产品/服务项目子系统;目录属经营配置,仅 L3 可增删改)----
   r.add('GET', '/api/services', ({ db, res }) =>
     json(res, 200, db.prepare('SELECT * FROM services ORDER BY id').all()));
 
-  r.add('POST', '/api/services', ({ db, res, body }) => {
+  r.add('POST', '/api/services', ({ db, res, sp, body }) => {
+    if (lvl(sp) < LVL.ADMIN) return deny(res, LVL.ADMIN, '服务管理');
     const name = str(body?.name).trim();
     if (!name) return httpError(res, 400, 'bad_request', '服务名称不能为空');
     const price = Number(body?.price);
@@ -205,7 +233,8 @@ export function buildApiRouter(config) {
     json(res, 201, db.prepare('SELECT * FROM services WHERE id = ?').get(info.lastInsertRowid));
   });
 
-  r.add('PUT', '/api/services/:id', ({ db, res, params, body }) => {
+  r.add('PUT', '/api/services/:id', ({ db, res, sp, params, body }) => {
+    if (lvl(sp) < LVL.ADMIN) return deny(res, LVL.ADMIN, '服务管理');
     const cur = db.prepare('SELECT * FROM services WHERE id = ?').get(params.id);
     if (!cur) return httpError(res, 404, 'not_found', '服务项不存在');
     const next = {
@@ -222,7 +251,8 @@ export function buildApiRouter(config) {
     json(res, 200, db.prepare('SELECT * FROM services WHERE id = ?').get(cur.id));
   });
 
-  r.add('DELETE', '/api/services/:id', ({ db, res, params }) => {
+  r.add('DELETE', '/api/services/:id', ({ db, res, sp, params }) => {
+    if (lvl(sp) < LVL.ADMIN) return deny(res, LVL.ADMIN, '服务管理');
     const ref = db.prepare('SELECT COUNT(*) AS n FROM orders WHERE service_id = ?').get(params.id).n;
     if (ref > 0) return httpError(res, 409, 'conflict', '该服务项已被订单引用,不能删除');
     const info = db.prepare('DELETE FROM services WHERE id = ?').run(params.id);
@@ -230,14 +260,15 @@ export function buildApiRouter(config) {
     json(res, 200, { ok: true });
   });
 
-  // ---- orders(极简开单:选用户 + 选服务,金额自动带出)----
-  r.add('GET', '/api/orders', ({ db, res, query }) => {
+  // ---- orders(极简开单;L0/L1 范围 = 名下客户全部订单 ∪ 我创建的订单)----
+  r.add('GET', '/api/orders', ({ db, res, sp, sid, query }) => {
     const limit = clamp(query.get('limit'), 1, 200, 50);
     const offset = clamp(query.get('offset'), 0, Number.MAX_SAFE_INTEGER, 0);
     const status = str(query.get('status')).trim();
     const q = str(query.get('q')).trim();
     const conds = [];
     const args = [];
+    if (lvl(sp) < LVL.MANAGE) { conds.push('(u.owner_id = ? OR o.created_by = ?)'); args.push(sid, sid); }
     if (VALID_STATUS.includes(status)) { conds.push('o.status = ?'); args.push(status); }
     if (q) {
       conds.push('(o.order_no LIKE ? OR u.name LIKE ? OR u.phone LIKE ?)');
@@ -257,13 +288,16 @@ export function buildApiRouter(config) {
     json(res, 200, { items, total, limit, offset });
   });
 
-  r.add('POST', '/api/orders', ({ db, res, sid, body }) => {
+  r.add('POST', '/api/orders', ({ db, res, sp, sid, body }) => {
     const userId = Number(body?.userId);
     const serviceId = Number(body?.serviceId);
     if (!Number.isInteger(userId) || !Number.isInteger(serviceId))
       return httpError(res, 400, 'bad_request', 'userId 与 serviceId 必填');
-    if (!db.prepare('SELECT id FROM users WHERE id = ?').get(userId))
-      return httpError(res, 404, 'not_found', '用户不存在');
+    const user = db.prepare('SELECT * FROM users WHERE id = ?').get(userId);
+    if (!user) return httpError(res, 404, 'not_found', '用户不存在');
+    // L0/L1:只能为名下客户开单
+    if (lvl(sp) < LVL.MANAGE && Number(user.owner_id ?? -1) !== sid)
+      return httpError(res, 403, 'forbidden', '只能为名下客户开单');
     const svc = db.prepare('SELECT * FROM services WHERE id = ?').get(serviceId);
     if (!svc) return httpError(res, 404, 'not_found', '服务项不存在');
     if (!svc.active) return httpError(res, 400, 'bad_request', '该服务项已停用');
@@ -287,14 +321,73 @@ export function buildApiRouter(config) {
     httpError(res, 500, 'conflict', '订单号生成失败,请重试');
   });
 
-  r.add('PUT', '/api/orders/:id', ({ db, res, params, body }) => {
+  r.add('PUT', '/api/orders/:id', ({ db, res, sp, sid, params, body }) => {
     const cur = db.prepare('SELECT * FROM orders WHERE id = ?').get(params.id);
     if (!cur) return httpError(res, 404, 'not_found', '订单不存在');
     if (body?.status !== undefined && !VALID_STATUS.includes(body.status))
       return httpError(res, 400, 'bad_request', 'status 取值不合法');
+    if (lvl(sp) < LVL.MANAGE) {
+      // L0/L1:仅可取消自己范围内的订单(名下客户的单 ∪ 自己开的单),不可改其他状态或备注
+      const own = db.prepare(
+        `SELECT COUNT(*) AS n FROM orders o LEFT JOIN users u ON u.id = o.user_id
+         WHERE o.id = ? AND (u.owner_id = ? OR o.created_by = ?)`
+      ).get(cur.id, sid, sid).n;
+      if (!own) return httpError(res, 403, 'forbidden', '该订单不在您的范围内');
+      if (body?.status !== 'cancelled')
+        return httpError(res, 403, 'forbidden', '仅可取消订单;修改其他状态需要 L2 及以上');
+      if (body?.note !== undefined && nullish(body.note) !== cur.note)
+        return httpError(res, 403, 'forbidden', '修改订单备注需要 L2 及以上');
+    }
     db.prepare('UPDATE orders SET status = ?, note = ?, updated_at = ? WHERE id = ?')
       .run(body?.status ?? cur.status, body?.note !== undefined ? nullish(body.note) : cur.note, now(), cur.id);
     json(res, 200, db.prepare('SELECT * FROM orders WHERE id = ?').get(cur.id));
+  });
+
+  // ---- salespeople(业务员数据管理:L3 增改/停用;L2 仅可拉取 L0/L1 列表用于客户改派)----
+  r.add('GET', '/api/salespeople', ({ db, res, sp }) => {
+    const myLvl = lvl(sp);
+    if (myLvl < LVL.MANAGE) return deny(res, LVL.MANAGE, '业务员数据');
+    const rows = myLvl >= LVL.ADMIN
+      ? db.prepare('SELECT id, name, phone, active, level FROM salespeople ORDER BY id').all()
+      : db.prepare('SELECT id, name, phone, level FROM salespeople WHERE active = 1 AND COALESCE(level,1) <= ? ORDER BY id')
+          .all(LVL.REGISTER);
+    json(res, 200, rows.map(x => ({ ...x, level: Number(x.level ?? 1) })));
+  });
+
+  r.add('POST', '/api/salespeople', ({ db, res, sp, body }) => {
+    if (lvl(sp) < LVL.ADMIN) return deny(res, LVL.ADMIN, '业务员管理');
+    const name = str(body?.name).trim();
+    if (!name) return httpError(res, 400, 'bad_request', '姓名不能为空');
+    if (body?.phone !== undefined && body?.phone !== null && String(body.phone).trim() &&
+        !/^[+\d][\d\s-]{5,20}$/.test(String(body.phone).trim()))
+      return httpError(res, 400, 'bad_request', '手机号格式不正确');
+    // 新建业务员最高授 L2(唯一 L3 由系统/旧库迁移产生),默认密码 = 拼音首字母 + <REDACTED_SUFFIX>
+    const level = clamp(body?.level, 0, LVL.MANAGE, LVL.REGISTER);
+    const pw = defaultPasswordFor(name);
+    const info = db.prepare(
+      `INSERT INTO salespeople (name, phone, active, password, level, created_at, updated_at)
+       VALUES (?,?,1,?,?,?,?)`
+    ).run(name, nullish(body?.phone), pw, level, now(), now());
+    const created = db.prepare('SELECT * FROM salespeople WHERE id = ?').get(info.lastInsertRowid);
+    json(res, 201, { ...publicSalesperson(created), defaultPassword: pw });
+  });
+
+  r.add('PUT', '/api/salespeople/:id', ({ db, res, sp, sid, params, body }) => {
+    if (lvl(sp) < LVL.ADMIN) return deny(res, LVL.ADMIN, '业务员管理');
+    const t = db.prepare('SELECT * FROM salespeople WHERE id = ?').get(params.id);
+    if (!t) return httpError(res, 404, 'not_found', '业务员不存在');
+    if (lvl(t) >= LVL.ADMIN) return httpError(res, 403, 'forbidden', 'L3 级业务员不可在此修改');
+    const level = body?.level !== undefined ? clamp(body.level, 0, LVL.MANAGE, lvl(t)) : lvl(t);
+    const active = body?.active !== undefined ? (body.active ? 1 : 0) : t.active;
+    if (t.id === sid && level !== lvl(t)) return httpError(res, 403, 'forbidden', '不能修改自己的级别');
+    if (t.id === sid && !active) return httpError(res, 403, 'forbidden', '不能停用自己');
+    db.prepare('UPDATE salespeople SET name = ?, phone = ?, active = ?, level = ?, updated_at = ? WHERE id = ?')
+      .run(
+        body?.name !== undefined ? (str(body.name).trim() || t.name) : t.name,
+        body?.phone !== undefined ? nullish(body.phone) : t.phone,
+        active, level, now(), t.id
+      );
+    json(res, 200, publicSalesperson(db.prepare('SELECT * FROM salespeople WHERE id = ?').get(t.id)));
   });
 
   // ---- 业务员企微名片二维码 ----

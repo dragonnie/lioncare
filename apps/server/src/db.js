@@ -75,6 +75,21 @@ function migrate(db) {
   } catch {
     /* 列已存在 */
   }
+  // 兼容旧库:业务员表补齐 level 列(权限分级 L0 < L1 < L2 < L3;旧数据回填 id=1 → L3,其余 → L1)
+  try {
+    db.exec('ALTER TABLE salespeople ADD COLUMN level INTEGER');
+  } catch {
+    /* 列已存在 */
+  }
+  db.prepare('UPDATE salespeople SET level = CASE WHEN id = 1 THEN 3 ELSE 1 END WHERE level IS NULL').run();
+  // 兼容旧库:用户表补齐 owner_id 列(客户归属业务员;旧数据回填 created_by —— 等同历史归属)
+  try {
+    db.exec('ALTER TABLE users ADD COLUMN owner_id INTEGER REFERENCES salespeople(id)');
+  } catch {
+    /* 列已存在 */
+  }
+  db.prepare('UPDATE users SET owner_id = created_by WHERE owner_id IS NULL').run();
+  db.exec('CREATE INDEX IF NOT EXISTS idx_users_owner ON users(owner_id)');
 }
 
 // 幂等:为尚未设置密码的业务员初始化默认密码(姓名拼音首字母 + <REDACTED_SUFFIX>,首个字母大写)
@@ -91,10 +106,11 @@ function seed(db) {
   const empty = q => db.prepare(q).get() === undefined;
 
   if (empty('SELECT 1 FROM salespeople LIMIT 1')) {
-    const sp = db.prepare(`INSERT INTO salespeople (id, name, phone, wecom_userid, wecom_qr, active, password, created_at, updated_at)
+    const sp = db.prepare(`INSERT INTO salespeople (id, name, phone, wecom_userid, wecom_qr, active, password, level, created_at, updated_at)
                            VALUES (?,?,?,?,NULL,1,?,?,?)`);
-    sp.run(1, '李明', '+65 9123 4567', 'lm01', defaultPasswordFor('李明'), now, now);
-    sp.run(2, '王芳', '+65 9876 5432', 'wf02', defaultPasswordFor('王芳'), now, now);
+    // 李明 = L3(管理员);王芳 = L1(登记 + 开单)
+    sp.run(1, '李明', '+65 9123 4567', 'lm01', defaultPasswordFor('李明'), 3, now, now);
+    sp.run(2, '王芳', '+65 9876 5432', 'wf02', defaultPasswordFor('王芳'), 1, now, now);
   } else {
     // 旧库补齐 seed 业务员手机号
     const backfill = db.prepare('UPDATE salespeople SET phone = ? WHERE id = ? AND (phone IS NULL OR phone = ?)');

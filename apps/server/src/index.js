@@ -56,7 +56,12 @@ export function startServer() {
         const token = (req.headers.authorization ?? '').replace(/^Bearer\s+/i, '');
         const payload = verifyToken(token, config.auth.secret);
         if (!payload) return httpError(res, 401, 'unauthorized', '登录已失效,请重新登录');
+        // 注入当前业务员记录(权限分级 level 由路由使用);停用/删除的账号立即失效
+        const sp = db.prepare('SELECT * FROM salespeople WHERE id = ?').get(payload.sid);
+        if (!sp) return httpError(res, 401, 'unauthorized', '登录已失效,请重新登录');
+        if (!sp.active) return httpError(res, 401, 'account_disabled', '账号已停用,请联系管理员');
         ctx.sid = payload.sid;
+        ctx.sp = sp;
       }
       if (method === 'POST' || method === 'PUT') {
         ctx.body = await readJsonBody(req, res);

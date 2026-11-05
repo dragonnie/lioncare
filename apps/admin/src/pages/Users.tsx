@@ -1,10 +1,13 @@
 import { useCallback, useEffect, useState } from 'react';
-import { apiClient, User, SOURCE_OPTIONS } from '../lib';
+import { apiClient, Level, Salesperson, SalespersonExtended, User, SOURCE_OPTIONS, LEVEL_META } from '../lib';
 import { useToast } from '../App';
 import Select from '../components/Select';
 import { useConfirm } from '../components/Confirm';
 
-export default function Users() {
+type Form = { name: string; phone: string; wecom: string; address: string; source: string; remark: string };
+const empty: Form = { name: '', phone: '', wecom: '', address: '', source: '', remark: '' };
+
+export default function Users({ me }: { me: Salesperson }) {
   const toast = useToast();
   const { ask, element } = useConfirm();
   const [form, setForm] = useState<Form>(empty);
@@ -15,6 +18,9 @@ export default function Users() {
   const [q, setQ] = useState('');
   const [page, setPage] = useState(0);
   const LIMIT = 10;
+  const lvl = (me.level ?? 0) as Level;
+  const canRegister = lvl >= 1;
+  const canManage = lvl >= 2;
 
   const load = useCallback(async (pageNo: number, keyword: string) => {
     const r = await apiClient.users({ limit: LIMIT, offset: pageNo * LIMIT, q: keyword });
@@ -68,41 +74,75 @@ export default function Users() {
     },
   });
 
+  // ---- L2+:改派客户归属(L0/L1 业务员)----
+  const [spList, setSpList] = useState<SalespersonExtended[]>([]);
+  useEffect(() => {
+    if (!canManage) return;
+    apiClient.salespeople()
+      .then(rows => setSpList(rows.filter(s => (s.level ?? 0) <= 1)))
+      .catch(e => toast(e.message, true));
+  }, [canManage]);
+
+  const reassign = (u: User, targetId: string) => {
+    const target = targetId ? Number(targetId) : null;
+    apiClient.updateUser(u.id, { ownerId: target })
+      .then(() => {
+        const name = target ? spList.find(s => s.id === target)?.name : null;
+        toast(target ? `已将「${u.name}」改派给 ${name}` : `已将「${u.name}」归属重置为官网(待改派)`);
+        load(page, q);
+      })
+      .catch((e: Error) => toast(e.message, true));
+  };
+
   const openOrder = (u: User) => {
     sessionStorage.setItem('lioncare.order.uid', String(u.id));
     location.hash = '#/orders';
   };
 
+  const ownerLabel = (u: User) => {
+    if (u.owner_id === null) return '官网(待改派)';
+    return u.owner_name || `#${u.owner_id}`;
+  };
+
   return (
     <>
       {element}
-      <div className="card">
-        <h2>{editing !== null ? '编辑用户' : '登记新用户'}
-          {editing !== null && <button className="btn ghost small" style={{ marginLeft: 'auto' }} onClick={() => { setEditing(null); setForm(empty); }}>取消编辑</button>}
-        </h2>
-        <div className="grid-2">
-          <div className="field"><label>姓名 <b>*</b></label>
-            <input value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} placeholder="用户姓名" /></div>
-          <div className="field"><label>电话 <b>*</b></label>
-            <input value={form.phone} onChange={e => setForm({ ...form, phone: e.target.value })} placeholder="手机号" inputMode="tel" /></div>
-          <div className="field"><label>企微号</label>
-            <input value={form.wecom} onChange={e => setForm({ ...form, wecom: e.target.value })} placeholder="企业微信账号(可选)" /></div>
-          <div className="field"><label>来源</label>
-            <Select ariaLabel="来源"
-                    value={form.source}
-                    options={[{ value: '', label: '未指定' }, ...SOURCE_OPTIONS.map(s => ({ value: s, label: s }))]}
-                    onChange={v => setForm({ ...form, source: v })} />
+      {canRegister ? (
+        <div className="card">
+          <h2>{editing !== null ? '编辑用户' : '登记新用户'}
+            {editing !== null && <button className="btn ghost small" style={{ marginLeft: 'auto' }} onClick={() => { setEditing(null); setForm(empty); }}>取消编辑</button>}
+          </h2>
+          <div className="grid-2">
+            <div className="field"><label>姓名 <b>*</b></label>
+              <input value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} placeholder="用户姓名" /></div>
+            <div className="field"><label>电话 <b>*</b></label>
+              <input value={form.phone} onChange={e => setForm({ ...form, phone: e.target.value })} placeholder="手机号" inputMode="tel" /></div>
+            <div className="field"><label>企微号</label>
+              <input value={form.wecom} onChange={e => setForm({ ...form, wecom: e.target.value })} placeholder="企业微信账号(可选)" /></div>
+            <div className="field"><label>来源</label>
+              <Select ariaLabel="来源"
+                      value={form.source}
+                      options={[{ value: '', label: '未指定' }, ...SOURCE_OPTIONS.map(s => ({ value: s, label: s }))]}
+                      onChange={v => setForm({ ...form, source: v })} />
+            </div>
+            <div className="field" style={{ gridColumn: '1 / -1' }}><label>地址</label>
+              <input value={form.address} onChange={e => setForm({ ...form, address: e.target.value })} placeholder="居住城市 / 区域" /></div>
+            <div className="field" style={{ gridColumn: '1 / -1' }}><label>备注</label>
+              <textarea rows={2} value={form.remark} onChange={e => setForm({ ...form, remark: e.target.value })} placeholder="健康状况、需求等(可选)" /></div>
           </div>
-          <div className="field" style={{ gridColumn: '1 / -1' }}><label>地址</label>
-            <input value={form.address} onChange={e => setForm({ ...form, address: e.target.value })} placeholder="居住城市 / 区域" /></div>
-          <div className="field" style={{ gridColumn: '1 / -1' }}><label>备注</label>
-            <textarea rows={2} value={form.remark} onChange={e => setForm({ ...form, remark: e.target.value })} placeholder="健康状况、需求等(可选)" /></div>
+          <button className="btn" onClick={submit} disabled={busy}>{editing !== null ? '保存修改' : '登记用户'}</button>
         </div>
-        <button className="btn" onClick={submit} disabled={busy}>{editing !== null ? '保存修改' : '登记用户'}</button>
-      </div>
+      ) : (
+        <div className="card">
+          <h2>登记新用户<span className="sub">需要 L1 及以上权限</span></h2>
+          <p style={{ color: 'var(--text-2)', fontSize: 14, margin: 0 }}>
+            {LEVEL_META[0]?.tip ?? 'L0 仅可见名下客户与订单'}
+          </p>
+        </div>
+      )}
 
       <div className="card">
-        <h2>已登记用户<span className="sub">共 {total} 位</span></h2>
+        <h2>用户列表<span className="sub">共 {total} 位 · L{lvl}</span></h2>
         <div className="toolbar">
           <input type="search" placeholder="搜索姓名 / 电话…" value={q}
             onChange={e => { setQ(e.target.value); setPage(0); }} />
@@ -115,11 +155,25 @@ export default function Users() {
                 <span className="name">{u.name}</span>
                 <span className="muted"> {u.phone}</span>
                 {u.source && <span className="chip" style={{ marginLeft: 8 }}>{u.source}</span>}
+                <span className="chip chip-owner" style={{ marginLeft: 8 }}>
+                  {canManage ? `归属:${ownerLabel(u)}` : '名下客户'}
+                </span>
                 {u.address && <div className="muted">{u.address}</div>}
               </div>
+              {canManage && (
+                <Select className="sel-owner" ariaLabel={`改派用户 ${u.name} 归属`}
+                        style={{ minWidth: 120 }}
+                        value={u.owner_id ? String(u.owner_id) : ''}
+                        options={[
+                          { value: '', label: '官网(待改派)' },
+                          ...spList.map(s => ({ value: String(s.id), label: `${s.name}(L${s.level})` })),
+                        ]}
+                        onChange={v => reassign(u, v)}
+                        placeholder="改派…" />
+              )}
               <button className="btn small gold" onClick={() => openOrder(u)}>开单</button>
-              <button className="btn small ghost" onClick={() => startEdit(u)}>编辑</button>
-              <button className="btn small danger" onClick={() => remove(u)}>删除</button>
+              {canManage && <button className="btn small ghost" onClick={() => startEdit(u)}>编辑</button>}
+              {canManage && <button className="btn small danger" onClick={() => remove(u)}>删除</button>}
             </div>
           ))}
         </div>
@@ -135,6 +189,3 @@ export default function Users() {
     </>
   );
 }
-
-type Form = { name: string; phone: string; wecom: string; address: string; source: string; remark: string };
-const empty: Form = { name: '', phone: '', wecom: '', address: '', source: '', remark: '' };

@@ -1,10 +1,26 @@
 // LionCare 业务系统 · 类型与 API 客户端(契约 docs/apps-architecture.md §4)
 
-export type Salesperson = { id: number; name: string; phone: string | null; wecomQr: string | null };
+// 权限分级:L0 开单 < L1 登记 < L2 数据管理 < L3 全权管理(服务端强制,前端做导航/操作显隐)
+export type Level = 0 | 1 | 2 | 3;
+export const LEVEL_META: Record<Level, { label: string; tip: string }> = {
+  0: { label: 'L0 开单', tip: '仅为名下客户开单 / 取消订单' },
+  1: { label: 'L1 登记', tip: 'L0 + 注册用户(注册即绑定本人名下)' },
+  2: { label: 'L2 管理', tip: 'L1 + 用户/订单数据管理(改派仅到 L0/L1)' },
+  3: { label: 'L3 管理', tip: 'L2 + 业务员管理(创建/停用/指派 L0–L2)' },
+};
+
+export type Salesperson = {
+  id: number; name: string; phone: string | null; wecomQr: string | null;
+  level: Level;
+};
+export type SalespersonExtended = {
+  id: number; name: string; phone: string | null; active: number; level: Level;
+};
 export type User = {
   id: number; name: string; phone: string; wecom: string | null;
   address: string | null; source: string | null; remark: string | null;
-  created_by: number; created_by_name?: string | null;
+  created_by: number | null; created_by_name?: string | null;
+  owner_id: number | null; owner_name?: string | null;
   created_at: string; updated_at: string;
 };
 export type Service = {
@@ -102,7 +118,8 @@ export const apiClient = {
   },
   user: (id: number) => api<User & { orders: Order[] }>(`/api/users/${id}`),
   createUser: (b: Partial<User>) => api<User>('/api/users', 'POST', b),
-  updateUser: (id: number, b: Partial<User>) => api<User>(`/api/users/${id}`, 'PUT', b),
+  // L2+:编辑用户 + 改派归属(ownerId 仅 L0/L1 级业务员)
+  updateUser: (id: number, b: Partial<User> & { ownerId?: number | null }) => api<User>(`/api/users/${id}`, 'PUT', b),
   deleteUser: (id: number) => api<{ ok: boolean }>(`/api/users/${id}`, 'DELETE'),
 
   services: () => api<Service[]>('/api/services'),
@@ -121,18 +138,33 @@ export const apiClient = {
   },
   createOrder: (b: { userId: number; serviceId: number; amount?: number; note?: string }) =>
     api<Order>('/api/orders', 'POST', b),
+  // L0/L1:仅取消自己范围内订单;L2+:改状态/备注
+  cancelOrder: (id: number) => api<Order>(`/api/orders/${id}`, 'PUT', { status: 'cancelled' }),
   updateOrder: (id: number, b: { status?: OrderStatus; note?: string }) =>
     api<Order>(`/api/orders/${id}`, 'PUT', b),
+
+  // ---- 业务员管理(L2 拉改派池 L0/L1;L3 全量 + 增改/停用)----
+  salespeople: () => api<SalespersonExtended[]>('/api/salespeople'),
+  createSalesperson: (b: { name: string; phone?: string | null; level?: Level }) =>
+    api<SalespersonExtended & { defaultPassword?: string }>('/api/salespeople', 'POST', b),
+  updateSalesperson: (id: number, b: { name?: string; phone?: string | null; active?: boolean; level?: Level }) =>
+    api<SalespersonExtended>(`/api/salespeople/${id}`, 'PUT', b),
 
   qrImageUrl: (spId: number, ts?: number) => `/uploads/qr_${spId}.png${ts ? `?v=${ts}` : ''}`,
   uploadQr: (spId: number, data: string) => api<{ ok: boolean }>(`/api/salespeople/${spId}/wecom-qr`, 'PUT', { data }),
 };
 
-export const STATUS_META: Record<OrderStatus, { label: string; cls: string }> = {
+export const STATUS_META: Record<OrderStatus, { label: string; cls: string; hint?: string }> = {
   new: { label: '待服务', cls: 'st-new' },
   in_service: { label: '服务中', cls: 'st-in' },
   completed: { label: '已完成', cls: 'st-done' },
   cancelled: { label: '已取消', cls: 'st-cancel' },
+};
+export const ORDER_STATUS_HINTS: Record<Level, string> = {
+  0: 'L0 仅可取消自己范围内的订单',
+  1: 'L1 仅可取消自己范围内的订单',
+  2: 'L2 可修改订单状态与备注',
+  3: 'L3 可修改订单状态与备注',
 };
 
 export const SOURCE_OPTIONS = ['转介绍', '企微好友', '线下活动', '其他'];

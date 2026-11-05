@@ -16,12 +16,15 @@ export function pathIn(root, rel) {
   return t.startsWith(resolve(root) + '/') ? t : null;
 }
 
-// 业务员对外可见字段(wecom_qr 解析为 URL 或 null;phone 为绑定手机号)
+// 业务员对外可见字段(wecom_qr 解析为 URL 或 null;phone 为绑定手机号;level 为权限分级 L0–L3)
 export function publicSalesperson(sp) {
   let wecomQr = null;
   if (sp.wecom_qr) wecomQr = /^https?:/i.test(sp.wecom_qr) ? sp.wecom_qr : '/' + sp.wecom_qr;
-  return { id: sp.id, name: sp.name, phone: sp.phone ?? null, wecomQr };
+  return { id: sp.id, name: sp.name, phone: sp.phone ?? null, wecomQr, level: Number(sp.level ?? 1) };
 }
+
+// 权限分级常量(数值大小即权限高低):L0 开单 < L1 登记 < L2 数据管理 < L3 全权管理
+export const LVL = { ORDER: 0, REGISTER: 1, MANAGE: 2, ADMIN: 3 };
 
 export const str = v => (v === null || v === undefined ? '' : String(v));
 export const nullish = v => (v === null || v === undefined || v === '' ? null : v);
