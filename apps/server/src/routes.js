@@ -365,6 +365,9 @@ export function buildApiRouter(config) {
     // 创建业务员权限上限:调用者是 L4(SUPER) → 可授 L0–L3;调用者是 L3(ADMIN) → 最高 L2
     // 默认密码 = 拼音首字母 + <REDACTED_SUFFIX>
     const maxLvl = lvl(sp) >= LVL.SUPER ? LVL.ADMIN : LVL.MANAGE;
+    // 请求级别超过调用者可授予上限 → 400(明确拒绝,而非静默 clamp)
+    if (body?.level !== undefined && Number(body.level) > maxLvl)
+      return httpError(res, 400, 'bad_request', `L${lvl(sp)} 调用者最高可授予 L${maxLvl},不可授予 L${body.level}`);
     const level = clamp(body?.level, 0, maxLvl, LVL.REGISTER);
     const pw = defaultPasswordFor(name);
     const info = db.prepare(
