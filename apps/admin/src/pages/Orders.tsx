@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { apiClient, Order, OrderStatus, Service, STATUS_META, User, Salesperson } from '../lib';
 import { useToast } from '../App';
+import Select from '../components/Select';
 
 export default function Orders({ me }: { me: Salesperson }) {
   const toast = useToast();
@@ -50,10 +51,13 @@ export default function Orders({ me }: { me: Salesperson }) {
     finally { setBusy(false); }
   };
 
-  const changeStatus = async (o: Order, s: OrderStatus) => {
-    try { await apiClient.updateOrder(o.id, { status: s }); toast(`订单 ${o.order_no} 已更新为「${STATUS_META[s].label}」`); await load(page); }
-    catch (e) { toast((e as Error).message, true); }
+  const changeStatus = (o: Order, s: OrderStatus) => {
+    apiClient.updateOrder(o.id, { status: s })
+      .then(() => { toast(`订单 ${o.order_no} 已更新为「${STATUS_META[s].label}」`); return load(page); })
+      .catch((e: Error) => toast(e.message, true));
   };
+
+  const STATUS_OPTS = (Object.keys(STATUS_META) as OrderStatus[]).map(s => ({ value: s, label: STATUS_META[s].label }));
 
   return (
     <>
@@ -61,15 +65,19 @@ export default function Orders({ me }: { me: Salesperson }) {
         <h2>新建订单<span className="sub">选用户 → 选服务 → 备注 → 确认</span></h2>
         <div className="row">
           <div className="field"><label>用户 <b>*</b></label>
-            <select value={uid} onChange={e => setUid(e.target.value ? Number(e.target.value) : '')}>
-              <option value="">请选择用户…</option>
-              {users.map(u => <option key={u.id} value={u.id}>{u.name}({u.phone})</option>)}
-            </select></div>
+            <Select ariaLabel="用户" searchable
+                    value={uid === '' ? '' : String(uid)}
+                    options={users.map(u => ({ value: String(u.id), label: `${u.name}(${u.phone})` }))}
+                    onChange={v => setUid(v ? Number(v) : '')}
+                    placeholder="请选择用户…" />
+          </div>
           <div className="field"><label>服务项 <b>*</b></label>
-            <select value={sid} onChange={e => setSid(e.target.value ? Number(e.target.value) : '')}>
-              <option value="">请选择服务…</option>
-              {svcs.filter(s => s.active).map(s => <option key={s.id} value={s.id}>{s.name}</option>)}
-            </select></div>
+            <Select ariaLabel="服务项"
+                    value={sid === '' ? '' : String(sid)}
+                    options={svcs.filter(s => s.active).map(s => ({ value: String(s.id), label: s.name }))}
+                    onChange={v => setSid(v ? Number(v) : '')}
+                    placeholder="请选择服务…" />
+          </div>
           <div className="field"><label>备注</label>
             <input value={note} onChange={e => setNote(e.target.value)} placeholder="可选" /></div>
           <button className="btn gold" onClick={submit} disabled={busy || !uid || !sid}>确认</button>
@@ -80,10 +88,10 @@ export default function Orders({ me }: { me: Salesperson }) {
         <h2>订单列表<span className="sub">共 {total} 单</span></h2>
         <div className="toolbar">
           <input type="search" placeholder="搜索订单号 / 用户姓名 / 电话…" value={q} onChange={e => { setQ(e.target.value); setPage(0); }} />
-          <select value={status} onChange={e => { setStatus(e.target.value); setPage(0); }}>
-            <option value="">全部状态</option>
-            {(Object.keys(STATUS_META) as OrderStatus[]).map(s => <option key={s} value={s}>{STATUS_META[s].label}</option>)}
-          </select>
+          <Select className="toolbar-status" ariaLabel="状态筛选" inline
+                  value={status}
+                  options={[{ value: '', label: '全部状态' }, ...STATUS_OPTS]}
+                  onChange={v => { setStatus(v); setPage(0); }} />
         </div>
         <div className="list">
           {list.length === 0 && <div style={{ color: 'var(--text-2)' }}>暂无订单</div>}
@@ -95,9 +103,11 @@ export default function Orders({ me }: { me: Salesperson }) {
                 {o.note && <div className="muted">备注:{o.note}</div>}
               </div>
               <span className={`badge ${STATUS_META[o.status].cls}`}>{STATUS_META[o.status].label}</span>
-              <select className="sel-status" value={o.status} onChange={e => changeStatus(o, e.target.value as OrderStatus)}>
-                {(Object.keys(STATUS_META) as OrderStatus[]).map(s => <option key={s} value={s}>{STATUS_META[s].label}</option>)}
-              </select>
+              <Select className="inline sel-status" ariaLabel={`修改订单 ${o.order_no} 状态`}
+                      style={{ minWidth: 108 }}
+                      value={o.status}
+                      options={STATUS_OPTS}
+                      onChange={v => changeStatus(o, v as OrderStatus)} />
             </div>
           ))}
         </div>

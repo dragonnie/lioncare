@@ -8,7 +8,7 @@ import Services from './pages/Services';
 import Card from './pages/Card';
 
 /* ---------------- Toast ---------------- */
-type Toast = { id: number; msg: string; err?: boolean };
+type Toast = { id: number; msg: string; err?: boolean; leaving?: boolean };
 const ToastCtx = createContext<(msg: string, err?: boolean) => void>(() => {});
 export const useToast = () => useContext(ToastCtx);
 
@@ -37,7 +37,9 @@ export default function App() {
   const toast = useCallback((msg: string, err = false) => {
     const id = Date.now() + Math.random();
     setToasts(t => [...t, { id, msg, err }]);
-    setTimeout(() => setToasts(t => t.filter(x => x.id !== id)), 3200);
+    // 2.4s 后进入退出过渡,3s 移除
+    setTimeout(() => setToasts(t => t.map(x => x.id === id ? { ...x, leaving: true } : x)), 2400);
+    setTimeout(() => setToasts(t => t.filter(x => x.id !== id)), 3000);
   }, []);
 
   // 有 token 时拉取当前登录业务员
@@ -51,7 +53,7 @@ export default function App() {
 
   let body: React.ReactNode;
   if (booting) {
-    body = <div style={{ padding: 40, color: 'var(--text-2)' }}>加载中…</div>;
+    body = <div className="boot"><div className="boot-ring" role="status" aria-label="加载中" /></div>;
   } else if (!me || route === 'login') {
     body = <Login onLogin={sp => { setMe(sp); go('users'); }} onErr={toast} />;
   } else {
@@ -63,11 +65,14 @@ export default function App() {
   }
 
   return (
-    <>
+    <ToastCtx.Provider value={toast}>
       {body}
       <div className="toast-zone">
-        {toasts.map(t => <div key={t.id} className={`toast${t.err ? ' err' : ''}`}>{t.msg}</div>)}
+        {toasts.map(t => (
+          <div key={t.id} className={`toast${t.err ? ' err' : ''}${t.leaving ? ' leaving' : ''}`}
+               role="status">{t.msg}</div>
+        ))}
       </div>
-    </>
+    </ToastCtx.Provider>
   );
 }

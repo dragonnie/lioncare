@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import { apiClient, Service } from '../lib';
 import { useToast } from '../App';
+import Select from '../components/Select';
+import { useConfirm } from '../components/Confirm';
 
 type Form = { name: string; description: string; price: string; unit: string };
 const empty: Form = { name: '', description: '', price: '', unit: '元' };
@@ -8,6 +10,7 @@ const UNITS = ['元', '元/年', '元/月', '元/次'];
 
 export default function Services() {
   const toast = useToast();
+  const { ask, element } = useConfirm();
   const [list, setList] = useState<Service[]>([]);
   const [form, setForm] = useState<Form>(empty);
   const [editing, setEditing] = useState<number | null>(null);
@@ -46,25 +49,33 @@ export default function Services() {
     finally { setBusy(false); }
   };
 
-  const toggle = async (s: Service) => {
-    try {
-      await apiClient.updateService(s.id, { active: s.active ? 0 : 1 });
-      toast(s.active ? `「${s.name}」已停用` : `「${s.name}」已启用`);
-      load();
-    } catch (e) { toast((e as Error).message, true); }
+  const toggle = (s: Service) => {
+    doUpdate(s, { active: s.active ? 0 : 1 }, s.active ? `「${s.name}」已停用` : `「${s.name}」已启用`);
   };
 
-  const remove = async (s: Service) => {
-    if (!confirm(`确定删除服务项「${s.name}」?`)) return;
-    try { await apiClient.deleteService(s.id); toast('服务项已删除'); load(); }
-    catch (e) { toast((e as Error).message, true); }
+  const doUpdate = (s: Service, body: { active: 0 | 1 }, okMsg: string) => {
+    apiClient.updateService(s.id, body)
+      .then(() => { toast(okMsg); load(); })
+      .catch((e: Error) => toast(e.message, true));
   };
+
+  const remove = (s: Service) => ask({
+    title: `删除服务项「${s.name}」?`,
+    body: '若已有订单引用该项目,将无法删除(提示 409),需先改为停用。',
+    danger: true, confirmLabel: '删除',
+    action: () => {
+      apiClient.deleteService(s.id)
+        .then(() => { toast('服务项已删除'); load(); })
+        .catch((e: Error) => toast(e.message, true));
+    },
+  });
 
   return (
     <>
+      {element}
       <div className="card">
         <h2>{editing !== null ? '编辑服务项' : '新增服务项'}
-          {editing !== null && <button className="btn ghost small" style={{ float: 'right' }} onClick={() => { setEditing(null); setForm(empty); }}>取消编辑</button>}
+          {editing !== null && <button className="btn ghost small" style={{ marginLeft: 'auto' }} onClick={() => { setEditing(null); setForm(empty); }}>取消编辑</button>}
         </h2>
         <div className="row">
           <div className="field"><label>名称 <b>*</b></label>
@@ -72,9 +83,11 @@ export default function Services() {
           <div className="field" style={{ maxWidth: 160 }}><label>价格(数字)</label>
             <input inputMode="decimal" value={form.price} onChange={e => setForm({ ...form, price: e.target.value })} placeholder="0" /></div>
           <div className="field" style={{ maxWidth: 140 }}><label>计价单位</label>
-            <select value={form.unit} onChange={e => setForm({ ...form, unit: e.target.value })}>
-              {UNITS.map(u => <option key={u} value={u}>{u}</option>)}
-            </select></div>
+            <Select ariaLabel="计价单位"
+                    value={form.unit}
+                    options={UNITS.map(u => ({ value: u, label: u }))}
+                    onChange={v => setForm({ ...form, unit: v })} />
+          </div>
           <div className="field" style={{ flex: 2 }}><label>说明</label>
             <input value={form.description} onChange={e => setForm({ ...form, description: e.target.value })} placeholder="服务描述(可选)" /></div>
           <button className="btn" onClick={submit} disabled={busy}>{editing !== null ? '保存' : '新增'}</button>
@@ -84,6 +97,7 @@ export default function Services() {
       <div className="card">
         <h2>服务项列表<span className="sub">共 {list.length} 项</span></h2>
         <div className="list">
+          {list.length === 0 && <div style={{ color: 'var(--text-2)' }}>暂无服务项</div>}
           {list.map(s => (
             <div key={s.id} className="row-item">
               <div className="grow">

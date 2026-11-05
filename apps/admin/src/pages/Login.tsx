@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
 import { apiClient, defaultPasswordFor, setToken, Salesperson } from '../lib';
+import Select from '../components/Select';
+import Icon from '../components/Icon';
 
 // 企业微信登录占位图标(骨架期禁用,仅展示;开通后移除 disabled 并接回 doWecom)
 function WeComIcon() {
@@ -48,32 +50,63 @@ export default function Login({ onLogin, onErr }: {
 
   return (
     <div className="login-wrap">
-      <div className="login-card">
-        <div className="logo">LionCare<small>家庭医疗管家 · 业务系统</small></div>
-        <h2>业务员登录</h2>
-        <div className="field">
-          <label>选择业务员</label>
-          <select value={pick} onChange={e => pickById(e.target.value ? Number(e.target.value) : '')} disabled={!list.length}>
-            <option value="" disabled>请选择…</option>
-            {list.map(s => <option key={s.id} value={s.id}>{s.phone ? `${s.name}(${s.phone})` : s.name}</option>)}
-          </select>
+      {/* 左:品牌区(登录后与深色侧栏同族,保持产品连续性) */}
+      <section className="login-hero" aria-hidden="true">
+        <div>
+          <div className="logo">LionCare<small>家庭医疗管家 · 业务系统</small></div>
         </div>
-        {pick !== '' && (
-          <div className="field">
-            <label>密码</label>
-            <input type="password" value={pwd} onChange={e => setPwd(e.target.value)}
-                   placeholder="姓名拼音首字母 + <REDACTED_SUFFIX>(首字母大写)" autoComplete="off" />
-            <div className="hint">默认密码 = 姓名拼音首字母 + <REDACTED_SUFFIX>,首个字母大写(如 李明 → <REDACTED_PASSWORD>)</div>
+        <div className="login-feats">
+          <div className="login-feat">
+            <span className="fi"><Icon name="users" size={20} /></span>
+            <div><b>用户登记</b><span>登记客户的联系方式与健康需求,统一沉淀跟进</span></div>
           </div>
-        )}
-        <button className="btn" onClick={doLogin} disabled={busy || !list.length}>登录</button>
-        <div className="divider">其他登录方式</div>
-        <button className="wecom-icon" title="企业微信登录(即将开通)" aria-label="企业微信登录(即将开通)"
-               disabled onClick={() => {}}>
-          <WeComIcon />
-        </button>
-        <div className="wecom-note">企业微信登录即将开通,敬请期待</div>
-      </div>
+          <div className="login-feat">
+            <span className="fi"><Icon name="orders" size={20} /></span>
+            <div><b>确认订单</b><span>选用户 → 选服务 → 确认,三步开出当日订单号</span></div>
+          </div>
+          <div className="login-feat">
+            <span className="fi"><Icon name="card" size={20} /></span>
+            <div><b>我的名片</b><span>企微「联系我」二维码直达,客户扫码即加好友</span></div>
+          </div>
+        </div>
+        <div className="login-foot">
+          <Icon name="shield" size={14} />
+          数据仅业务员本人可见 · 登录凭证加密签发
+        </div>
+      </section>
+
+      {/* 右:表单 */}
+      <section className="login-side">
+        <div className="login-card">
+          <div className="logo">业务员登录<small style={{ color: 'var(--text-2)', fontWeight: 400 }}>LionCare 业务系统</small></div>
+          <h2>选择您的账号并输入密码</h2>
+          <div className="field">
+            <label>选择业务员</label>
+            <Select ariaLabel="选择业务员"
+                    value={pick === '' ? '' : String(pick)}
+                    options={list.map(s => ({ value: String(s.id), label: s.phone ? `${s.name}(${s.phone})` : s.name }))}
+                    onChange={v => pickById(v ? Number(v) : '')}
+                    placeholder={list.length ? '请选择业务员…' : '加载业务员列表…'}
+                    disabled={!list.length} />
+          </div>
+          {pick !== '' && (
+            <div className="field">
+              <label>密码</label>
+              <input type="password" value={pwd} onChange={e => setPwd(e.target.value)}
+                     placeholder="姓名拼音首字母 + <REDACTED_SUFFIX>(首字母大写)" autoComplete="off"
+                     onKeyDown={e => { if (e.key === 'Enter') doLogin(); }} />
+              <div className="hint">默认密码 = 姓名拼音首字母 + <REDACTED_SUFFIX>,首个字母大写(如 李明 → <REDACTED_PASSWORD>)</div>
+            </div>
+          )}
+          <button className="btn" onClick={doLogin} disabled={busy || !list.length}>登录</button>
+          <div className="divider">其他登录方式</div>
+          <button className="wecom-icon" title="企业微信登录(即将开通)" aria-label="企业微信登录(即将开通)"
+                  disabled onClick={() => {}}>
+            <WeComIcon />
+          </button>
+          <div className="wecom-note">企业微信登录即将开通,敬请期待</div>
+        </div>
+      </section>
     </div>
   );
 }

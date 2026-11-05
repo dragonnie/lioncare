@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useState } from 'react';
 import { apiClient, User, SOURCE_OPTIONS } from '../lib';
 import { useToast } from '../App';
-
-type Form = { name: string; phone: string; wecom: string; address: string; source: string; remark: string };
-const empty: Form = { name: '', phone: '', wecom: '', address: '', source: '', remark: '' };
+import Select from '../components/Select';
+import { useConfirm } from '../components/Confirm';
 
 export default function Users() {
   const toast = useToast();
+  const { ask, element } = useConfirm();
   const [form, setForm] = useState<Form>(empty);
   const [editing, setEditing] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
@@ -45,7 +45,7 @@ export default function Users() {
     finally { setBusy(false); }
   };
 
-  const startEdit = async (u: User) => {
+  const startEdit = (u: User) => {
     setEditing(u.id);
     setForm({
       name: u.name, phone: u.phone,
@@ -55,14 +55,18 @@ export default function Users() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  const remove = async (u: User) => {
-    if (!confirm(`确定删除用户「${u.name}」(${u.phone})?`)) return;
-    try {
-      await apiClient.deleteUser(u.id);
-      toast('用户已删除');
-      await load(page, q);
-    } catch (e) { toast((e as Error).message, true); }
-  };
+  const remove = (u: User) => ask({
+    title: `删除用户「${u.name}」?`,
+    body: `手机号 ${u.phone}。删除后不可恢复,已有订单仍会保留用户姓名快照。`,
+    danger: true, confirmLabel: '删除',
+    action: async () => {
+      try {
+        await apiClient.deleteUser(u.id);
+        toast('用户已删除');
+        await load(page, q);
+      } catch (e) { toast((e as Error).message, true); }
+    },
+  });
 
   const openOrder = (u: User) => {
     sessionStorage.setItem('lioncare.order.uid', String(u.id));
@@ -71,9 +75,10 @@ export default function Users() {
 
   return (
     <>
+      {element}
       <div className="card">
         <h2>{editing !== null ? '编辑用户' : '登记新用户'}
-          {editing !== null && <button className="btn ghost small" style={{ float: 'right' }} onClick={() => { setEditing(null); setForm(empty); }}>取消编辑</button>}
+          {editing !== null && <button className="btn ghost small" style={{ marginLeft: 'auto' }} onClick={() => { setEditing(null); setForm(empty); }}>取消编辑</button>}
         </h2>
         <div className="grid-2">
           <div className="field"><label>姓名 <b>*</b></label>
@@ -83,10 +88,11 @@ export default function Users() {
           <div className="field"><label>企微号</label>
             <input value={form.wecom} onChange={e => setForm({ ...form, wecom: e.target.value })} placeholder="企业微信账号(可选)" /></div>
           <div className="field"><label>来源</label>
-            <select value={form.source} onChange={e => setForm({ ...form, source: e.target.value })}>
-              <option value="">未指定</option>
-              {SOURCE_OPTIONS.map(s => <option key={s} value={s}>{s}</option>)}
-            </select></div>
+            <Select ariaLabel="来源"
+                    value={form.source}
+                    options={[{ value: '', label: '未指定' }, ...SOURCE_OPTIONS.map(s => ({ value: s, label: s }))]}
+                    onChange={v => setForm({ ...form, source: v })} />
+          </div>
           <div className="field" style={{ gridColumn: '1 / -1' }}><label>地址</label>
             <input value={form.address} onChange={e => setForm({ ...form, address: e.target.value })} placeholder="居住城市 / 区域" /></div>
           <div className="field" style={{ gridColumn: '1 / -1' }}><label>备注</label>
@@ -102,7 +108,7 @@ export default function Users() {
             onChange={e => { setQ(e.target.value); setPage(0); }} />
         </div>
         <div className="list">
-          {list.length === 0 && <div className="muted" style={{ color: 'var(--text-2)' }}>暂无数据</div>}
+          {list.length === 0 && <div style={{ color: 'var(--text-2)' }}>暂无数据</div>}
           {list.map(u => (
             <div key={u.id} className="row-item">
               <div className="grow">
@@ -129,3 +135,6 @@ export default function Users() {
     </>
   );
 }
+
+type Form = { name: string; phone: string; wecom: string; address: string; source: string; remark: string };
+const empty: Form = { name: '', phone: '', wecom: '', address: '', source: '', remark: '' };
