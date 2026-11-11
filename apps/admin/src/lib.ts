@@ -11,7 +11,7 @@ export const LEVEL_META: Record<Level, { label: string; tip: string }> = {
 };
 
 export type Salesperson = {
-  id: number; name: string; phone: string | null; wecomQr: string | null;
+  id: number; name: string; phone: string | null; wecom_qr: string | null;
   level: Level;
 };
 export type SalespersonExtended = {

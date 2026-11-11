@@ -5,7 +5,7 @@ import { useToast } from '../App';
 export default function Card({ me }: { me: Salesperson }) {
   const toast = useToast();
   const [busy, setBusy] = useState(false);
-  const [qr, setQr] = useState<string | null>(me.wecomQr ? apiClient.qrImageUrl(me.id) : null);
+  const [qr, setQr] = useState<string | null>(me.wecom_qr ? apiClient.qrImageUrl(me.id) : null);
   const fileRef = useRef<HTMLInputElement>(null);
 
   const pick = async (f: File) => {

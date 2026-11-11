@@ -31,12 +31,25 @@ export function buildApiRouter(config) {
      FROM orders o LEFT JOIN users u ON u.id = o.user_id LEFT JOIN services s ON s.id = o.service_id
      WHERE o.id = ?`).get(id);
 
+  // 客户来源与渠道多对多表保持同步(source 存渠道名称;渠道已删除/改名时自动清理)
+  const syncUserChannel = (db, userId, source, ts) => {
+    db.prepare('DELETE FROM users_channels WHERE user_id = ?').run(userId);
+    if (!source) return;
+    const ch = db.prepare('SELECT id FROM channels WHERE name = ?').get(source);
+    if (ch) db.prepare('INSERT OR IGNORE INTO users_channels (user_id, channel_id, created_at) VALUES (?,?,?)').run(userId, ch.id, ts);
+  };
+
+  // 业务员映射渠道(用于登记客户时自动带出来源),按渠道 id 稳定排序
+  const mappedChannelNames = (db, salespersonId) => db.prepare(
+    'SELECT c.name FROM channels c JOIN salespeople_channels sc ON c.id = sc.channel_id WHERE sc.salesperson_id = ? AND c.active = 1 ORDER BY c.id'
+  ).all(salespersonId).map(r => r.name);
+
   // ---------------- 无鉴权 ----------------
   r.add('GET', '/api/health', ({ res }) => json(res, 200, { ok: true, db: 'lite' }));
 
   // 开发模式登录选择:活跃业务员列表(含绑定手机号,登录下拉展示)
   r.add('GET', '/api/auth/salespeople', ({ db, res }) =>
-    json(res, 200, db.prepare('SELECT id, name, phone FROM salespeople WHERE active = 1 ORDER BY id').all()));
+    json(res, 200, db.prepare('SELECT id, name, phone, level, wecom_qr FROM salespeople WHERE active = 1 ORDER BY id').all()));
 
   r.add('POST', '/api/auth/login', ({ db, res, config, body }) => {
     // 一期开发模式:选择业务员 + 密码校验后签发 token。
@@ -142,25 +155,12 @@ export function buildApiRouter(config) {
     if (!name) return httpError(res, 400, 'bad_request', '姓名不能为空');
     if (!phone) return httpError(res, 400, 'bad_request', '电话不能为空');
 
-    // 根据 L3+ 业务员级别设置默认来源
-    let source = null;
+    // 来源:自动带出业务员映射渠道;L3+ 可覆盖,L2- 只读(服务端强制,忽略请求体)
     const myLvl = lvl(sp);
-    if (myLvl >= LVL.ADMIN) { // L3+ 可选择来源
-      source = nullish(body?.source);
-    } else { // L2- 只读，使用业务员映射的默认渠道
-      // 获取业务员映射的渠道
-      const mappedChannels = db.prepare(
-        'SELECT c.name FROM channels c LEFT JOIN salespeople_channels sc ON c.id = sc.channel_id WHERE sc.salesperson_id = ?'
-      ).all(sid);
-      // 优先使用客户已有的来源数据，如果没有则使用业务员映射的渠道
-      if (body?.source) {
-        source = str(body.source).trim();
-      } else if (mappedChannels.length > 0) {
-        source = mappedChannels[0].name; // 使用第一个映射的渠道
-      } else {
-        source = '官网'; // 默认渠道
-      }
-    }
+    const mapped = mappedChannelNames(db, sid);
+    const source = myLvl >= LVL.ADMIN
+      ? (body?.source !== undefined ? (str(body.source).trim() || null) : (mapped[0] ?? null))
+      : (mapped[0] ?? '官网');
 
     try {
       const info = db.prepare(
@@ -168,6 +168,7 @@ export function buildApiRouter(config) {
          VALUES (?,?,?,?,?,?,?,?,?,?)`
       ).run(name, phone, nullish(body?.wecom), nullish(body?.address), source, nullish(body?.remark), sid, sid, now(), now());
       const user = db.prepare('SELECT * FROM users WHERE id = ?').get(info.lastInsertRowid);
+      syncUserChannel(db, user.id, source, now());
       json(res, 201, user);
     } catch (e) {
       if (String(e.message).includes('UNIQUE'))
@@ -196,7 +197,7 @@ export function buildApiRouter(config) {
     if (lvl(sp) < LVL.MANAGE) return deny(res, LVL.MANAGE, '用户数据编辑');
     const u = db.prepare('SELECT * FROM users WHERE id = ?').get(params.id);
     if (!u) return httpError(res, 404, 'not_found', '用户不存在');
-    const fields = { name: null, phone: null, wecom: null, address: null, source: null, remark: null };
+    const fields = { name: null, phone: null, wecom: null, address: null, remark: null };
     const sets = [];
     const vals = [];
     for (const key of Object.keys(fields)) {
@@ -221,21 +222,21 @@ export function buildApiRouter(config) {
       sets.push('owner_id = ?');
       vals.push(t.id);
     }
-    // 来源字段编辑权限控制:仅 L3+ 可编辑来源
+    // 来源字段编辑权限控制:仅 L3+ 可编辑来源,并同步 users_channels
+    let nextSource;
     if (body?.source !== undefined) {
       if (lvl(sp) < LVL.ADMIN) {
         return httpError(res, 403, 'forbidden', 'L2- 级别用户不可编辑客户来源');
       }
-      const source = str(body.source).trim();
-      if (source) {
-        sets.push('source = ?');
-        vals.push(source);
-      }
+      nextSource = str(body.source).trim() || null;
+      sets.push('source = ?');
+      vals.push(nextSource);
     }
     if (!sets.length) return httpError(res, 400, 'bad_request', '没有可更新字段');
     try {
       db.prepare(`UPDATE users SET ${sets.join(', ')}, updated_at = ? WHERE id = ?`)
         .run(...vals, now(), params.id);
+      if (nextSource !== undefined) syncUserChannel(db, Number(params.id), nextSource, now());
     } catch (e) {
       if (String(e.message).includes('UNIQUE'))
         return httpError(res, 409, 'conflict', '该手机号已被其他用户使用');
@@ -604,8 +605,9 @@ export function buildApiRouter(config) {
     json(res, 200, { ok: true });
   });
 
-  r.add('GET', '/api/salespeople/:id/channels', ({ db, res, sp, params }) => {
-    if (lvl(sp) < LVL.SUPER) return deny(res, LVL.SUPER, '业务员管理');
+  r.add('GET', '/api/salespeople/:id/channels', ({ db, res, sp, sid, params }) => {
+    // L4 可查任意业务员;其他级别仅可查本人映射(登记页自动带出来源需要)
+    if (lvl(sp) < LVL.SUPER && Number(params.id) !== sid) return deny(res, LVL.SUPER, '业务员管理');
     const rows = db.prepare(
       'SELECT c.* FROM channels c LEFT JOIN salespeople_channels sc ON c.id = sc.channel_id WHERE sc.salesperson_id = ? ORDER BY c.id'
     ).all(params.id);

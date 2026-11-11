@@ -26,21 +26,32 @@ export default function Users({ me }: { me: Salesperson }) {
   // 渠道相关
   const [channels, setChannels] = useState<Channel[]>([]);
   const [mappedChannels, setMappedChannels] = useState<Channel[]>([]);
-  const [defaultSource, setDefaultSource] = useState<string | null>(null);
 
   useEffect(() => {
-    // 加载渠道列表
+    // 渠道字典(来源下拉取值域,与团队管理页共用同一数据源)
     apiClient.channels().then(setChannels).catch(e => toast(e.message, true));
-
-    // L3+ 加载业务员映射的渠道
-    if (canEditSource) {
-      apiClient.salespersonChannels(me.id).then(setMappedChannels).catch(e => toast(e.message, true));
-    }
+    // 本人映射渠道:登记客户时自动带出来源;L2- 由服务端按此落库,前端只读展示
+    apiClient.salespersonChannels(me.id).then(setMappedChannels).catch(e => toast(e.message, true));
   }, []);
 
-  const sourceDisplay = (u: User) => {
-    return u.source || '官网';
-  };
+  // L3+ 来源可编辑:映射渠道加载完成后自动带出第一条(可手动改回未指定)
+  useEffect(() => {
+    if (!canEditSource || editing !== null || mappedChannels.length === 0) return;
+    setForm(f => (f.source ? f : { ...f, source: mappedChannels[0].name }));
+  }, [mappedChannels, canEditSource, editing]);
+
+  const defaultSource = mappedChannels[0]?.name ?? '';
+  // 来源选项来自渠道字典,并保留历史值避免编辑时被静默清空
+  const channelNames = channels.map(c => c.name);
+  const sourceOptions = (() => {
+    const names = channelNames.length > 0 ? channelNames : SOURCE_OPTIONS;
+    const opts = [{ value: '', label: '未指定' }, ...names.map(s => ({ value: s, label: s }))];
+    if (form.source && !names.includes(form.source))
+      opts.splice(1, 0, { value: form.source, label: `${form.source}(历史)` });
+    return opts;
+  })();
+
+  const sourceDisplay = (u: User) => u.source || '未指定';
 
   const load = useCallback(async (pageNo: number, keyword: string) => {
     const r = await apiClient.users({ limit: LIMIT, offset: pageNo * LIMIT, q: keyword });
@@ -53,34 +64,22 @@ export default function Users({ me }: { me: Salesperson }) {
 
   const submit = async () => {
     setBusy(true);
-    const body = {
+    const body: Partial<User> = {
       name: form.name, phone: form.phone,
       wecom: form.wecom || undefined, address: form.address || undefined,
-      source: form.source || undefined, remark: form.remark || undefined,
+      remark: form.remark || undefined,
     };
+    // 来源:仅 L3+ 可传(空 = 未指定/null);L2- 不传,服务端强制使用映射渠道
+    if (canEditSource) body.source = form.source || null;
     try {
       if (editing !== null) {
         await apiClient.updateUser(editing, body);
         toast(`已更新用户「${form.name}」`);
       } else {
-        // 根据 L3+ 业务员级别设置默认来源
-        if (canEditSource) {
-          // L3+ 可选择来源
-          body.source = form.source || undefined;
-        } else {
-          // L2- 只读，使用业务员映射的默认渠道
-          if (form.source) {
-            body.source = form.source;
-          } else if (mappedChannels.length > 0) {
-            body.source = mappedChannels[0].name; // 使用第一个映射的渠道
-          } else {
-            body.source = '官网'; // 默认渠道
-          }
-        }
         await apiClient.createUser(body);
         toast(`已登记用户「${form.name}」`);
       }
-      setForm(empty); setEditing(null); setPage(0); await load(0, q);
+      setForm({ ...empty, source: canEditSource ? defaultSource : '' }); setEditing(null); setPage(0); await load(0, q);
     } catch (e) { toast((e as Error).message, true); }
     finally { setBusy(false); }
   };
@@ -157,15 +156,15 @@ export default function Users({ me }: { me: Salesperson }) {
               <div className="field"><label>来源</label>
                 <Select ariaLabel="来源"
                         value={form.source}
-                        options={[{ value: '', label: '未指定' }, ...SOURCE_OPTIONS.map(s => ({ value: s, label: s }))]}
+                        options={sourceOptions}
                         onChange={v => setForm({ ...form, source: v })} />
               </div>
             ) : (
               <div className="field">
                 <label>来源</label>
-                <input value={form.source || (mappedChannels.length > 0 ? mappedChannels[0].name : '官网')}
+                <input value={form.source || defaultSource || '官网'}
                        disabled style={{ color: 'var(--text-2)', background: 'var(--bg-3)' }} />
-                {mappedChannels.length > 0 && <div className="hint">默认来源: {mappedChannels[0].name}</div>}
+                <div className="hint">默认来源: {defaultSource || '官网'}(由管理员按业务员渠道配置)</div>
               </div>
             )}
             <div className="field" style={{ gridColumn: '1 / -1' }}><label>地址</label>
