@@ -91,4 +91,23 @@ const services = nav[locale].items.find((i) => i.href === '/pricing/');
       grid-template-columns: 1fr;
     }
   }
+
+  @media (max-width: 640px) {
+    .closing__inner {
+      gap: var(--space-5);
+    }
+
+    .closing__rule {
+      margin-bottom: var(--space-4);
+    }
+
+    .closing__slogan {
+      font-size: 1.75rem;
+      line-height: 1.28;
+    }
+
+    .closing__aside {
+      gap: var(--space-4);
+    }
+  }
 </style>

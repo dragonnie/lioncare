@@ -108,4 +108,26 @@ const ctaLabel = locale === 'zh' ? '很感兴趣 →' : "I'm interested →";
   .benefits__cta:hover {
     color: var(--color-accent-700);
   }
+
+  @media (max-width: 640px) {
+    .benefit {
+      gap: var(--space-2);
+      padding-block: var(--space-4);
+    }
+
+    .benefit__title {
+      font-size: 1.1rem;
+    }
+
+    .benefit__text {
+      margin-top: var(--space-2);
+      font-size: 0.95rem;
+      line-height: 1.66;
+    }
+
+    .benefits__price {
+      margin-top: var(--space-6);
+      gap: var(--space-4);
+    }
+  }
 </style>

@@ -198,15 +198,100 @@ const showEnglishTitle = h.hero.englishTitle !== h.hero.title;
   }
 
   @media (max-width: 760px) {
+    /* 手机端去掉 90vh 定高与超大上留白，首屏内容更早出现、整体更短 */
+    .hero {
+      min-height: 0;
+    }
+
+    .hero__inner {
+      flex: 0 0 auto;
+      justify-content: flex-start;
+      gap: var(--space-4);
+      padding-block: var(--space-7) var(--space-5);
+    }
+
+    .hero__title {
+      max-width: 20ch;
+      font-size: clamp(1.7rem, 7.2vw, 2.25rem);
+    }
+
+    .hero__title-en {
+      margin-top: calc(var(--space-1) * -1);
+      font-size: var(--text-sm);
+    }
+
+    .hero__slogan {
+      font-size: var(--text-sm);
+      line-height: 1.6;
+    }
+
+    .hero__actions {
+      margin-top: 0;
+    }
+
     .hero__spec {
-      gap: var(--space-3);
+      gap: var(--space-2) var(--space-4);
+      padding-block: var(--space-4) var(--space-5);
       font-size: var(--text-xs);
     }
+
+    .hero__spec-item {
+      font-size: var(--text-xs);
+    }
+
+    .hero__spec-sep {
+      width: 1rem;
+    }
+
     .hero__scroll {
       display: none;
     }
+  }
+
+  /* 超小屏（≤360px）：进一步压缩间距 */
+  @media (max-width: 360px) {
+    .hero__inner {
+      padding-block: var(--space-6) var(--space-4);
+      gap: var(--space-3);
+    }
+
     .hero__title {
-      max-width: 20ch;
+      max-width: 16ch;
+      font-size: 1.5rem;
+    }
+
+    .hero__title-en {
+      font-size: var(--text-xs);
+    }
+
+    .hero__slogan {
+      font-size: var(--text-xs);
+    }
+
+    .hero__actions {
+      flex-direction: column;
+      align-items: stretch;
+    }
+
+    .hero__actions .btn {
+      width: 100%;
+      justify-content: center;
+    }
+  }
+
+  /* 手机横屏（视口高度很小）：去掉定高与大留白，避免首屏被空白占满 */
+  @media (max-width: 960px) and (max-height: 500px) {
+    .hero {
+      min-height: 0;
+    }
+
+    .hero__inner {
+      padding-block: var(--space-5) var(--space-4);
+      gap: var(--space-3);
+    }
+
+    .hero__spec {
+      padding-block: var(--space-4) var(--space-5);
     }
   }
 </style>

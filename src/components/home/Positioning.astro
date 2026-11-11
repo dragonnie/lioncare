@@ -142,4 +142,40 @@ const showSubtitle = p.subtitle !== p.title;
       transform: none;
     }
   }
+
+  @media (max-width: 640px) {
+    .positioning__grid {
+      gap: var(--space-5);
+    }
+
+    .positioning__subtitle {
+      margin-top: var(--space-2);
+      font-size: var(--text-lg);
+      letter-spacing: 0.1em;
+    }
+
+    .positioning__text {
+      margin-top: var(--space-5);
+      padding-top: var(--space-5);
+      font-size: var(--text-base);
+      line-height: var(--leading-relaxed);
+    }
+
+    .price-plate {
+      padding: var(--space-5);
+    }
+
+    .price-plate::before {
+      inset: 7px;
+    }
+
+    .price-plate__value {
+      margin-top: var(--space-3);
+      font-size: 1.75rem;
+    }
+
+    .price-plate__rule {
+      margin-block: var(--space-4) var(--space-3);
+    }
+  }
 </style>

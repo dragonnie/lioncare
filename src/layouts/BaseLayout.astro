@@ -116,5 +116,32 @@ const siteSlogan = siteData[locale].slogan;
         <p>{site.location}</p>
       </div>
     </footer>
+
+    <!-- 入场动效：全站统一挂载。此前仅首页有该脚本，内页 [data-reveal]
+         内容需等 3 秒兜底才显示，造成明显空白 -->
+    <script>
+      const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const revealTargets = document.querySelectorAll<HTMLElement>('[data-reveal]');
+
+      document.documentElement.setAttribute('data-reveal', 'on');
+
+      if (reduceMotion || !('IntersectionObserver' in window)) {
+        revealTargets.forEach((el) => el.classList.add('is-revealed'));
+      } else {
+        const revealObserver = new IntersectionObserver(
+          (entries) => {
+            entries.forEach((entry) => {
+              if (entry.isIntersecting) {
+                entry.target.classList.add('is-revealed');
+                revealObserver.unobserve(entry.target);
+              }
+            });
+          },
+          { rootMargin: '0px 0px -6% 0px', threshold: 0.1 }
+        );
+
+        revealTargets.forEach((el) => revealObserver.observe(el));
+      }
+    </script>
   </body>
 </html>

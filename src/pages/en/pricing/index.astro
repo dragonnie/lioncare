@@ -60,6 +60,11 @@ const brand = site[locale];
 </BaseLayout>
 
 <style>
+/* CTA 文案自身已带箭头，隐藏按钮伪元素箭头，避免重复（不改文案） */
+.btn--onDark::after {
+  content: none;
+}
+
 .tier-label {
   font-family: var(--font-serif-en);
   font-size: var(--text-sm);
@@ -112,5 +117,18 @@ const brand = site[locale];
   font-family: var(--font-serif-en);
   font-size: var(--text-base);
   color: var(--color-gold-500);
+}
+
+@media (max-width: 640px) {
+  .principles-list {
+    margin-top: var(--space-4);
+    gap: var(--space-3);
+  }
+
+  .principle-item {
+    grid-template-columns: 20px 1fr;
+    gap: var(--space-3);
+    line-height: var(--leading-relaxed);
+  }
 }
 </style>

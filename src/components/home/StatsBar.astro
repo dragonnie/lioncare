@@ -66,9 +66,22 @@ const s = site[locale];
   }
 
   @media (max-width: 760px) {
+    .stats-bar {
+      padding-block: var(--space-5);
+    }
+
     .stats-bar__grid {
       grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: clamp(1rem, 4vw, 2rem);
+      gap: var(--space-4) var(--space-3);
+    }
+
+    .stats-bar__number {
+      font-size: var(--text-2xl);
+    }
+
+    .stats-bar__label {
+      font-size: var(--text-xs);
+      line-height: 1.5;
     }
   }
 </style>

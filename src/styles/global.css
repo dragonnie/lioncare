@@ -194,3 +194,10 @@ a:hover {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* ---------- 手机端：收窄页面左右留白，换取更多正文宽度（更少换行 → 更短页面） ---------- */
+@media (max-width: 640px) {
+  .container {
+    padding-inline: 1.25rem;
+  }
+}

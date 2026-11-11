@@ -16,6 +16,7 @@ const brand = site[locale];
     <div class="container container--wide" style="max-width:var(--container-narrow)">
       <p class="eyebrow"><span class="eyebrow__line"></span>Solutions</p>
       <h1 class="section__title">{s.title}</h1>
+      <p class="section__lede">{s.intro}</p>
     </div>
   </section>
 
@@ -201,5 +202,47 @@ const brand = site[locale];
     opacity 0.65s var(--ease-out-expo),
     transform 0.65s var(--ease-out-expo);
   transition-delay: calc(var(--reveal-order, 0) * 70ms);
+}
+
+/* 手机端：压缩分区间距与块内留白 */
+@media (max-width: 640px) {
+  .solution-section {
+    padding-block: var(--space-6);
+  }
+
+  .solution-block {
+    gap: var(--space-4);
+  }
+
+  .solution-block__title {
+    font-size: 1.5rem;
+    margin-bottom: var(--space-2);
+  }
+
+  .solution-block__tagline {
+    font-size: var(--text-base);
+    line-height: var(--leading-relaxed);
+  }
+
+  .solution-block__disclaimer,
+  .solution-block__fee {
+    padding: var(--space-4) var(--space-5);
+  }
+
+  .solution-block__fee ul {
+    margin-top: var(--space-2);
+    padding-inline-start: var(--space-4);
+    gap: var(--space-1);
+  }
+
+  .solution-block__diff {
+    padding: var(--space-5);
+    font-size: var(--text-base);
+    line-height: 1.5;
+  }
+
+  .solution-block__diff strong {
+    margin-bottom: var(--space-2);
+  }
 }
 </style>

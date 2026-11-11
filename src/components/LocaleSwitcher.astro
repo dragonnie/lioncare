@@ -85,6 +85,15 @@ const DISPLAY_LABELS: Record<Locale, string> = { zh: '简体', en: 'English' };
     border-radius: 1px;
   }
 
+  /* 超窄屏：压缩语言切换间距，避免撑出页头 */
+  @media (max-width: 380px) {
+    .locale-switcher {
+      gap: 0.3em;
+      font-size: 0.7rem;
+      letter-spacing: 0.01em;
+    }
+  }
+
   /* Respect reduced-motion preference */
   @media (prefers-reduced-motion: reduce) {
     .locale-switcher__item {

@@ -198,3 +198,22 @@
   /* ---------- 纸张噪点（暗区/纸区的质感层） ---------- */
   --grain-url: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
 }
+
+/* ---------- 手机端节奏：收紧分区留白与页头高度 ----------
+   仅影响 ≤640px；桌面/平板保持原有版式比例。
+   目标：避免小屏上大量空白把页面拉得过长。 */
+@media (max-width: 640px) {
+  :root {
+    --section-space: 2.75rem; /* 72px → 44px（上下合计从 144px 降到 88px） */
+    --header-height: 64px;
+    --leading-relaxed: 1.7; /* 长段落略紧凑，仍保持易读 */
+  }
+}
+
+/* ---------- 手机横屏（高度受限）：进一步压缩纵向节奏，避免首屏只剩空白 ---------- */
+@media (max-width: 960px) and (max-height: 500px) {
+  :root {
+    --section-space: 2rem;
+    --header-height: 56px;
+  }
+}

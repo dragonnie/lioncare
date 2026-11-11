@@ -89,4 +89,27 @@ const h = home[locale];
       margin-top: 0;
     }
   }
+
+  @media (max-width: 640px) {
+    .statement__grid {
+      gap: var(--space-5);
+    }
+
+    .statement__text {
+      font-size: 1.35rem;
+      line-height: 1.45;
+    }
+
+    .statement__note {
+      padding: var(--space-5);
+    }
+
+    .statement__note-label {
+      margin-bottom: var(--space-2);
+    }
+
+    .statement__note-body {
+      line-height: 1.65;
+    }
+  }
 </style>
