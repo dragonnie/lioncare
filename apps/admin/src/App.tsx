@@ -52,6 +52,13 @@ export default function App() {
       .finally(() => setBooting(false));
   }, [route === 'login']);
 
+  // 越权路由纠正:L<3 直接访问 #/services 或 #/team 时把 hash 同步回 #/users
+  useEffect(() => {
+    if (!me) return;
+    const lvl = (me.level ?? 0) as Level;
+    if ((route === 'services' || route === 'team') && lvl < 3) go('users');
+  }, [me, route, go]);
+
   let body: React.ReactNode;
   if (booting) {
     body = <div className="boot"><div className="boot-ring" role="status" aria-label="加载中" /></div>;

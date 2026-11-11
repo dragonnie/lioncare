@@ -473,6 +473,12 @@ export function buildApiRouter(config) {
     const buf = Buffer.from(b64.replace(/\s/g, ''), 'base64');
     if (!buf.length) return httpError(res, 400, 'bad_request', '二维码数据无效');
     if (buf.length > 2 * 1024 * 1024) return httpError(res, 400, 'bad_request', '图片不能超过 2MB');
+    // 魔数校验:只接受 PNG / JPEG / WebP,避免把任意二进制写成图片(也是 XSS 防护)
+    const isPng = buf.length > 8 && buf[0] === 0x89 && buf.toString('ascii', 1, 4) === 'PNG';
+    const isJpeg = buf.length > 3 && buf[0] === 0xff && buf[1] === 0xd8;
+    const isWebp = buf.length > 12 && buf.toString('ascii', 0, 4) === 'RIFF' && buf.toString('ascii', 8, 12) === 'WEBP';
+    if (!isPng && !isJpeg && !isWebp)
+      return httpError(res, 400, 'bad_request', '仅支持 PNG / JPG / WebP 图片');
     const uploads = join(dataDir(config), 'uploads');
     mkdirSync(uploads, { recursive: true });
     // 统一落盘为规范路径 qr_<id>.png(客户端据此预测 /uploads 直链:qrImageUrl)
@@ -483,13 +489,21 @@ export function buildApiRouter(config) {
     json(res, 200, { ok: true });
   });
 
-  // ---- 业务员密码重置(任何登录业务员可调用,不可重置自己或他人)----
+  // ---- 业务员密码重置(自助可用;L3+ 可代重置下属,L4 同级互锁)----
   r.add('POST', '/api/salespeople/:id/password', ({ db, res, sp, sid, params }) => {
     const me = db.prepare('SELECT * FROM salespeople WHERE id = ?').get(sid);
     if (!me) return httpError(res, 401, 'unauthorized', '未登录');
-    if (sid !== Number(params.id)) return httpError(res, 403, 'forbidden', '只能重置自己的密码');
     const target = db.prepare('SELECT * FROM salespeople WHERE id = ?').get(params.id);
     if (!target) return httpError(res, 404, 'not_found', '业务员不存在');
+    // 自助重置任意登录用户可用;代重置需 L3+,并遵守级别保护(L4 同级互锁)
+    if (sid !== Number(params.id)) {
+      const myLvl = lvl(sp);
+      if (myLvl < LVL.ADMIN) return deny(res, LVL.ADMIN, '业务员密码重置');
+      if (lvl(target) > myLvl)
+        return httpError(res, 403, 'forbidden', `L${lvl(target)} 级业务员不可由 L${myLvl} 重置密码`);
+      if (lvl(target) === myLvl && myLvl >= LVL.SUPER)
+        return httpError(res, 403, 'forbidden', 'L4 同级业务员不可在此重置密码');
+    }
     const pw = defaultPasswordFor(target.name);
     db.prepare('UPDATE salespeople SET password = ?, updated_at = ? WHERE id = ?')
       .run(pw, now(), target.id);

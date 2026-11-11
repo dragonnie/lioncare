@@ -20,7 +20,7 @@ export function pathIn(root, rel) {
 export function publicSalesperson(sp) {
   let wecomQr = null;
   if (sp.wecom_qr) wecomQr = /^https?:/i.test(sp.wecom_qr) ? sp.wecom_qr : '/' + sp.wecom_qr;
-  return { id: sp.id, name: sp.name, phone: sp.phone ?? null, wecomQr, level: Number(sp.level ?? 1) };
+  return { id: sp.id, name: sp.name, phone: sp.phone ?? null, wecom_qr: wecomQr, level: Number(sp.level ?? 1) };
 }
 
 // 权限分级常量(数值大小即权限高低):L0 开单 < L1 登记 < L2 数据管理 < L3 全权管理 < L4 系统管理员

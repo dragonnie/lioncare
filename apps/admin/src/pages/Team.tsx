@@ -63,8 +63,7 @@ export default function Team({ me }: { me: Salesperson }) {
   const [editingSpId, setEditingSpId] = useState<number | null>(null);
   const [selectedTeamIds, setSelectedTeamIds] = useState<number[]>([]);
   const [selectedChannelIds, setSelectedChannelIds] = useState<number[]>([]);
-  const [spTeams, setSpTeams] = useState<Team[]>([]);
-  const [spChannels, setSpChannels] = useState<Channel[]>([]);
+  const [spLoading, setSpLoading] = useState(false);
   const [spBusy, setSpBusy] = useState(false);
 
   const load = useCallback(() => {
@@ -203,11 +202,16 @@ export default function Team({ me }: { me: Salesperson }) {
     });
   };
 
-  // ---- 业务员团队/渠道维护(L4) ----
+  // ---- 业务员团队/渠道维护(L4,多对多:打开时回填已有映射) ----
   const openSalespersonTeamModal = (spId: number) => {
     setEditingSpId(spId);
+    setSelectedTeamIds([]);
     setSalespersonTeamModalOpen(true);
-    apiClient.salespersonTeams(spId).then(setSpTeams).catch(e => toast(e.message, true));
+    setSpLoading(true);
+    apiClient.salespersonTeams(spId)
+      .then(rows => setSelectedTeamIds(rows.map(t => t.id)))
+      .catch(e => toast(e.message, true))
+      .finally(() => setSpLoading(false));
   };
 
   const saveSalespersonTeams = async () => {
@@ -223,8 +227,13 @@ export default function Team({ me }: { me: Salesperson }) {
 
   const openSalespersonChannelModal = (spId: number) => {
     setEditingSpId(spId);
+    setSelectedChannelIds([]);
     setSalespersonChannelModalOpen(true);
-    apiClient.salespersonChannels(spId).then(setSpChannels).catch(e => toast(e.message, true));
+    setSpLoading(true);
+    apiClient.salespersonChannels(spId)
+      .then(rows => setSelectedChannelIds(rows.map(c => c.id)))
+      .catch(e => toast(e.message, true))
+      .finally(() => setSpLoading(false));
   };
 
   const saveSalespersonChannels = async () => {
@@ -310,6 +319,11 @@ export default function Team({ me }: { me: Salesperson }) {
     if (myLvl === 3) return spLvl < 3; // L3 可编辑 L0–L2,不可编辑 L3/L4
     return spLvl < myLvl; // L2 及以下不应看到团队页,兜底
   };
+
+  const toggleTeam = (id: number) =>
+    setSelectedTeamIds(ids => (ids.includes(id) ? ids.filter(x => x !== id) : [...ids, id]));
+  const toggleChannel = (id: number) =>
+    setSelectedChannelIds(ids => (ids.includes(id) ? ids.filter(x => x !== id) : [...ids, id]));
 
   return (
     <>
@@ -522,10 +536,17 @@ export default function Team({ me }: { me: Salesperson }) {
         <div className="modal" style={{ display: 'flex' }}>
           <div className="modal-content" style={{ maxWidth: 500 }}>
             <h3>业务员团队</h3>
-            <div className="field"><label>选择团队</label>
-              <Select ariaLabel="选择团队" value={selectedTeamIds.join(',')}
-                      options={teams.filter(t => t.active).map(t => ({ value: t.id.toString(), label: t.name }))}
-                      onChange={(v) => setSelectedTeamIds(v.split(',').map(Number))} />
+            <div className="field"><label>选择团队<span className="hint">可多选,一个都不选表示不归属任何团队</span></label>
+              <div role="group" aria-label="选择团队" style={{ display: 'grid', gap: 8, marginTop: 8, maxHeight: 260, overflow: 'auto' }}>
+                {spLoading && <div className="muted">加载中…</div>}
+                {!spLoading && teams.filter(t => t.active).length === 0 && <div className="muted">暂无团队</div>}
+                {!spLoading && teams.filter(t => t.active).map(t => (
+                  <label key={t.id} style={{ display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer' }}>
+                    <input type="checkbox" checked={selectedTeamIds.includes(t.id)} onChange={() => toggleTeam(t.id)} />
+                    <span>{t.name}</span>
+                  </label>
+                ))}
+              </div>
             </div>
             <div className="row" style={{ gap: 8, marginTop: 16 }}>
               <button className="btn" onClick={saveSalespersonTeams} disabled={spBusy}>保存</button>
@@ -540,10 +561,17 @@ export default function Team({ me }: { me: Salesperson }) {
         <div className="modal" style={{ display: 'flex' }}>
           <div className="modal-content" style={{ maxWidth: 500 }}>
             <h3>业务员渠道</h3>
-            <div className="field"><label>选择渠道</label>
-              <Select ariaLabel="选择渠道" value={selectedChannelIds.join(',')}
-                      options={channels.filter(c => c.active).map(c => ({ value: c.id.toString(), label: c.name }))}
-                      onChange={(v) => setSelectedChannelIds(v.split(',').map(Number))} />
+            <div className="field"><label>选择渠道<span className="hint">可多选,一个都不选表示未分配渠道</span></label>
+              <div role="group" aria-label="选择渠道" style={{ display: 'grid', gap: 8, marginTop: 8, maxHeight: 260, overflow: 'auto' }}>
+                {spLoading && <div className="muted">加载中…</div>}
+                {!spLoading && channels.filter(c => c.active).length === 0 && <div className="muted">暂无渠道</div>}
+                {!spLoading && channels.filter(c => c.active).map(c => (
+                  <label key={c.id} style={{ display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer' }}>
+                    <input type="checkbox" checked={selectedChannelIds.includes(c.id)} onChange={() => toggleChannel(c.id)} />
+                    <span>{c.name}</span>
+                  </label>
+                ))}
+              </div>
             </div>
             <div className="row" style={{ gap: 8, marginTop: 16 }}>
               <button className="btn" onClick={saveSalespersonChannels} disabled={spBusy}>保存</button>
