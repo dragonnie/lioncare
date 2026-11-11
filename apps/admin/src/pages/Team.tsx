@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useState } from 'react';
 import {
   apiClient, defaultPasswordFor, Level, LEVEL_META,
-  Salesperson, SalespersonExtended,
+  Salesperson, SalespersonExtended, Channel,
 } from '../lib';
+import type { Team } from '../lib';
 import { useToast } from '../App';
 import Select from '../components/Select';
 import { useConfirm } from '../components/Confirm';
@@ -33,11 +34,38 @@ export default function Team({ me }: { me: Salesperson }) {
   const levelOpts = LEVEL_OPTS_BY_CALLER[myLvl] ?? LEVEL_OPTS_BY_CALLER[3];
   const [list, setList] = useState<SalespersonExtended[]>([]);
   const [busy, setBusy] = useState(false);
+
   // 新增表单
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
   const [level, setLevel] = useState('1');
   const [lastCreated, setLastCreated] = useState<SalespersonExtended & { defaultPassword?: string } | null>(null);
+
+  // 团队管理(L4)
+  const [teams, setTeams] = useState<Team[]>([]);
+  const [teamModalOpen, setTeamModalOpen] = useState(false);
+  const [editingTeam, setEditingTeam] = useState<Team | null>(null);
+  const [teamName, setTeamName] = useState('');
+  const [teamDesc, setTeamDesc] = useState('');
+  const [teamBusy, setTeamBusy] = useState(false);
+
+  // 渠道管理(L4)
+  const [channels, setChannels] = useState<Channel[]>([]);
+  const [channelModalOpen, setChannelModalOpen] = useState(false);
+  const [editingChannel, setEditingChannel] = useState<Channel | null>(null);
+  const [channelName, setChannelName] = useState('');
+  const [channelDesc, setChannelDesc] = useState('');
+  const [channelBusy, setChannelBusy] = useState(false);
+
+  // 业务员团队/渠道维护(L4)
+  const [salespersonTeamModalOpen, setSalespersonTeamModalOpen] = useState(false);
+  const [salespersonChannelModalOpen, setSalespersonChannelModalOpen] = useState(false);
+  const [editingSpId, setEditingSpId] = useState<number | null>(null);
+  const [selectedTeamIds, setSelectedTeamIds] = useState<number[]>([]);
+  const [selectedChannelIds, setSelectedChannelIds] = useState<number[]>([]);
+  const [spTeams, setSpTeams] = useState<Team[]>([]);
+  const [spChannels, setSpChannels] = useState<Channel[]>([]);
+  const [spBusy, setSpBusy] = useState(false);
 
   const load = useCallback(() => {
     apiClient.salespeople()
@@ -45,7 +73,14 @@ export default function Team({ me }: { me: Salesperson }) {
       .catch(e => toast(e.message, true));
   }, []);
 
+  // 加载团队和渠道
+  const loadTeamsAndChannels = useCallback(() => {
+    apiClient.teams().then(setTeams).catch(e => toast(e.message, true));
+    apiClient.channels().then(setChannels).catch(e => toast(e.message, true));
+  }, []);
+
   useEffect(() => { load(); }, [load]);
+  useEffect(() => { loadTeamsAndChannels(); }, [loadTeamsAndChannels]);
 
   // ---- 新增业务员(L3)----
   const submit = async () => {
@@ -73,6 +108,135 @@ export default function Team({ me }: { me: Salesperson }) {
   const [editLevel, setEditLevel] = useState('');
   const [editActive, setEditActive] = useState(true);
   const [editBusy, setEditBusy] = useState(false);
+
+  // ---- 团队管理(L4) ----
+  const openTeamModal = (team?: Team) => {
+    setTeamModalOpen(true);
+    if (team) {
+      setEditingTeam(team);
+      setTeamName(team.name);
+      setTeamDesc(team.description || '');
+    } else {
+      setEditingTeam(null);
+      setTeamName('');
+      setTeamDesc('');
+    }
+  };
+
+  const saveTeam = async () => {
+    if (!teamName.trim()) { toast('团队名称不能为空', true); return; }
+    setTeamBusy(true);
+    try {
+      if (editingTeam) {
+        await apiClient.updateTeam(editingTeam.id, { name: teamName.trim(), description: teamDesc.trim() || undefined });
+        toast('团队已更新');
+      } else {
+        await apiClient.createTeam({ name: teamName.trim(), description: teamDesc.trim() || undefined });
+        toast('团队已创建');
+      }
+      setTeamModalOpen(false);
+      loadTeamsAndChannels();
+    } catch (e) { toast((e as Error).message, true); }
+    finally { setTeamBusy(false); }
+  };
+
+  const deleteTeam = (team: Team) => {
+    ask({
+      title: `删除团队「${team.name}」?`,
+      body: '删除后该团队下所有业务员的关联关系将失效。',
+      danger: true,
+      confirmLabel: '删除',
+      action: async () => {
+        try {
+          await apiClient.deleteTeam(team.id);
+          toast('团队已删除');
+          loadTeamsAndChannels();
+        } catch (e) { toast((e as Error).message, true); }
+      },
+    });
+  };
+
+  // ---- 渠道管理(L4) ----
+  const openChannelModal = (channel?: Channel) => {
+    setChannelModalOpen(true);
+    if (channel) {
+      setEditingChannel(channel);
+      setChannelName(channel.name);
+      setChannelDesc(channel.description || '');
+    } else {
+      setEditingChannel(null);
+      setChannelName('');
+      setChannelDesc('');
+    }
+  };
+
+  const saveChannel = async () => {
+    if (!channelName.trim()) { toast('渠道名称不能为空', true); return; }
+    setChannelBusy(true);
+    try {
+      if (editingChannel) {
+        await apiClient.updateChannel(editingChannel.id, { name: channelName.trim(), description: channelDesc.trim() || undefined });
+        toast('渠道已更新');
+      } else {
+        await apiClient.createChannel({ name: channelName.trim(), description: channelDesc.trim() || undefined });
+        toast('渠道已创建');
+      }
+      setChannelModalOpen(false);
+      loadTeamsAndChannels();
+    } catch (e) { toast((e as Error).message, true); }
+    finally { setChannelBusy(false); }
+  };
+
+  const deleteChannel = (channel: Channel) => {
+    ask({
+      title: `删除渠道「${channel.name}」?`,
+      body: '删除后该渠道下所有业务员的关联关系将失效。',
+      danger: true,
+      confirmLabel: '删除',
+      action: async () => {
+        try {
+          await apiClient.deleteChannel(channel.id);
+          toast('渠道已删除');
+          loadTeamsAndChannels();
+        } catch (e) { toast((e as Error).message, true); }
+      },
+    });
+  };
+
+  // ---- 业务员团队/渠道维护(L4) ----
+  const openSalespersonTeamModal = (spId: number) => {
+    setEditingSpId(spId);
+    setSalespersonTeamModalOpen(true);
+    apiClient.salespersonTeams(spId).then(setSpTeams).catch(e => toast(e.message, true));
+  };
+
+  const saveSalespersonTeams = async () => {
+    setSpBusy(true);
+    try {
+      await apiClient.updateSalespersonTeams(editingSpId!, { teamIds: selectedTeamIds });
+      toast('业务员团队已更新');
+      setSalespersonTeamModalOpen(false);
+      loadTeamsAndChannels();
+    } catch (e) { toast((e as Error).message, true); }
+    finally { setSpBusy(false); }
+  };
+
+  const openSalespersonChannelModal = (spId: number) => {
+    setEditingSpId(spId);
+    setSalespersonChannelModalOpen(true);
+    apiClient.salespersonChannels(spId).then(setSpChannels).catch(e => toast(e.message, true));
+  };
+
+  const saveSalespersonChannels = async () => {
+    setSpBusy(true);
+    try {
+      await apiClient.updateSalespersonChannels(editingSpId!, { channelIds: selectedChannelIds });
+      toast('业务员渠道已更新');
+      setSalespersonChannelModalOpen(false);
+      loadTeamsAndChannels();
+    } catch (e) { toast((e as Error).message, true); }
+    finally { setSpBusy(false); }
+  };
 
   const startEdit = (sp: SalespersonExtended) => {
     setEditingId(sp.id);
@@ -234,6 +398,160 @@ export default function Team({ me }: { me: Salesperson }) {
                                      '可管理 L0–L2(不可修改/停用 L3+);「我」本人不可停用自身,不可修改自身级别。'}
         </p>
       </div>
+
+      {/* 团队管理(L4) */}
+      {myLvl >= 4 && (
+        <div className="card">
+          <div className="row" style={{ justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
+            <h2>团队管理<span className="sub">L4 系统管理员</span></h2>
+            <button className="btn" onClick={() => openTeamModal()}>
+              <Icon name="plus" size={14} /> 新增团队
+            </button>
+          </div>
+          <div className="list">
+            {teams.length === 0 && <div style={{ color: 'var(--text-2)' }}>暂无团队</div>}
+            {teams.map(team => (
+              <div key={team.id} className={`row-item${team.active ? '' : ' row-inactive'}`}>
+                <div className="grow">
+                  <span className="name">{team.name}</span>
+                  {team.description && <span className="muted"> · {team.description}</span>}
+                  {team.active ? null : <span className="chip chip-off">已停用</span>}
+                </div>
+                <div className="actions">
+                  <button className="btn small ghost" onClick={() => openTeamModal(team)}>编辑</button>
+                  <button className="btn small danger" onClick={() => deleteTeam(team)}>删除</button>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* 渠道管理(L4) */}
+      {myLvl >= 4 && (
+        <div className="card">
+          <div className="row" style={{ justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
+            <h2>渠道管理<span className="sub">L4 系统管理员</span></h2>
+            <button className="btn" onClick={() => openChannelModal()}>
+              <Icon name="plus" size={14} /> 新增渠道
+            </button>
+          </div>
+          <div className="list">
+            {channels.length === 0 && <div style={{ color: 'var(--text-2)' }}>暂无渠道</div>}
+            {channels.map(channel => (
+              <div key={channel.id} className={`row-item${channel.active ? '' : ' row-inactive'}`}>
+                <div className="grow">
+                  <span className="name">{channel.name}</span>
+                  {channel.description && <span className="muted"> · {channel.description}</span>}
+                  {channel.active ? null : <span className="chip chip-off">已停用</span>}
+                </div>
+                <div className="actions">
+                  <button className="btn small ghost" onClick={() => openChannelModal(channel)}>编辑</button>
+                  <button className="btn small danger" onClick={() => deleteChannel(channel)}>删除</button>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* 业务员团队/渠道维护(L4) */}
+      {myLvl >= 4 && (
+        <div className="card">
+          <h2>业务员团队/渠道维护<span className="sub">L4 系统管理员</span></h2>
+          <div className="list">
+            {list.length === 0 && <div style={{ color: 'var(--text-2)' }}>暂无业务员</div>}
+            {list.map(sp => (
+              <div key={sp.id} className="row-item">
+                <div className="grow">
+                  <span className="name">{sp.name}</span>
+                  <span className={`lv-badge lv-${sp.level ?? 1}`} title={LEVEL_META[(sp.level ?? 1) as Level]?.tip}>
+                    L{sp.level ?? 1}
+                  </span>
+                </div>
+                <div className="actions">
+                  <button className="btn small" onClick={() => openSalespersonTeamModal(sp.id)}>
+                    <Icon name="users" size={14} /> 团队
+                  </button>
+                  <button className="btn small" onClick={() => openSalespersonChannelModal(sp.id)}>
+                    <Icon name="tag" size={14} /> 渠道
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* 团队管理模态框 */}
+      {teamModalOpen && (
+        <div className="modal" style={{ display: 'flex' }}>
+          <div className="modal-content" style={{ maxWidth: 500 }}>
+            <h3>{editingTeam ? '编辑团队' : '新增团队'}</h3>
+            <div className="field"><label>团队名称 <b>*</b></label>
+              <input value={teamName} onChange={e => setTeamName(e.target.value)} placeholder="团队名称" /></div>
+            <div className="field"><label>描述</label>
+              <textarea value={teamDesc} onChange={e => setTeamDesc(e.target.value)} placeholder="团队描述" rows={3} /></div>
+            <div className="row" style={{ gap: 8, marginTop: 16 }}>
+              <button className="btn" onClick={saveTeam} disabled={teamBusy || !teamName.trim()}>保存</button>
+              <button className="btn small" onClick={() => setTeamModalOpen(false)}>取消</button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* 渠道管理模态框 */}
+      {channelModalOpen && (
+        <div className="modal" style={{ display: 'flex' }}>
+          <div className="modal-content" style={{ maxWidth: 500 }}>
+            <h3>{editingChannel ? '编辑渠道' : '新增渠道'}</h3>
+            <div className="field"><label>渠道名称 <b>*</b></label>
+              <input value={channelName} onChange={e => setChannelName(e.target.value)} placeholder="渠道名称" /></div>
+            <div className="field"><label>描述</label>
+              <textarea value={channelDesc} onChange={e => setChannelDesc(e.target.value)} placeholder="渠道描述" rows={3} /></div>
+            <div className="row" style={{ gap: 8, marginTop: 16 }}>
+              <button className="btn" onClick={saveChannel} disabled={channelBusy || !channelName.trim()}>保存</button>
+              <button className="btn small" onClick={() => setChannelModalOpen(false)}>取消</button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* 业务员团队维护模态框 */}
+      {salespersonTeamModalOpen && (
+        <div className="modal" style={{ display: 'flex' }}>
+          <div className="modal-content" style={{ maxWidth: 500 }}>
+            <h3>业务员团队</h3>
+            <div className="field"><label>选择团队</label>
+              <Select ariaLabel="选择团队" value={selectedTeamIds.join(',')}
+                      options={teams.filter(t => t.active).map(t => ({ value: t.id.toString(), label: t.name }))}
+                      onChange={(v) => setSelectedTeamIds(v.split(',').map(Number))} />
+            </div>
+            <div className="row" style={{ gap: 8, marginTop: 16 }}>
+              <button className="btn" onClick={saveSalespersonTeams} disabled={spBusy}>保存</button>
+              <button className="btn small" onClick={() => setSalespersonTeamModalOpen(false)}>取消</button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* 业务员渠道维护模态框 */}
+      {salespersonChannelModalOpen && (
+        <div className="modal" style={{ display: 'flex' }}>
+          <div className="modal-content" style={{ maxWidth: 500 }}>
+            <h3>业务员渠道</h3>
+            <div className="field"><label>选择渠道</label>
+              <Select ariaLabel="选择渠道" value={selectedChannelIds.join(',')}
+                      options={channels.filter(c => c.active).map(c => ({ value: c.id.toString(), label: c.name }))}
+                      onChange={(v) => setSelectedChannelIds(v.split(',').map(Number))} />
+            </div>
+            <div className="row" style={{ gap: 8, marginTop: 16 }}>
+              <button className="btn" onClick={saveSalespersonChannels} disabled={spBusy}>保存</button>
+              <button className="btn small" onClick={() => setSalespersonChannelModalOpen(false)}>取消</button>
+            </div>
+          </div>
+        </div>
+      )}
     </>
   );
 }

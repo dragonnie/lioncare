@@ -17,6 +17,12 @@ export type Salesperson = {
 export type SalespersonExtended = {
   id: number; name: string; phone: string | null; active: number; level: Level;
 };
+export type Team = {
+  id: number; name: string; description: string | null; active: number;
+};
+export type Channel = {
+  id: number; name: string; description: string | null; active: number;
+};
 export type User = {
   id: number; name: string; phone: string; wecom: string | null;
   address: string | null; source: string | null; remark: string | null;
@@ -151,6 +157,28 @@ export const apiClient = {
   updateSalesperson: (id: number, b: { name?: string; phone?: string | null; active?: boolean; level?: Level }) =>
     api<SalespersonExtended>(`/api/salespeople/${id}`, 'PUT', b),
   resetSalespersonPassword: (id: number) => api<{ defaultPassword: string }>(`/api/salespeople/${id}/password`, 'POST'),
+
+  // ---- 团队管理(L4) ----
+  teams: () => api<Team[]>('/api/teams'),
+  createTeam: (b: { name: string; description?: string }) => api<Team>('/api/teams', 'POST', b),
+  updateTeam: (id: number, b: { name?: string; description?: string; active?: boolean }) =>
+    api<Team>(`/api/teams/${id}`, 'PUT', b),
+  deleteTeam: (id: number) => api<{ ok: boolean }>(`/api/teams/${id}`, 'DELETE'),
+
+  // ---- 渠道管理(L4) ----
+  channels: () => api<Channel[]>('/api/channels'),
+  createChannel: (b: { name: string; description?: string }) => api<Channel>('/api/channels', 'POST', b),
+  updateChannel: (id: number, b: { name?: string; description?: string; active?: boolean }) =>
+    api<Channel>(`/api/channels/${id}`, 'PUT', b),
+  deleteChannel: (id: number) => api<{ ok: boolean }>(`/api/channels/${id}`, 'DELETE'),
+
+  // ---- 业务员团队/渠道维护(L4) ----
+  salespersonTeams: (id: number) => api<Team[]>(`/api/salespeople/${id}/teams`),
+  updateSalespersonTeams: (id: number, b: { teamIds: number[] }) =>
+    api<{ ok: boolean }>(`/api/salespeople/${id}/teams`, 'PUT', b),
+  salespersonChannels: (id: number) => api<Channel[]>(`/api/salespeople/${id}/channels`),
+  updateSalespersonChannels: (id: number, b: { channelIds: number[] }) =>
+    api<{ ok: boolean }>(`/api/salespeople/${id}/channels`, 'PUT', b),
 
   qrImageUrl: (spId: number, ts?: number) => `/uploads/qr_${spId}.png${ts ? `?v=${ts}` : ''}`,
   uploadQr: (spId: number, data: string) => api<{ ok: boolean }>(`/api/salespeople/${spId}/wecom-qr`, 'PUT', { data }),

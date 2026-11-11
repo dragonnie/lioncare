@@ -6,6 +6,8 @@ export default defineConfig({
   base: '/app/',
   plugins: [react()],
   server: {
+    port: <REDACTED_PORT>,
+    host: '127.0.0.1',
     proxy: {
       '/api': 'http://127.0.0.1:<REDACTED_PORT>',
       '/uploads': 'http://127.0.0.1:<REDACTED_PORT>',

@@ -84,7 +84,7 @@ export function buildApiRouter(config) {
         message: '该手机号已登记,请勿重复提交',
         submittedAt: existing.created_at,
       });
-    // 邮箱存入 wecom 字段?(不)——remark 记录邮箱,保持表结构不变
+    // 邮箱存入 remark 字段
     const remark = email ? `邮箱:${email}` : null;
     try {
       const info = db.prepare(
@@ -125,7 +125,8 @@ export function buildApiRouter(config) {
     const where = conds.length ? `WHERE ${conds.join(' AND ')}` : '';
     const total = db.prepare(`SELECT COUNT(*) AS n FROM users u ${where}`).get(...args).n;
     const items = db.prepare(
-      `SELECT u.*, s.name AS created_by_name, os.name AS owner_name
+      `SELECT u.*, s.name AS created_by_name, os.name AS owner_name,
+              (SELECT GROUP_CONCAT(c.name) FROM users_channels uc LEFT JOIN channels c ON c.id = uc.channel_id WHERE uc.user_id = u.id) AS channels
        FROM users u
        LEFT JOIN salespeople s ON s.id = u.created_by
        LEFT JOIN salespeople os ON os.id = u.owner_id
@@ -140,12 +141,34 @@ export function buildApiRouter(config) {
     const phone = str(body?.phone).trim();
     if (!name) return httpError(res, 400, 'bad_request', '姓名不能为空');
     if (!phone) return httpError(res, 400, 'bad_request', '电话不能为空');
+
+    // 根据 L3+ 业务员级别设置默认来源
+    let source = null;
+    const myLvl = lvl(sp);
+    if (myLvl >= LVL.ADMIN) { // L3+ 可选择来源
+      source = nullish(body?.source);
+    } else { // L2- 只读，使用业务员映射的默认渠道
+      // 获取业务员映射的渠道
+      const mappedChannels = db.prepare(
+        'SELECT c.name FROM channels c LEFT JOIN salespeople_channels sc ON c.id = sc.channel_id WHERE sc.salesperson_id = ?'
+      ).all(sid);
+      // 优先使用客户已有的来源数据，如果没有则使用业务员映射的渠道
+      if (body?.source) {
+        source = str(body.source).trim();
+      } else if (mappedChannels.length > 0) {
+        source = mappedChannels[0].name; // 使用第一个映射的渠道
+      } else {
+        source = '官网'; // 默认渠道
+      }
+    }
+
     try {
       const info = db.prepare(
         `INSERT INTO users (name, phone, wecom, address, source, remark, created_by, owner_id, created_at, updated_at)
          VALUES (?,?,?,?,?,?,?,?,?,?)`
-      ).run(name, phone, nullish(body?.wecom), nullish(body?.address), nullish(body?.source), nullish(body?.remark), sid, sid, now(), now());
-      json(res, 201, db.prepare('SELECT * FROM users WHERE id = ?').get(info.lastInsertRowid));
+      ).run(name, phone, nullish(body?.wecom), nullish(body?.address), source, nullish(body?.remark), sid, sid, now(), now());
+      const user = db.prepare('SELECT * FROM users WHERE id = ?').get(info.lastInsertRowid);
+      json(res, 201, user);
     } catch (e) {
       if (String(e.message).includes('UNIQUE'))
         return httpError(res, 409, 'conflict', '该手机号已登记');
@@ -163,7 +186,10 @@ export function buildApiRouter(config) {
        FROM orders o LEFT JOIN services s ON s.id = o.service_id
        WHERE o.user_id = ? ORDER BY o.id DESC`
     ).all(u.id);
-    json(res, 200, { ...u, orders });
+    const channels = db.prepare(
+      'SELECT c.name FROM users_channels uc LEFT JOIN channels c ON c.id = uc.channel_id WHERE uc.user_id = ? ORDER BY c.name'
+    ).all(u.id);
+    json(res, 200, { ...u, orders, channels: channels.map(c => c.name) });
   });
 
   r.add('PUT', '/api/users/:id', ({ db, res, sp, params, body }) => {
@@ -194,6 +220,17 @@ export function buildApiRouter(config) {
       if (lvl(t) > LVL.REGISTER) return httpError(res, 400, 'bad_request', '客户只能指派给 L0/L1 级业务员');
       sets.push('owner_id = ?');
       vals.push(t.id);
+    }
+    // 来源字段编辑权限控制:仅 L3+ 可编辑来源
+    if (body?.source !== undefined) {
+      if (lvl(sp) < LVL.ADMIN) {
+        return httpError(res, 403, 'forbidden', 'L2- 级别用户不可编辑客户来源');
+      }
+      const source = str(body.source).trim();
+      if (source) {
+        sets.push('source = ?');
+        vals.push(source);
+      }
     }
     if (!sets.length) return httpError(res, 400, 'bad_request', '没有可更新字段');
     try {
@@ -456,6 +493,143 @@ export function buildApiRouter(config) {
     db.prepare('UPDATE salespeople SET password = ?, updated_at = ? WHERE id = ?')
       .run(pw, now(), target.id);
     json(res, 200, { defaultPassword: pw });
+  });
+
+  // ---- 团队管理(L4) ----
+  r.add('GET', '/api/teams', ({ db, res }) => {
+    const rows = db.prepare('SELECT * FROM teams WHERE active = 1 ORDER BY id').all();
+    json(res, 200, rows);
+  });
+
+  r.add('POST', '/api/teams', ({ db, res, sp, body }) => {
+    if (lvl(sp) < LVL.SUPER) return deny(res, LVL.SUPER, '团队管理');
+    const name = str(body?.name).trim();
+    if (!name) return httpError(res, 400, 'bad_request', '团队名称不能为空');
+    const info = db.prepare('INSERT INTO teams (name, description, created_at, updated_at) VALUES (?,?,?,?)')
+      .run(name, nullish(body?.description), now(), now());
+    const created = db.prepare('SELECT * FROM teams WHERE id = ?').get(info.lastInsertRowid);
+    json(res, 201, created);
+  });
+
+  r.add('PUT', '/api/teams/:id', ({ db, res, sp, params, body }) => {
+    if (lvl(sp) < LVL.SUPER) return deny(res, LVL.SUPER, '团队管理');
+    const cur = db.prepare('SELECT * FROM teams WHERE id = ?').get(params.id);
+    if (!cur) return httpError(res, 404, 'not_found', '团队不存在');
+    const next = {
+      name: body?.name !== undefined ? str(body.name).trim() : cur.name,
+      description: body?.description !== undefined ? nullish(body.description) : cur.description,
+      active: body?.active !== undefined ? (body.active ? 1 : 0) : cur.active,
+    };
+    if (!next.name) return httpError(res, 400, 'bad_request', '团队名称不能为空');
+    db.prepare('UPDATE teams SET name = ?, description = ?, active = ?, updated_at = ? WHERE id = ?')
+      .run(next.name, next.description, next.active, now(), cur.id);
+    json(res, 200, db.prepare('SELECT * FROM teams WHERE id = ?').get(cur.id));
+  });
+
+  r.add('DELETE', '/api/teams/:id', ({ db, res, sp, params }) => {
+    if (lvl(sp) < LVL.SUPER) return deny(res, LVL.SUPER, '团队管理');
+    const ref = db.prepare('SELECT COUNT(*) AS n FROM salespeople_teams WHERE team_id = ?').get(params.id).n;
+    if (ref > 0) return httpError(res, 409, 'conflict', '该团队下有业务员关联,不能删除');
+    const info = db.prepare('DELETE FROM teams WHERE id = ?').run(params.id);
+    if (info.changes === 0) return httpError(res, 404, 'not_found', '团队不存在');
+    json(res, 200, { ok: true });
+  });
+
+  // ---- 渠道管理(L4) ----
+  r.add('GET', '/api/channels', ({ db, res }) => {
+    const rows = db.prepare('SELECT * FROM channels WHERE active = 1 ORDER BY id').all();
+    json(res, 200, rows);
+  });
+
+  r.add('POST', '/api/channels', ({ db, res, sp, body }) => {
+    if (lvl(sp) < LVL.SUPER) return deny(res, LVL.SUPER, '渠道管理');
+    const name = str(body?.name).trim();
+    if (!name) return httpError(res, 400, 'bad_request', '渠道名称不能为空');
+    const info = db.prepare('INSERT INTO channels (name, description, created_at, updated_at) VALUES (?,?,?,?)')
+      .run(name, nullish(body?.description), now(), now());
+    const created = db.prepare('SELECT * FROM channels WHERE id = ?').get(info.lastInsertRowid);
+    json(res, 201, created);
+  });
+
+  r.add('PUT', '/api/channels/:id', ({ db, res, sp, params, body }) => {
+    if (lvl(sp) < LVL.SUPER) return deny(res, LVL.SUPER, '渠道管理');
+    const cur = db.prepare('SELECT * FROM channels WHERE id = ?').get(params.id);
+    if (!cur) return httpError(res, 404, 'not_found', '渠道不存在');
+    const next = {
+      name: body?.name !== undefined ? str(body.name).trim() : cur.name,
+      description: body?.description !== undefined ? nullish(body.description) : cur.description,
+      active: body?.active !== undefined ? (body.active ? 1 : 0) : cur.active,
+    };
+    if (!next.name) return httpError(res, 400, 'bad_request', '渠道名称不能为空');
+    db.prepare('UPDATE channels SET name = ?, description = ?, active = ?, updated_at = ? WHERE id = ?')
+      .run(next.name, next.description, next.active, now(), cur.id);
+    json(res, 200, db.prepare('SELECT * FROM channels WHERE id = ?').get(cur.id));
+  });
+
+  r.add('DELETE', '/api/channels/:id', ({ db, res, sp, params }) => {
+    if (lvl(sp) < LVL.SUPER) return deny(res, LVL.SUPER, '渠道管理');
+    const ref = db.prepare('SELECT COUNT(*) AS n FROM salespeople_channels WHERE channel_id = ?').get(params.id).n;
+    if (ref > 0) return httpError(res, 409, 'conflict', '该渠道下有业务员关联,不能删除');
+    const info = db.prepare('DELETE FROM channels WHERE id = ?').run(params.id);
+    if (info.changes === 0) return httpError(res, 404, 'not_found', '渠道不存在');
+    json(res, 200, { ok: true });
+  });
+
+  // ---- 业务员团队/渠道维护(L4) ----
+  r.add('GET', '/api/salespeople/:id/teams', ({ db, res, sp, params }) => {
+    if (lvl(sp) < LVL.SUPER) return deny(res, LVL.SUPER, '业务员管理');
+    const rows = db.prepare(
+      'SELECT t.* FROM teams t LEFT JOIN salespeople_teams st ON t.id = st.team_id WHERE st.salesperson_id = ? ORDER BY t.id'
+    ).all(params.id);
+    json(res, 200, rows);
+  });
+
+  r.add('PUT', '/api/salespeople/:id/teams', ({ db, res, sp, params, body }) => {
+    if (lvl(sp) < LVL.SUPER) return deny(res, LVL.SUPER, '业务员管理');
+    const spId = Number(params.id);
+    const teamIds = (body?.teamIds || []).map(Number);
+    if (!Array.isArray(teamIds)) return httpError(res, 400, 'bad_request', 'teamIds 必须是数组');
+
+    // 清除旧的关联
+    db.prepare('DELETE FROM salespeople_teams WHERE salesperson_id = ?').run(spId);
+
+    // 插入新的关联
+    for (const teamId of teamIds) {
+      if (Number.isInteger(teamId)) {
+        db.prepare('INSERT INTO salespeople_teams (salesperson_id, team_id, created_at) VALUES (?,?,?)')
+          .run(spId, teamId, now());
+      }
+    }
+
+    json(res, 200, { ok: true });
+  });
+
+  r.add('GET', '/api/salespeople/:id/channels', ({ db, res, sp, params }) => {
+    if (lvl(sp) < LVL.SUPER) return deny(res, LVL.SUPER, '业务员管理');
+    const rows = db.prepare(
+      'SELECT c.* FROM channels c LEFT JOIN salespeople_channels sc ON c.id = sc.channel_id WHERE sc.salesperson_id = ? ORDER BY c.id'
+    ).all(params.id);
+    json(res, 200, rows);
+  });
+
+  r.add('PUT', '/api/salespeople/:id/channels', ({ db, res, sp, params, body }) => {
+    if (lvl(sp) < LVL.SUPER) return deny(res, LVL.SUPER, '业务员管理');
+    const spId = Number(params.id);
+    const channelIds = (body?.channelIds || []).map(Number);
+    if (!Array.isArray(channelIds)) return httpError(res, 400, 'bad_request', 'channelIds 必须是数组');
+
+    // 清除旧的关联
+    db.prepare('DELETE FROM salespeople_channels WHERE salesperson_id = ?').run(spId);
+
+    // 插入新的关联
+    for (const channelId of channelIds) {
+      if (Number.isInteger(channelId)) {
+        db.prepare('INSERT INTO salespeople_channels (salesperson_id, channel_id, created_at) VALUES (?,?,?)')
+          .run(spId, channelId, now());
+      }
+    }
+
+    json(res, 200, { ok: true });
   });
 
   return { router: r, lastOrder };

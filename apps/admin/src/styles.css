@@ -324,6 +324,7 @@ a { color: var(--ink-500); }
 .modal-title { font-weight: 700; font-size: 16px; margin-bottom: 8px; }
 .modal-body { color: var(--text-2); font-size: 14px; line-height: 1.6; margin-bottom: 6px; }
 .modal-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 16px; }
+.modal-content { padding: 22px; max-width: 500px; }
 
 /* ============ 登录页 ============ */
 .login-wrap {

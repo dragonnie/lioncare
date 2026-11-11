@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { apiClient, Level, Salesperson, SalespersonExtended, User, SOURCE_OPTIONS, LEVEL_META } from '../lib';
+import { apiClient, Level, Salesperson, SalespersonExtended, User, SOURCE_OPTIONS, LEVEL_META, Channel } from '../lib';
 import { useToast } from '../App';
 import Select from '../components/Select';
 import { useConfirm } from '../components/Confirm';
@@ -21,6 +21,26 @@ export default function Users({ me }: { me: Salesperson }) {
   const lvl = (me.level ?? 0) as Level;
   const canRegister = lvl >= 1;
   const canManage = lvl >= 2;
+  const canEditSource = lvl >= 3; // L3+ 可编辑来源
+
+  // 渠道相关
+  const [channels, setChannels] = useState<Channel[]>([]);
+  const [mappedChannels, setMappedChannels] = useState<Channel[]>([]);
+  const [defaultSource, setDefaultSource] = useState<string | null>(null);
+
+  useEffect(() => {
+    // 加载渠道列表
+    apiClient.channels().then(setChannels).catch(e => toast(e.message, true));
+
+    // L3+ 加载业务员映射的渠道
+    if (canEditSource) {
+      apiClient.salespersonChannels(me.id).then(setMappedChannels).catch(e => toast(e.message, true));
+    }
+  }, []);
+
+  const sourceDisplay = (u: User) => {
+    return u.source || '官网';
+  };
 
   const load = useCallback(async (pageNo: number, keyword: string) => {
     const r = await apiClient.users({ limit: LIMIT, offset: pageNo * LIMIT, q: keyword });
@@ -43,6 +63,20 @@ export default function Users({ me }: { me: Salesperson }) {
         await apiClient.updateUser(editing, body);
         toast(`已更新用户「${form.name}」`);
       } else {
+        // 根据 L3+ 业务员级别设置默认来源
+        if (canEditSource) {
+          // L3+ 可选择来源
+          body.source = form.source || undefined;
+        } else {
+          // L2- 只读，使用业务员映射的默认渠道
+          if (form.source) {
+            body.source = form.source;
+          } else if (mappedChannels.length > 0) {
+            body.source = mappedChannels[0].name; // 使用第一个映射的渠道
+          } else {
+            body.source = '官网'; // 默认渠道
+          }
+        }
         await apiClient.createUser(body);
         toast(`已登记用户「${form.name}」`);
       }
@@ -119,12 +153,21 @@ export default function Users({ me }: { me: Salesperson }) {
               <input value={form.phone} onChange={e => setForm({ ...form, phone: e.target.value })} placeholder="手机号" inputMode="tel" /></div>
             <div className="field"><label>企微号</label>
               <input value={form.wecom} onChange={e => setForm({ ...form, wecom: e.target.value })} placeholder="企业微信账号(可选)" /></div>
-            <div className="field"><label>来源</label>
-              <Select ariaLabel="来源"
-                      value={form.source}
-                      options={[{ value: '', label: '未指定' }, ...SOURCE_OPTIONS.map(s => ({ value: s, label: s }))]}
-                      onChange={v => setForm({ ...form, source: v })} />
-            </div>
+            {canEditSource ? (
+              <div className="field"><label>来源</label>
+                <Select ariaLabel="来源"
+                        value={form.source}
+                        options={[{ value: '', label: '未指定' }, ...SOURCE_OPTIONS.map(s => ({ value: s, label: s }))]}
+                        onChange={v => setForm({ ...form, source: v })} />
+              </div>
+            ) : (
+              <div className="field">
+                <label>来源</label>
+                <input value={form.source || (mappedChannels.length > 0 ? mappedChannels[0].name : '官网')}
+                       disabled style={{ color: 'var(--text-2)', background: 'var(--bg-3)' }} />
+                {mappedChannels.length > 0 && <div className="hint">默认来源: {mappedChannels[0].name}</div>}
+              </div>
+            )}
             <div className="field" style={{ gridColumn: '1 / -1' }}><label>地址</label>
               <input value={form.address} onChange={e => setForm({ ...form, address: e.target.value })} placeholder="居住城市 / 区域" /></div>
             <div className="field" style={{ gridColumn: '1 / -1' }}><label>备注</label>
@@ -154,7 +197,7 @@ export default function Users({ me }: { me: Salesperson }) {
               <div className="grow">
                 <span className="name">{u.name}</span>
                 <span className="muted"> {u.phone}</span>
-                {u.source && <span className="chip" style={{ marginLeft: 8 }}>{u.source}</span>}
+                <span className="chip">{sourceDisplay(u)}</span>
                 <span className="chip chip-owner" style={{ marginLeft: 8 }}>
                   {canManage ? `归属:${ownerLabel(u)}` : '名下客户'}
                 </span>
