@@ -1,0 +1,605 @@
+---
+import BaseLayout from '../../../layouts/BaseLayout.astro';
+import SiteNav from '../../../components/SiteNav.astro';
+import { contact, site } from '../../../data';
+
+const locale = 'en' as const;
+const s = contact[locale];
+const brand = site[locale];
+---
+
+<BaseLayout locale={locale} title={`${brand.name} — About Us`} description={s.intro}>
+  <SiteNav slot="nav" locale={locale} />
+
+  <!-- Page header -->
+  <section class="section section--dark grain">
+    <div class="container container--wide" style="max-width:var(--container-narrow)">
+      <p class="eyebrow"><span class="eyebrow__line"></span>About Us</p>
+      <h2 class="section__title">LionCare<br/><span class="section__en">Family Medical Concierge</span></h2>
+      <p class="section__lede">
+        Founded by a team with backgrounds in clinical medicine, hospital management and digital health. Important medical judgements and the service framework are developed with senior medical professionals. We are committed to providing long-term, trusted medical entry points and care management partners for families in China and Singapore.
+      </p>
+    </div>
+  </section>
+
+  <!-- Management Team -->
+  <section class="section">
+    <div class="container container--wide">
+      <div class="section__head" data-reveal>
+        <p class="eyebrow"><span class="eyebrow__line"></span>Management Team</p>
+        <h2 class="section__title">Core Team</h2>
+      </div>
+      <div class="team-grid">
+        <article class="team-member reveal" data-reveal>
+          <header class="team-member__head">
+            <img class="team-member__photo" src="/images/team/vincent-chia.jpg" alt="Dr. Vincent Chia" width="640" height="800" loading="lazy" />
+            <div class="team-member__identity">
+              <h2 class="team-member__name">Dr. Vincent Chia</h2>
+              <p class="team-member__role">Founder & Medical Director</p>
+            </div>
+            <blockquote class="team-member__quote">
+              <p>More than 25 years of experience in clinical practice and healthcare management.</p>
+            </blockquote>
+          </header>
+
+          <div class="team-member__bio">
+            <h3 class="team-member__bio-label">Background</h3>
+            <ul class="team-member__bio-list">
+              <li>Graduated from a British medical school in 1995 and is a Singapore family physician.</li>
+              <li>Held senior management positions in Singapore and Greater China between 2007 and 2024.</li>
+              <li>Served as Chief Executive Officer of Gleneagles Hospital Singapore (IHH Group) from 2014 to 2016, and as Executive Director of Raffles Medical China in Greater China from 2020 to 2024.</li>
+              <li>Founder and managing partner of Asian Healthcare Solutions Pte Ltd, providing professional advisory services to healthcare investors and operators in Southeast Asia and Greater China.</li>
+              <li>Since 2024, Asian Healthcare Solutions has also provided medical advisory and referral services for oncology patients from Russia and Central Asia to cancer hospitals and medical institutions in China.</li>
+            </ul>
+          </div>
+
+          <div class="team-member__focus">
+            <h3 class="team-member__focus-label">Focus Areas</h3>
+            <ul class="team-member__focus-list">
+              <li>Family medicine</li>
+              <li>Healthcare management</li>
+              <li>Hospital operations</li>
+              <li>Cross-border medical advisory</li>
+            </ul>
+          </div>
+        </article>
+
+        <article class="team-member reveal" data-reveal>
+          <header class="team-member__head">
+            <img class="team-member__photo" src="/images/team/hang-gao.jpg" alt="Hang Gao" width="640" height="800" loading="lazy" />
+            <div class="team-member__identity">
+              <h2 class="team-member__name">Hang Gao</h2>
+              <p class="team-member__role">Founder & CEO</p>
+            </div>
+            <blockquote class="team-member__quote">
+              <p>Years of experience in high-end medical services and specialist digital-health investment management.</p>
+            </blockquote>
+          </header>
+
+          <div class="team-member__bio">
+            <h3 class="team-member__bio-label">Background</h3>
+            <ul class="team-member__bio-list">
+              <li>A senior investor in China’s healthcare IT sector with two decades in the medical industry, combining industry insight with extensive delivery experience.</li>
+              <li>Long focused on healthcare digital transformation, with deep involvement in investing in and incubating medical innovation projects.</li>
+              <li>Has provided end-to-end internet hospital construction and operational delivery for numerous tertiary hospitals in China, familiar with the full hospital IT lifecycle and connecting online consultation, health management and medical access services to support the digital upgrade of public hospitals.</li>
+              <li>Maintains long-term close collaboration with leading clinical specialists and professional physician groups in China, building an efficient medical resource network and continuously integrating high-quality medical resources.</li>
+            </ul>
+          </div>
+
+          <div class="team-member__focus">
+            <h3 class="team-member__focus-label">Focus Areas</h3>
+            <ul class="team-member__focus-list">
+              <li>Healthcare IT</li>
+              <li>Hospital digitalisation</li>
+              <li>Medical investment</li>
+              <li>Specialist network</li>
+            </ul>
+          </div>
+        </article>
+
+        <article class="team-member reveal" data-reveal>
+          <header class="team-member__head">
+            <img class="team-member__photo" src="/images/team/xinhui-zhang.jpg" alt="Xinhui Zhang" width="640" height="800" loading="lazy" />
+            <div class="team-member__identity">
+              <h2 class="team-member__name">Xinhui Zhang</h2>
+              <p class="team-member__role">Founder & COO</p>
+            </div>
+            <blockquote class="team-member__quote">
+              <p>A senior digital-health specialist with extensive marketing and management experience.</p>
+            </blockquote>
+          </header>
+
+          <div class="team-member__bio">
+            <h3 class="team-member__bio-label">Background</h3>
+            <ul class="team-member__bio-list">
+              <li>Bachelor of Laws, with a marketing degree from the City University of New York.</li>
+              <li>Previously worked at Pacific Life Insurance, Lenovo and Cisco’s Asia-Pacific headquarters, responsible for channel and marketing.</li>
+              <li>Joined partipost, Southeast Asia’s largest influencer platform, in 2021 as a founding partner; experienced in internet and traditional channel strategies and familiar with the pain points of the medical industry.</li>
+              <li>As an investor, has invested in fertility centres, stem cell centres and digital-health technology companies.</li>
+            </ul>
+          </div>
+
+          <div class="team-member__focus">
+            <h3 class="team-member__focus-label">Focus Areas</h3>
+            <ul class="team-member__focus-list">
+              <li>Digital health</li>
+              <li>Channel and marketing</li>
+              <li>Brand operations</li>
+              <li>Investment</li>
+            </ul>
+          </div>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- How we work -->
+  <section class="section section--tint grain">
+    <div class="container container--wide" style="max-width:var(--container-narrow)">
+      <div class="section__head" data-reveal>
+        <p class="eyebrow"><span class="eyebrow__line"></span>How We Work</p>
+        <h2 class="section__title">Working Principles</h2>
+      </div>
+      <ul class="principles-list">
+        <li class="principle-item reveal" data-reveal>
+          <h3 class="principle-item__title">Doctor-led, not an ordinary medical broker</h3>
+          <p class="principle-item__text">Important medical judgements and the service framework are developed with senior medical professionals; LionCare manages, navigates and coordinates.</p>
+        </li>
+        <li class="principle-item reveal" data-reveal>
+          <h3 class="principle-item__title">Genuinely fluent in two healthcare systems</h3>
+          <p class="principle-item__text">Familiar with care pathways, doctor resources, hospital processes, and the hand-off of records and medication between China and Singapore.</p>
+        </li>
+        <li class="principle-item reveal" data-reveal>
+          <h3 class="principle-item__title">Assess the need first, then match resources</h3>
+          <p class="principle-item__text">Not simply "selling hospitals or specialists", but finding the medical path that better suits the family’s actual situation.</p>
+        </li>
+        <li class="principle-item reveal" data-reveal>
+          <h3 class="principle-item__title">Not a one-off service, but a year-long family health relationship</h3>
+          <p class="principle-item__text">From family profile and proactive health to major illness and cross-border care — continuously managed and continuously updated.</p>
+        </li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- Contact Us -->
+  <section class="section">
+    <div class="container container--wide">
+      <div class="section__head" data-reveal>
+        <p class="eyebrow"><span class="eyebrow__line"></span>Contact Us</p>
+        <h2 class="section__title">Get in Touch</h2>
+      </div>
+
+<div class="contact-grid">
+        <article class="contact-card reveal" data-reveal>
+          <div class="contact-card__icon">☎</div>
+          <div class="contact-card__body">
+            <h3 class="contact-card__title">Dedicated medical adviser</h3>
+            <a class="contact-card__value contact-card__link" href="tel:+6580977064">
+              +65 8097 7064
+            </a>
+            <p class="contact-card__note">Answered in Chinese and English</p>
+          </div>
+        </article>
+
+        <article class="contact-card reveal" data-reveal>
+          <div class="contact-card__icon">◷</div>
+          <div class="contact-card__body">
+            <h3 class="contact-card__title">7×24 medical request entry</h3>
+            <p class="contact-card__value">Chinese and English 7×24 medical request entry</p>
+            <p class="contact-card__note">Human service responds according to membership service standards</p>
+          </div>
+        </article>
+
+        <article class="contact-card reveal" data-reveal>
+          <div class="contact-card__icon">◎</div>
+          <div class="contact-card__body">
+            <h3 class="contact-card__title">Singapore office</h3>
+            <p class="contact-card__value">808 French Road, #05-155, Kitchener Complex, Singapore 200808</p>
+          </div>
+        </article>
+
+        <article class="contact-card reveal" data-reveal>
+          <div class="contact-card__icon">§</div>
+          <div class="contact-card__body">
+            <h3 class="contact-card__title">Operating entity</h3>
+            <p class="contact-card__value">BRIGHTON WELLNESS TECHNOLOGIES PTE. LTD.</p>
+          </div>
+        </article>
+      </div>
+    </div>
+  </section>
+</BaseLayout>
+
+<style>
+.team-grid {
+  display: grid;
+  /* Breakpoint rules: 3 columns ≥1200px; 2 columns 900–1200px; 1 column ≤900px */
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: stretch;
+  gap: var(--space-6);
+  margin-top: var(--space-8);
+}
+
+/* Equal-height cards: flex column + 100% height, focus list pinned to the bottom */
+.team-member {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  padding: var(--space-6) var(--space-7);
+  background: var(--color-surface);
+  border: var(--rule-hairline);
+  border-radius: var(--radius-lg);
+  opacity: 0;
+  transform: translateY(20px);
+  transition:
+    opacity 0.65s var(--ease-out-expo),
+    transform 0.65s var(--ease-out-expo);
+}
+
+.team-member.is-revealed {
+  opacity: 1;
+  transform: none;
+}
+
+/* Two-row layout: photo + identity on one row, full-width quote below.
+   The identity column has a 50% floor so it can never collapse
+   into per-character wrapping at any viewport. */
+.team-member__head {
+  display: grid;
+  grid-template-columns: auto minmax(50%, 1fr);
+  gap: var(--space-5);
+  align-items: start;
+  margin-bottom: var(--space-5);
+  padding-bottom: var(--space-5);
+  border-bottom: var(--rule-hairline);
+}
+
+/* Circular portrait: gold hairline ring + 3px soft gold halo, face stays centred */
+.team-member__photo {
+  width: 96px;
+  aspect-ratio: 1 / 1;
+  object-fit: cover;
+  object-position: top center;
+  border-radius: 50%;
+  border: 1px solid var(--color-gold-500);
+  box-shadow:
+    0 0 0 3px rgba(201, 164, 76, 0.18),
+    var(--shadow-sm);
+  background: var(--color-surface);
+}
+
+.team-member__identity {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.team-member__name {
+  font-family: var(--font-serif);
+  font-size: clamp(1.5rem, 2.5vw, 1.875rem);
+  font-weight: var(--weight-semibold);
+  letter-spacing: var(--tracking-tight);
+  color: var(--color-heading);
+  line-height: var(--leading-display);
+  /* Keep the name on one line so the head band is identical across all three cards */
+  white-space: nowrap;
+  margin: 0;
+}
+
+.team-member__role {
+  font-family: var(--font-serif);
+  font-size: var(--text-lg);
+  font-weight: var(--weight-medium);
+  letter-spacing: var(--tracking-tight);
+  color: var(--color-gold-700);
+  /* Single-line role keeps the identity band identical across all three cards */
+  white-space: nowrap;
+  margin: 0;
+}
+
+.team-member__quote {
+  grid-column: 1 / -1;
+}
+
+.team-member__quote p {
+  font-family: var(--font-serif);
+  font-size: var(--text-base);
+  line-height: var(--leading-relaxed);
+  color: var(--color-text-secondary);
+  font-style: italic;
+  margin: 0;
+  /* Reserve a 3-line quote band so all three cards' Background labels align */
+  min-height: calc(3 * var(--leading-relaxed) * 1em);
+}
+
+.team-member__bio,
+.team-member__focus {
+  margin-bottom: var(--space-5);
+}
+
+.team-member__focus {
+  margin-top: auto;
+}
+
+.team-member__bio:last-child,
+.team-member__focus:last-child {
+  margin-bottom: 0;
+}
+
+.team-member__bio-label,
+.team-member__focus-label {
+  font-family: var(--font-sans);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-semibold);
+  letter-spacing: var(--tracking-caps);
+  text-transform: uppercase;
+  color: var(--color-gold-700);
+  margin-bottom: var(--space-3);
+}
+
+.team-member__bio-list,
+.team-member__focus-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+}
+
+.team-member__bio-list li {
+  font-size: var(--text-sm);
+  line-height: var(--leading-relaxed);
+  color: var(--color-text-secondary);
+  padding: var(--space-2) var(--space-3);
+  background: var(--color-bg-subtle);
+  border: var(--rule-hairline);
+  border-radius: var(--radius-sm);
+  word-break: break-word;
+}
+
+.team-member__focus-list li {
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+  color: var(--color-heading);
+  padding: var(--space-2) var(--space-4);
+  background: rgba(184, 147, 63, 0.1);
+  border: var(--rule-gold-soft);
+  border-radius: var(--radius-full);
+  word-break: break-word;
+}
+
+/* Principles list */
+.principles-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  margin: var(--space-6) 0 0;
+  padding: 0;
+}
+
+.principle-item {
+  padding: var(--space-5) var(--space-6);
+  background: var(--color-surface);
+  border: var(--rule-hairline);
+  border-radius: var(--radius-sm);
+  opacity: 0;
+  transform: translateY(14px);
+  transition:
+    opacity 0.55s var(--ease-out-expo),
+    transform 0.55s var(--ease-out-expo);
+}
+
+.principle-item.is-revealed {
+  opacity: 1;
+  transform: none;
+}
+
+.principle-item__title {
+  font-family: var(--font-serif);
+  font-size: var(--text-lg);
+  font-weight: var(--weight-semibold);
+  letter-spacing: var(--tracking-tight);
+  color: var(--color-heading);
+  margin: 0 0 var(--space-2);
+}
+
+.principle-item__text {
+  font-size: var(--text-base);
+  line-height: var(--leading-relaxed);
+  color: var(--color-text-secondary);
+  margin: 0;
+}
+
+/* Contact cards */
+/* 固定两列：4 张卡片恒为 2×2，避免 3 列时最后一张孤零零靠左 */
+.contact-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-5);
+}
+
+.contact-card {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-4);
+  padding: var(--space-5);
+  background: var(--color-bg-subtle);
+  border: var(--rule-hairline);
+  border-radius: var(--radius-sm);
+  opacity: 0;
+  transform: translateY(12px);
+  transition:
+    opacity 0.5s var(--ease-out-expo),
+    transform 0.5s var(--ease-out-expo);
+}
+
+.contact-card.is-revealed {
+  opacity: 1;
+  transform: none;
+}
+
+.contact-card__icon {
+  font-size: var(--text-2xl);
+  flex-shrink: 0;
+  width: 48px;
+  height: 48px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(29, 77, 66, 0.08);
+  border-radius: var(--radius-sm);
+}
+
+.contact-card__body {
+  flex: 1;
+  min-width: 0;
+}
+
+.contact-card__title {
+  font-family: var(--font-serif);
+  font-size: var(--text-base);
+  font-weight: var(--weight-semibold);
+  color: var(--color-heading);
+  letter-spacing: var(--tracking-tight);
+  line-height: var(--leading-snug);
+  margin-bottom: var(--space-2);
+}
+
+.contact-card__value {
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+  color: var(--color-green-700);
+  word-break: break-word;
+  line-height: var(--leading-relaxed);
+}
+
+.contact-card__link {
+  text-decoration: none;
+  border-bottom: 1px solid var(--color-gold-500);
+  padding-bottom: 2px;
+  transition: color var(--duration-base) var(--ease-standard);
+}
+
+.contact-card__link:hover {
+  color: var(--color-gold-700);
+}
+
+.contact-card__note {
+  margin-top: var(--space-2);
+  font-size: var(--text-xs);
+  line-height: var(--leading-normal);
+  color: var(--color-text-muted);
+  word-break: break-word;
+}
+
+@media (max-width: 1200px) and (min-width: 901px) {
+  .team-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  /* 三张卡片排成两列时，最后一张居中而不是靠左留下大片空白 */
+  .team-grid > .team-member:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+    justify-self: center;
+    width: calc(50% - var(--space-6) / 2);
+  }
+}
+
+@media (max-width: 900px) {
+  .team-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .team-member__head {
+    grid-template-columns: auto minmax(50%, 1fr);
+    gap: var(--space-4);
+  }
+
+  .team-member__quote p {
+    min-height: 0;
+  }
+}
+
+@media (max-width: 640px) {
+  .contact-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .team-member {
+    padding: var(--space-5);
+  }
+
+  .team-member__photo {
+    width: 80px;
+  }
+
+  .team-member__name {
+    font-size: 1.375rem;
+  }
+
+  .team-member__role {
+    font-size: var(--text-base);
+  }
+
+  .team-member__bio-list li {
+    font-size: var(--text-xs);
+    padding: var(--space-1) var(--space-2);
+  }
+
+  .team-member__focus-list li {
+    font-size: var(--text-xs);
+  }
+
+  .principle-item {
+    padding: var(--space-4) var(--space-5);
+  }
+
+  .principle-item__title {
+    font-size: var(--text-base);
+  }
+
+  .principle-item__text {
+    font-size: var(--text-sm);
+  }
+
+  .contact-grid {
+    gap: var(--space-3);
+  }
+
+  .contact-card {
+    padding: var(--space-4);
+    gap: var(--space-3);
+  }
+
+  .contact-card__icon {
+    width: 38px;
+    height: 38px;
+    font-size: var(--text-xl);
+  }
+
+  .contact-card__title {
+    margin-bottom: var(--space-1);
+  }
+
+  .contact-card__value {
+    line-height: 1.5;
+  }
+
+  .contact-card__note {
+    font-size: var(--text-xs);
+  }
+}
+
+@media (max-width: 360px) {
+  .team-member__bio-list li {
+    padding: var(--space-1) var(--space-2);
+  }
+
+  .team-member__focus-list li {
+    padding: var(--space-1) var(--space-3);
+  }
+}
+
+</style>

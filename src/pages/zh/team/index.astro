@@ -1,0 +1,326 @@
+---
+import BaseLayout from '../../../layouts/BaseLayout.astro';
+import SiteNav from '../../../components/SiteNav.astro';
+import { team, site } from '../../../data';
+
+const locale = 'zh' as const;
+const s = team[locale];
+const brand = site[locale];
+---
+
+<BaseLayout locale={locale} title={`${brand.name} — ${s.title}`} description={s.intro}>
+  <SiteNav slot="nav" locale={locale} />
+
+  <!-- 页头 -->
+  <section class="section section--dark grain">
+    <div class="container container--wide" style="max-width:var(--container-narrow)">
+      <p class="eyebrow"><span class="eyebrow__line"></span>管理团队</p>
+      <h1 class="section__title">{s.title}<span class="section__en">{s.englishTitle}</span></h1>
+      <p class="section__lede">{s.intro}</p>
+    </div>
+  </section>
+
+  <!-- 团队成员 -->
+  <section class="section">
+    <div class="container container--wide">
+      {s.members.map((member, mi) => (
+        <article class="team-member reveal" data-reveal style={`--reveal-order:${mi}`}>
+          <header class="team-member__head">
+            <div class="team-member__identity">
+              <h2 class="team-member__name">{member.name}</h2>
+              <p class="team-member__name-en" lang="en">{member.englishName}</p>
+              <p class="team-member__role">{member.role}</p>
+              <p class="team-member__role-en" lang="en">{member.englishRole}</p>
+            </div>
+            <blockquote class="team-member__quote">
+              <p>「{member.quote}」</p>
+            </blockquote>
+          </header>
+
+          <div class="team-member__bio">
+            <h3 class="team-member__bio-label">履历</h3>
+            <ul class="team-member__bio-list">
+              {member.bio.map((item) => <li>{item}</li>)}
+            </ul>
+          </div>
+
+          <div class="team-member__focus">
+            <h3 class="team-member__focus-label">聚焦领域</h3>
+            <ul class="team-member__focus-list">
+              {member.focus.map((f) => <li>{f}</li>)}
+            </ul>
+          </div>
+        </article>
+      ))}
+    </div>
+  </section>
+
+  <!-- 我们如何工作 -->
+  <section class="section section--tint grain">
+    <div class="container container--wide" style="max-width:var(--container-narrow)">
+      <div class="section__head" data-reveal>
+        <p class="eyebrow"><span class="eyebrow__line"></span>{s.principles.label}</p>
+        <h2 class="section__title">{s.principles.label}</h2>
+        <span class="section__en" lang="en">{s.principles.englishLabel}</span>
+      </div>
+      <ul class="principles-list">
+        {s.principles.items.map((item, i) => (
+          <li class="principle-item reveal" data-reveal style={`--reveal-order:${i}`}>
+            <h3 class="principle-item__title">{item.title}</h3>
+            <p class="principle-item__text">{item.text}</p>
+          </li>
+        ))}
+      </ul>
+    </div>
+  </section>
+</BaseLayout>
+
+<style>
+.team-member {
+  padding: var(--space-7) var(--space-8);
+  background: var(--color-surface);
+  border: var(--rule-hairline);
+  border-radius: var(--radius-md);
+  opacity: 0;
+  transform: translateY(20px);
+  transition:
+    opacity 0.65s var(--ease-out-expo),
+    transform 0.65s var(--ease-out-expo);
+  transition-delay: calc(var(--reveal-order, 0) * 100ms);
+}
+
+.team-member.is-revealed {
+  opacity: 1;
+  transform: none;
+}
+
+.team-member + .team-member {
+  margin-top: var(--space-6);
+}
+
+.team-member__head {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: var(--space-6);
+  align-items: start;
+  margin-bottom: var(--space-6);
+  padding-bottom: var(--space-6);
+  border-bottom: var(--rule-hairline);
+}
+
+.team-member__identity {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.team-member__name {
+  font-family: var(--font-serif);
+  font-size: clamp(1.5rem, 2.5vw, 2rem);
+  font-weight: var(--weight-semibold);
+  letter-spacing: var(--tracking-tight);
+  color: var(--color-heading);
+  line-height: var(--leading-display);
+  margin: 0;
+}
+
+.team-member__name-en {
+  font-family: var(--font-serif-en);
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+  margin: 0;
+}
+
+.team-member__role {
+  font-family: var(--font-serif);
+  font-size: var(--text-lg);
+  font-weight: var(--weight-medium);
+  letter-spacing: var(--tracking-tight);
+  color: var(--color-gold-700);
+  margin: 0;
+}
+
+.team-member__role-en {
+  font-family: var(--font-serif-en);
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+  margin: 0;
+}
+
+.team-member__quote {
+  max-width: 320px;
+  flex-shrink: 0;
+}
+
+.team-member__quote p {
+  font-family: var(--font-serif);
+  font-size: var(--text-base);
+  line-height: var(--leading-relaxed);
+  color: var(--color-text-secondary);
+  font-style: italic;
+  margin: 0;
+}
+
+.team-member__bio,
+.team-member__focus {
+  margin-bottom: var(--space-6);
+}
+
+.team-member__bio:last-child,
+.team-member__focus:last-child {
+  margin-bottom: 0;
+}
+
+.team-member__bio-label,
+.team-member__focus-label {
+  font-family: var(--font-sans);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-semibold);
+  letter-spacing: var(--tracking-caps);
+  text-transform: uppercase;
+  color: var(--color-gold-700);
+  margin-bottom: var(--space-3);
+}
+
+/* 履历逐条整行排列，避免长短不一时出现参差错落的「流式」宽度 */
+.team-member__bio-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+}
+
+.team-member__focus-list {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+}
+
+.team-member__bio-list li {
+  font-size: var(--text-sm);
+  line-height: var(--leading-relaxed);
+  color: var(--color-text-secondary);
+  padding: var(--space-2) var(--space-3);
+  background: var(--color-bg-subtle);
+  border: var(--rule-hairline);
+  border-radius: var(--radius-sm);
+}
+
+.team-member__focus-list li {
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+  color: var(--color-heading);
+  padding: var(--space-2) var(--space-4);
+  background: rgba(184, 147, 63, 0.1);
+  border: var(--rule-gold-soft);
+  border-radius: var(--radius-full);
+}
+
+/* 原则列表 */
+.principles-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  margin: var(--space-6) 0 0;
+  padding: 0;
+}
+
+.principle-item {
+  padding: var(--space-5) var(--space-6);
+  background: var(--color-surface);
+  border: var(--rule-hairline);
+  border-radius: var(--radius-sm);
+  opacity: 0;
+  transform: translateY(14px);
+  transition:
+    opacity 0.55s var(--ease-out-expo),
+    transform 0.55s var(--ease-out-expo);
+  transition-delay: calc(var(--reveal-order, 0) * 70ms);
+}
+
+.principle-item.is-revealed {
+  opacity: 1;
+  transform: none;
+}
+
+.principle-item__title {
+  font-family: var(--font-serif);
+  font-size: var(--text-lg);
+  font-weight: var(--weight-semibold);
+  letter-spacing: var(--tracking-tight);
+  color: var(--color-heading);
+  margin: 0 0 var(--space-2);
+}
+
+.principle-item__text {
+  font-size: var(--text-base);
+  line-height: var(--leading-relaxed);
+  color: var(--color-text-secondary);
+  margin: 0;
+}
+
+@media (max-width: 900px) {
+  .team-member__head {
+    grid-template-columns: 1fr;
+    gap: var(--space-4);
+  }
+
+  .team-member__quote {
+    max-width: none;
+  }
+}
+
+@media (max-width: 640px) {
+  .team-member {
+    padding: var(--space-5);
+  }
+
+  .team-member__name {
+    font-size: 1.375rem;
+  }
+
+  .team-member__role {
+    font-size: var(--text-base);
+  }
+
+  .team-member__bio-list li {
+    font-size: var(--text-xs);
+  }
+
+  .team-member__focus-list li {
+    font-size: var(--text-xs);
+  }
+
+  .principle-item {
+    padding: var(--space-4) var(--space-5);
+  }
+
+  .principle-item__title {
+    font-size: var(--text-base);
+  }
+
+  .principle-item__text {
+    font-size: var(--text-sm);
+  }
+}
+
+@media (max-width: 360px) {
+  .team-member {
+    padding: var(--space-4);
+  }
+
+  .team-member__bio-list li {
+    padding: var(--space-1) var(--space-2);
+  }
+
+  .team-member__focus-list li {
+    padding: var(--space-1) var(--space-3);
+  }
+}
+</style>

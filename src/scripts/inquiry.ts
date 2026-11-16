@@ -8,20 +8,32 @@ import { showInquiryToast } from './toast';
  * 提示形式:校验错误 → 当页内联提示(聚焦对应输入框);
  * 成功 / 重复手机号 → 精美 toast 弹窗(15s 倒计时自动关闭,期间可手动关闭)。
  * 在页面内以 module 方式引入:Astro 会将其打包并转译为 JS(避免内联 TS 语法直达浏览器)。
+ *
+ * 支持两种表单:原「很感兴趣」表单(#inquiry-form / #inquiry-msg)与
+ * 会员与费用页尾部的内联登记表单(#inquiry-form-inline / #inquiry-form-inline__msg,无邮箱字段)。
  */
 
 const PHONE_RE = /^[+\d][\d\s-]{5,20}$/; // 与后台 /api/lead 校验保持一致
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export function initInquiryForm(f: InquiryFormData, locale: 'zh' | 'en'): void {
-  const form = document.getElementById('inquiry-form') as HTMLFormElement;
-  const msg = document.getElementById('inquiry-msg') as HTMLElement;
-  if (!form || !msg) return;
+  const inline = document.getElementById('inquiry-form-inline') as HTMLFormElement | null;
+  const form = (document.getElementById('inquiry-form') as HTMLFormElement | null) ?? inline;
+  if (!form) return;
+
+  const msg = (inline && form === inline
+    ? document.getElementById('inquiry-form-inline__msg')
+    : document.getElementById('inquiry-msg')) as HTMLElement | null;
+  if (!msg) return;
+
+  /** 基础类名随表单形态切换,避免覆盖内联表单样式 */
+  const baseClass = form === inline ? 'inquiry-form-inline__msg' : 'inquiry-form__msg';
+  const errClass = `${baseClass} ${baseClass}--err`;
 
   /** 校验错误:当页内联提示 */
   function showErr(text: string): void {
     msg.textContent = text;
-    msg.className = 'inquiry-form__msg inquiry-form__msg--err';
+    msg.className = errClass;
     msg.hidden = false;
   }
 
@@ -33,7 +45,7 @@ export function initInquiryForm(f: InquiryFormData, locale: 'zh' | 'en'): void {
   function clearInlineMsg(): void {
     msg.hidden = true;
     msg.textContent = '';
-    msg.className = 'inquiry-form__msg';
+    msg.className = baseClass;
   }
 
   function formatTime(iso: string): string {
@@ -47,36 +59,42 @@ export function initInquiryForm(f: InquiryFormData, locale: 'zh' | 'en'): void {
 
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
-    const btn = form.querySelector('button[type="submit"]') as HTMLButtonElement;
-    const original = btn.textContent;
+    const btn = form.querySelector('button[type="submit"]') as HTMLButtonElement | null;
+    const original = btn?.textContent ?? '';
+
+    const nameField = form.elements.namedItem('name') as HTMLInputElement | null;
+    const phoneField = form.elements.namedItem('phone') as HTMLInputElement | null;
+    const emailField = form.elements.namedItem('email') as HTMLInputElement | null;
 
     // 前端拦截:称谓/手机号必填,手机号/邮箱格式(规则与后台一致,友好提示并聚焦对应输入框)
-    const name = form.name.value.trim();
-    const phone = form.phone.value.trim();
-    const email = form.email.value.trim();
+    const name = (nameField?.value ?? '').trim();
+    const phone = (phoneField?.value ?? '').trim();
+    const email = (emailField?.value ?? '').trim();
     if (!name) {
       showErr(f.requiredName);
-      (form.name as HTMLInputElement).focus();
+      nameField?.focus();
       return;
     }
     if (!phone) {
       showErr(f.requiredPhone);
-      (form.phone as HTMLInputElement).focus();
+      phoneField?.focus();
       return;
     }
     if (!PHONE_RE.test(phone)) {
       showErr(f.invalidPhone);
-      (form.phone as HTMLInputElement).focus();
+      phoneField?.focus();
       return;
     }
     if (email && !EMAIL_RE.test(email)) {
       showErr(f.invalidEmail);
-      (form.email as HTMLInputElement).focus();
+      emailField?.focus();
       return;
     }
 
-    btn.disabled = true;
-    btn.textContent = f.submitting;
+    if (btn) {
+      btn.disabled = true;
+      btn.textContent = f.submitting;
+    }
     clearInlineMsg();
     const data: Record<string, string> = { name, phone };
     if (email) data.email = email;
@@ -99,8 +117,10 @@ export function initInquiryForm(f: InquiryFormData, locale: 'zh' | 'en'): void {
     } catch {
       showErr(f.error);
     } finally {
-      btn.disabled = false;
-      btn.textContent = original;
+      if (btn) {
+        btn.disabled = false;
+        btn.textContent = original;
+      }
     }
   });
 }

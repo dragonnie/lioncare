@@ -108,25 +108,27 @@ export default function Services({ me }: { me: Salesperson }) {
       <div className="card">
         <h2>服务项列表<span className="sub">共 {list.length} 项</span></h2>
         <div className="list">
-          {list.length === 0 && <div style={{ color: 'var(--text-2)' }}>暂无服务项</div>}
-          {list.map(s => (
-            <div key={s.id} className="row-item">
-              <div className="grow">
-                <span className="name">{s.name}</span>
-                {s.active ? null : <span className="chip" style={{ marginLeft: 8 }}>已停用</span>}
-                {s.description && <div className="muted">{s.description}</div>}
+          <div className="table-scroll">
+            {list.length === 0 && <div style={{ color: 'var(--text-2)', padding: '20px', textAlign: 'center' }}>暂无服务项</div>}
+            {list.map(s => (
+              <div key={s.id} className="row-item">
+                <div className="grow">
+                  <span className="name">{s.name}</span>
+                  {s.active ? null : <span className="chip" style={{ marginLeft: 8 }}>已停用</span>}
+                  {s.description && <div className="muted">{s.description}</div>}
+                </div>
+                <b style={{ color: 'var(--green-700)' }}>{s.price} <span style={{ fontWeight: 400 }}>{s.unit}</span></b>
+                {canWrite && (
+                  <>
+                    <button className={`btn small ${s.active ? 'ghost' : 'gold'}`} onClick={() => toggle(s)}>
+                      {s.active ? '停用' : '启用'}</button>
+                    <button className="btn small ghost" onClick={() => startEdit(s)}>编辑</button>
+                    <button className="btn small danger" onClick={() => remove(s)}>删除</button>
+                  </>
+                )}
               </div>
-              <b style={{ color: 'var(--green-700)' }}>{s.price} <span style={{ fontWeight: 400 }}>{s.unit}</span></b>
-              {canWrite && (
-                <>
-                  <button className={`btn small ${s.active ? 'ghost' : 'gold'}`} onClick={() => toggle(s)}>
-                    {s.active ? '停用' : '启用'}</button>
-                  <button className="btn small ghost" onClick={() => startEdit(s)}>编辑</button>
-                  <button className="btn small danger" onClick={() => remove(s)}>删除</button>
-                </>
-              )}
-            </div>
-          ))}
+            ))}
+          </div>
         </div>
       </div>
     </>

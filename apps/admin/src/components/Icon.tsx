@@ -15,7 +15,7 @@ export default function Icon({ name, size = 18, className }: {
 export type IconName =
   | 'users' | 'orders' | 'services' | 'card' | 'logout'
   | 'chevron' | 'search' | 'check' | 'x' | 'user-plus' | 'shield'
-  | 'plus' | 'tag';
+  | 'plus' | 'tag' | 'menu';
 
 const PATHS: Record<IconName, React.ReactNode> = {
   // 用户登记:双人群
@@ -77,4 +77,11 @@ const PATHS: Record<IconName, React.ReactNode> = {
   shield: <path d="M12 3 5 5.5v5.2c0 4.6 2.9 8 7 10.3 4.1-2.3 7-5.7 7-10.3V5.5Z" />,
   plus: <path d="M5 12h14M12 5v14" />,
   tag: <path d="M20.59 13.41 13.42 20.59a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82Z" />,
+  menu: (
+    <>
+      <line x1="4" x2="20" y1="12" y2="12" />
+      <line x1="4" x2="20" y1="6" y2="6" />
+      <line x1="4" x2="20" y1="18" y2="18" />
+    </>
+  ),
 };

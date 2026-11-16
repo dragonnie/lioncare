@@ -1,8 +1,8 @@
 ---
-import { locales, switchLocaleHref, isSameLocale, type Locale } from '../utils/i18n';
+import { switchLocaleHref, isSameLocale, type Locale } from '../utils/i18n';
 
 interface Props {
-  /** 当前 locale（占位用途，切换逻辑基于 pathname 计算） */
+  /** 当前 locale */
   locale?: Locale;
   /** 当前页面 pathname（默认取 Astro.url.pathname） */
   pathname?: string;
@@ -10,94 +10,147 @@ interface Props {
 
 const { locale, pathname = Astro.url.pathname } = Astro.props;
 
-/** 统一标签，两个 locale 均显示相同文案 */
-const DISPLAY_LABELS: Record<Locale, string> = { zh: '简体', en: 'English' };
+/** 当前语言（优先取显式 props，其次按路径判断） */
+const current: Locale = locale ?? (isSameLocale(pathname, 'en') ? 'en' : 'zh');
+const target: Locale = current === 'zh' ? 'en' : 'zh';
+
+/** 目标语言的显示名 */
+const LABEL: Record<Locale, string> = { zh: '简体中文', en: 'English' };
+/** 无障碍名称 */
+const ARIA: Record<Locale, string> = { zh: '切换到简体中文', en: 'Switch to English' };
 ---
 
-<nav class="locale-switcher" aria-label={locale === 'en' ? 'Language' : '语言'}>
-  {
-    locales.map((l, i) => (
-      <>
-        {i > 0 && <span class="locale-switcher__sep" aria-hidden="true">|</span>}
-        {isSameLocale(pathname, l) ? (
-          <span class="locale-switcher__item is-active" aria-current="page">
-            {DISPLAY_LABELS[l]}
-          </span>
-        ) : (
-          <a
-            class="locale-switcher__item"
-            href={switchLocaleHref(pathname, l)}
-            hreflang={l}
-            rel="alternate"
-          >
-            {DISPLAY_LABELS[l]}
-          </a>
-        )}
-      </>
-    ))
-  }
-</nav>
+<div class="locale-toggle">
+  <a
+    class="locale-toggle__link"
+    href={switchLocaleHref(pathname, target)}
+    hreflang={target}
+    rel="alternate"
+    lang={target === 'zh' ? 'zh-Hans' : 'en'}
+    aria-label={ARIA[target]}
+    title={ARIA[target]}
+  >
+    {
+      target === 'en' ? (
+        /* 地球：切换到英文 */
+        <svg
+          class="locale-toggle__icon"
+          viewBox="0 0 24 24"
+          width="16"
+          height="16"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.6"
+          stroke-linecap="round"
+          aria-hidden="true"
+        >
+          <circle cx="12" cy="12" r="9" />
+          <path d="M3 12h18" />
+          <path d="M12 3c2.5 2.4 3.8 5.5 3.8 9s-1.3 6.6-3.8 9c-2.5-2.4-3.8-5.5-3.8-9s1.3-6.6 3.8-9z" />
+        </svg>
+      ) : (
+        /* 中国国旗：切换到简体中文 */
+        <svg
+          class="locale-toggle__flag"
+          viewBox="0 0 30 20"
+          width="20"
+          height="13"
+          role="img"
+          aria-hidden="true"
+        >
+          <rect width="30" height="20" rx="2" fill="#de2910" />
+          <path
+            d="M5.20,2.00 5.92,4.21 8.24,4.21 6.36,5.58 7.08,7.79 5.20,6.42 3.32,7.79 4.04,5.58 2.16,4.21 4.48,4.21"
+            fill="#ffde00"
+          />
+          <path
+            d="M11.1,1.2 11.34,1.93 12.1,1.93 11.48,2.37 11.72,3.1 11.1,2.65 10.48,3.1 10.72,2.37 10.1,1.93 10.86,1.93"
+            fill="#ffde00"
+          />
+          <path
+            d="M12.9,3.8 13.14,4.53 13.9,4.53 13.28,4.97 13.52,5.7 12.9,5.25 12.28,5.7 12.52,4.97 11.9,4.53 12.66,4.53"
+            fill="#ffde00"
+          />
+          <path
+            d="M12.9,7.0 13.14,7.73 13.9,7.73 13.28,8.17 13.52,8.9 12.9,8.45 12.28,8.9 12.52,8.17 11.9,7.73 12.66,7.73"
+            fill="#ffde00"
+          />
+          <path
+            d="M11.1,9.6 11.34,10.33 12.1,10.33 11.48,10.77 11.72,11.5 11.1,11.05 10.48,11.5 10.72,10.77 10.1,10.33 10.86,10.33"
+            fill="#ffde00"
+          />
+        </svg>
+      )
+    }
+    <span class="locale-toggle__label">{LABEL[target]}</span>
+  </a>
+</div>
 
 <style>
-  /* ---------- Inline text switcher — serif, smaller, secondary to nav ---------- */
-  .locale-switcher {
+  .locale-toggle {
+    position: relative;
+    flex-shrink: 0;
+  }
+
+  .locale-toggle__link {
     display: inline-flex;
     align-items: center;
-    gap: 0.5em;
-    font-family: var(--font-serif);
-    font-size: var(--text-xs);
-    letter-spacing: 0.03em;
-    line-height: 1;
+    gap: 0.4rem;
+    min-height: 32px;
+    padding: 0.25rem 0.5rem;
+    border: 1px solid transparent;
+    border-radius: var(--radius-sm);
     color: var(--color-text-muted);
-  }
-
-  .locale-switcher__item {
-    display: inline;
-    color: inherit;
     text-decoration: none;
+    font-family: var(--font-sans);
+    font-size: var(--text-sm);
+    line-height: 1;
     white-space: nowrap;
-    transition: color var(--duration-base) var(--ease-standard);
+    -webkit-tap-highlight-color: transparent;
+    transition:
+      color var(--duration-base) var(--ease-standard),
+      background-color var(--duration-base) var(--ease-standard),
+      border-color var(--duration-base) var(--ease-standard);
   }
 
-  /* Inactive link hover: gold tint */
-  .locale-switcher__item:hover {
-    color: var(--color-gold-600);
-  }
-
-  /* Active language: gold + semibold */
-  .locale-switcher__item.is-active {
+  .locale-toggle__link:hover,
+  .locale-toggle__link:focus-visible {
     color: var(--color-gold-700);
-    font-weight: var(--weight-semibold);
-    cursor: default;
+    background: rgba(184, 147, 63, 0.08);
+    border-color: var(--gold-hairline, rgba(201, 164, 76, 0.35));
   }
 
-  /* Muted pipe separator between labels */
-  .locale-switcher__sep {
-    display: inline;
-    color: var(--color-neutral-400);
-    user-select: none;
-  }
-
-  /* Focus-visible ring on clickable links only */
-  .locale-switcher__item:not(.is-active):focus-visible {
+  .locale-toggle__link:focus-visible {
     outline: 2px solid var(--color-focus-ring);
     outline-offset: 2px;
-    border-radius: 1px;
   }
 
-  /* 超窄屏：压缩语言切换间距，避免撑出页头 */
+  .locale-toggle__icon,
+  .locale-toggle__flag {
+    flex: none;
+    display: block;
+  }
+
+  .locale-toggle__flag {
+    border-radius: 2px;
+    box-shadow: 0 0 0 1px rgba(15, 23, 42, 0.12);
+  }
+
   @media (max-width: 380px) {
-    .locale-switcher {
-      gap: 0.3em;
-      font-size: 0.7rem;
-      letter-spacing: 0.01em;
+    .locale-toggle__link {
+      gap: 0.3rem;
+      padding: 0.2rem 0.35rem;
+      font-size: var(--text-xs);
     }
-  }
 
-  /* Respect reduced-motion preference */
-  @media (prefers-reduced-motion: reduce) {
-    .locale-switcher__item {
-      transition: none;
+    .locale-toggle__icon {
+      width: 14px;
+      height: 14px;
+    }
+
+    .locale-toggle__flag {
+      width: 17px;
+      height: 12px;
     }
   }
 </style>

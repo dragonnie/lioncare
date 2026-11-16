@@ -40,11 +40,6 @@ const ctaLabel = locale === 'zh' ? '很感兴趣 →' : "I'm interested →";
         ))
       }
     </ol>
-
-    <p class="benefits__price" data-reveal style={`--reveal-order: ${m.benefits.length}`}>
-      <span class="chip"><span class="chip__value">{m.price}</span></span>
-      <a class="benefits__cta" href={`/${locale}/inquire/`}>{ctaLabel}</a>
-    </p>
   </div>
 </section>
 
@@ -107,6 +102,25 @@ const ctaLabel = locale === 'zh' ? '很感兴趣 →' : "I'm interested →";
 
   .benefits__cta:hover {
     color: var(--color-accent-700);
+  }
+
+  .benefits__cta--quiet {
+    color: var(--color-text-secondary);
+    border-bottom-color: var(--rule-hairline);
+  }
+
+  .chip {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+  }
+
+  .chip__unit {
+    font-family: var(--font-sans);
+    font-size: var(--text-xs);
+    letter-spacing: 0.04em;
+    color: var(--color-text-muted);
   }
 
   @media (max-width: 640px) {

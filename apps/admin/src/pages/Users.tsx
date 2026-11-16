@@ -190,34 +190,36 @@ export default function Users({ me }: { me: Salesperson }) {
             onChange={e => { setQ(e.target.value); setPage(0); }} />
         </div>
         <div className="list">
-          {list.length === 0 && <div style={{ color: 'var(--text-2)' }}>暂无数据</div>}
-          {list.map(u => (
-            <div key={u.id} className="row-item">
-              <div className="grow">
-                <span className="name">{u.name}</span>
-                <span className="muted"> {u.phone}</span>
-                <span className="chip">{sourceDisplay(u)}</span>
-                <span className="chip chip-owner" style={{ marginLeft: 8 }}>
-                  {canManage ? `归属:${ownerLabel(u)}` : '名下客户'}
-                </span>
-                {u.address && <div className="muted">{u.address}</div>}
+          <div className="table-scroll">
+            {list.length === 0 && <div style={{ color: 'var(--text-2)', padding: '20px', textAlign: 'center' }}>暂无数据</div>}
+            {list.map(u => (
+              <div key={u.id} className="row-item">
+                <div className="grow">
+                  <span className="name">{u.name}</span>
+                  <span className="muted"> {u.phone}</span>
+                  <span className="chip">{sourceDisplay(u)}</span>
+                  <span className="chip chip-owner" style={{ marginLeft: 8 }}>
+                    {canManage ? `归属:${ownerLabel(u)}` : '名下客户'}
+                  </span>
+                  {u.address && <div className="muted">{u.address}</div>}
+                </div>
+                {canManage && (
+                  <Select className="sel-owner" ariaLabel={`改派用户 ${u.name} 归属`}
+                          style={{ minWidth: 120 }}
+                          value={u.owner_id ? String(u.owner_id) : ''}
+                          options={[
+                            { value: '', label: '官网(待改派)' },
+                            ...spList.map(s => ({ value: String(s.id), label: `${s.name}(L${s.level})` })),
+                          ]}
+                          onChange={v => reassign(u, v)}
+                          placeholder="改派…" />
+                )}
+                <button className="btn small gold" onClick={() => openOrder(u)}>开单</button>
+                {canManage && <button className="btn small ghost" onClick={() => startEdit(u)}>编辑</button>}
+                {canManage && <button className="btn small danger" onClick={() => remove(u)}>删除</button>}
               </div>
-              {canManage && (
-                <Select className="sel-owner" ariaLabel={`改派用户 ${u.name} 归属`}
-                        style={{ minWidth: 120 }}
-                        value={u.owner_id ? String(u.owner_id) : ''}
-                        options={[
-                          { value: '', label: '官网(待改派)' },
-                          ...spList.map(s => ({ value: String(s.id), label: `${s.name}(L${s.level})` })),
-                        ]}
-                        onChange={v => reassign(u, v)}
-                        placeholder="改派…" />
-              )}
-              <button className="btn small gold" onClick={() => openOrder(u)}>开单</button>
-              {canManage && <button className="btn small ghost" onClick={() => startEdit(u)}>编辑</button>}
-              {canManage && <button className="btn small danger" onClick={() => remove(u)}>删除</button>}
-            </div>
-          ))}
+            ))}
+          </div>
         </div>
         {total > LIMIT && (
           <div className="pager">

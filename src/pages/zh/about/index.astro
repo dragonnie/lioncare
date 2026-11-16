@@ -1,0 +1,621 @@
+---
+import BaseLayout from '../../../layouts/BaseLayout.astro';
+import SiteNav from '../../../components/SiteNav.astro';
+import { contact, site } from '../../../data';
+
+const locale = 'zh' as const;
+const s = contact[locale];
+const brand = site[locale];
+---
+
+<BaseLayout locale={locale} title={`${brand.name} — 关于我们`} description={s.intro}>
+  <SiteNav slot="nav" locale={locale} />
+
+  <!-- 页头 -->
+  <section class="section section--dark grain">
+    <div class="container container--wide" style="max-width:var(--container-narrow)">
+      <p class="eyebrow"><span class="eyebrow__line"></span>关于我们</p>
+      <h2 class="section__title">狮城医管家<br/><span class="section__en">About Us</span></h2>
+      <p class="section__lede">
+        由临床医学、医院管理与互联网医疗背景的团队共同创立，重要医疗判断和服务体系由资深医疗专业人士参与建立。
+        我们致力于为中国与新加坡家庭提供长期、可信赖的医疗入口与医疗管理伙伴。
+      </p>
+    </div>
+  </section>
+
+  <!-- 管理团队 -->
+  <section class="section">
+    <div class="container container--wide">
+      <div class="section__head" data-reveal>
+        <p class="eyebrow"><span class="eyebrow__line"></span>管理团队</p>
+        <h2 class="section__title">核心团队</h2>
+      </div>
+      <div class="team-grid">
+        <article class="team-member reveal" data-reveal>
+          <header class="team-member__head">
+            <img class="team-member__photo" src="/images/team/vincent-chia.jpg" alt="谢风才 Dr. Vincent Chia" width="640" height="800" loading="lazy" />
+            <div class="team-member__identity">
+              <h2 class="team-member__name">谢风才</h2>
+              <p class="team-member__name-en" lang="en">Dr. Vincent Chia</p>
+              <p class="team-member__role">创始人 & 医疗总监</p>
+              <p class="team-member__role-en" lang="en">Founder & Medical Director</p>
+            </div>
+            <blockquote class="team-member__quote">
+              <p>在临床医学实践和医疗保健管理领域拥有超过 25 年的丰富经验。</p>
+            </blockquote>
+          </header>
+
+          <div class="team-member__bio">
+            <h3 class="team-member__bio-label">履历</h3>
+            <ul class="team-member__bio-list">
+              <li>1995 年毕业于英国医学院，是一名新加坡家庭全科医生。</li>
+              <li>2007 年至 2024 年间，担任新加坡和中国大中华区的高级管理职位。</li>
+              <li>2014 年至 2016 年，担任新加坡 IHH 集团旗下新加坡鹰阁医院首席执行官；2020 年至 2024 年，担任新加坡莱佛士医疗中国大中华区执行总裁。</li>
+              <li>Asian Healthcare Solutions Pte Ltd 创始人及董事合伙人，为东南亚及中国大中华区的医疗保健投资方和运营机构提供专业咨询服务。</li>
+              <li>从 2024 年起，Asian Healthcare Solutions 也为俄罗斯和中亚的肿瘤病人提供医疗咨询，并引荐至中国肿瘤医院和医疗机构接受治疗。</li>
+            </ul>
+          </div>
+
+          <div class="team-member__focus">
+            <h3 class="team-member__focus-label">聚焦领域</h3>
+            <ul class="team-member__focus-list">
+              <li>家庭全科医学</li>
+              <li>医疗保健管理</li>
+              <li>医院运营</li>
+              <li>跨境医疗咨询</li>
+            </ul>
+          </div>
+        </article>
+
+        <article class="team-member reveal" data-reveal>
+          <header class="team-member__head">
+            <img class="team-member__photo" src="/images/team/hang-gao.jpg" alt="高航 Hang Gao" width="640" height="800" loading="lazy" />
+            <div class="team-member__identity">
+              <h2 class="team-member__name">高航</h2>
+              <p class="team-member__name-en" lang="en">Hang Gao</p>
+              <p class="team-member__role">创始人 & 执行总监</p>
+              <p class="team-member__role-en" lang="en">Founder & CEO</p>
+            </div>
+            <blockquote class="team-member__quote">
+              <p>在高精尖医疗行业和专科信息化医疗投资管理方面拥有多年丰富经验。</p>
+            </blockquote>
+          </header>
+
+          <div class="team-member__bio">
+            <h3 class="team-member__bio-label">履历</h3>
+            <ul class="team-member__bio-list">
+              <li>中国医疗信息化领域资深投资人，深耕医疗产业二十载，拥有扎实的行业洞察与丰富落地经验。</li>
+              <li>长期聚焦医疗数字化转型赛道，深度参与各类医疗创新项目投资与孵化。</li>
+              <li>曾为国内众多三甲医院提供互联网医院整体建设与运营落地服务，熟悉医院信息化建设全流程，打通线上诊疗、健康管理、就医服务等多个业务模块，助力公立医院数字化升级。</li>
+              <li>与国内大量顶尖临床专家及专业医生集团保持长期紧密合作，搭建高效的医疗资源协作网络，持续推动优质医疗资源整合。</li>
+            </ul>
+          </div>
+
+          <div class="team-member__focus">
+            <h3 class="team-member__focus-label">聚焦领域</h3>
+            <ul class="team-member__focus-list">
+              <li>医疗信息化</li>
+              <li>医院数字化</li>
+              <li>医疗投资</li>
+              <li>专家网络</li>
+            </ul>
+          </div>
+        </article>
+
+        <article class="team-member reveal" data-reveal>
+          <header class="team-member__head">
+            <img class="team-member__photo" src="/images/team/xinhui-zhang.jpg" alt="张新卉 Xinhui Zhang" width="640" height="800" loading="lazy" />
+            <div class="team-member__identity">
+              <h2 class="team-member__name">张新卉</h2>
+              <p class="team-member__name-en" lang="en">Xinhui Zhang</p>
+              <p class="team-member__role">创始人 & 运营总监</p>
+              <p class="team-member__role-en" lang="en">Founder & COO</p>
+            </div>
+            <blockquote class="team-member__quote">
+              <p>资深互联网医疗科技专家，丰富的市场营销管理经验。</p>
+            </blockquote>
+          </header>
+
+          <div class="team-member__bio">
+            <h3 class="team-member__bio-label">履历</h3>
+            <ul class="team-member__bio-list">
+              <li>法学本科，纽约市立大学市场营销专业。</li>
+              <li>曾就职于太平洋寿险、联想、思科亚太区总部，负责渠道与市场营销。</li>
+              <li>2021 年加入东南亚最大的网红平台公司 partipost，成为创始合伙人，熟悉互联网及传统渠道打法，熟悉医疗行业痛点。</li>
+              <li>作为投资人投资了辅助生殖中心、干细胞中心、互联网医疗科技公司。</li>
+            </ul>
+          </div>
+
+          <div class="team-member__focus">
+            <h3 class="team-member__focus-label">聚焦领域</h3>
+            <ul class="team-member__focus-list">
+              <li>互联网医疗</li>
+              <li>渠道与市场</li>
+              <li>品牌运营</li>
+              <li>投资</li>
+            </ul>
+          </div>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- 我们如何工作 -->
+  <section class="section section--tint grain">
+    <div class="container container--wide" style="max-width:var(--container-narrow)">
+      <div class="section__head" data-reveal>
+        <p class="eyebrow"><span class="eyebrow__line"></span>我们如何工作</p>
+        <h2 class="section__title">工作原则</h2>
+      </div>
+      <ul class="principles-list">
+        <li class="principle-item reveal" data-reveal>
+          <h3 class="principle-item__title">医生主导，而不是普通医疗中介</h3>
+          <p class="principle-item__text">重要医疗判断和服务体系由资深医疗专业人士参与建立，LionCare 负责管理、导航与协调。</p>
+        </li>
+        <li class="principle-item reveal" data-reveal>
+          <h3 class="principle-item__title">真正懂中新两套医疗体系</h3>
+          <p class="principle-item__text">熟悉中国与新加坡的就医路径、医生资源、医院流程、病历与用药衔接。</p>
+        </li>
+        <li class="principle-item reveal" data-reveal>
+          <h3 class="principle-item__title">先判断需求，再匹配资源</h3>
+          <p class="principle-item__text">不是简单「卖医院、卖专家」，而是根据家庭实际情况寻找更适合的医疗路径。</p>
+        </li>
+        <li class="principle-item reveal" data-reveal>
+          <h3 class="principle-item__title">不是一次服务，而是一年的家庭健康关系</h3>
+          <p class="principle-item__text">从家庭档案、主动健康到重大疾病和跨境医疗，持续管理、持续更新。</p>
+        </li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- 联系我们 -->
+  <section class="section">
+    <div class="container container--wide">
+      <div class="section__head" data-reveal>
+        <p class="eyebrow"><span class="eyebrow__line"></span>联系我们</p>
+        <h2 class="section__title">保持联系</h2>
+      </div>
+
+<div class="contact-grid">
+        <article class="contact-card reveal" data-reveal>
+          <div class="contact-card__icon">☎</div>
+          <div class="contact-card__body">
+            <h3 class="contact-card__title">专属医学顾问</h3>
+            <a class="contact-card__value contact-card__link" href="tel:+6580977064">
+              +65 8097 7064
+            </a>
+            <p class="contact-card__note">中文、英文接听</p>
+          </div>
+        </article>
+
+        <article class="contact-card reveal" data-reveal>
+          <div class="contact-card__icon">◷</div>
+          <div class="contact-card__body">
+            <h3 class="contact-card__title">7×24 医疗需求入口</h3>
+            <p class="contact-card__value">中文、英文 7×24 小时医疗需求入口</p>
+            <p class="contact-card__note">人工服务按会员服务标准响应</p>
+          </div>
+        </article>
+
+        <article class="contact-card reveal" data-reveal>
+          <div class="contact-card__icon">◎</div>
+          <div class="contact-card__body">
+            <h3 class="contact-card__title">新加坡办公室</h3>
+            <p class="contact-card__value">808 French Road, #05-155, Kitchener Complex, Singapore 200808</p>
+          </div>
+        </article>
+
+        <article class="contact-card reveal" data-reveal>
+          <div class="contact-card__icon">§</div>
+          <div class="contact-card__body">
+            <h3 class="contact-card__title">运营主体</h3>
+            <p class="contact-card__value">BRIGHTON WELLNESS TECHNOLOGIES PTE. LTD.</p>
+          </div>
+        </article>
+      </div>
+    </div>
+  </section>
+</BaseLayout>
+
+<style>
+.team-grid {
+  display: grid;
+  /* 断点规则：≥1200px 三列；900–1200px 两列；≤900px 单列（见下方 media） */
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: stretch;
+  gap: var(--space-6);
+  margin-top: var(--space-8);
+}
+
+/* 卡片等高：flex 列 + 100% 高度，聚焦列表贴底对齐 */
+.team-member {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  padding: var(--space-6) var(--space-7);
+  background: var(--color-surface);
+  border: var(--rule-hairline);
+  border-radius: var(--radius-lg);
+  opacity: 0;
+  transform: translateY(20px);
+  transition:
+    opacity 0.65s var(--ease-out-expo),
+    transform 0.65s var(--ease-out-expo);
+}
+
+.team-member.is-revealed {
+  opacity: 1;
+  transform: none;
+}
+
+/* 两行布局：照片 + 身份一行，引语整宽一行。
+   身份列设 50% 下限，任何视口下都不会坍缩为逐字换行。 */
+.team-member__head {
+  display: grid;
+  grid-template-columns: auto minmax(50%, 1fr);
+  gap: var(--space-5);
+  align-items: start;
+  margin-bottom: var(--space-5);
+  padding-bottom: var(--space-5);
+  border-bottom: var(--rule-hairline);
+}
+
+/* 圆形头像：金色发丝环 + 3px 淡金光环，面部居中裁切 */
+.team-member__photo {
+  width: 96px;
+  aspect-ratio: 1 / 1;
+  object-fit: cover;
+  object-position: top center;
+  border-radius: 50%;
+  border: 1px solid var(--color-gold-500);
+  box-shadow:
+    0 0 0 3px rgba(201, 164, 76, 0.18),
+    var(--shadow-sm);
+  background: var(--color-surface);
+}
+
+.team-member__identity {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.team-member__name {
+  font-family: var(--font-serif);
+  font-size: clamp(1.5rem, 2.5vw, 1.875rem);
+  font-weight: var(--weight-semibold);
+  letter-spacing: var(--tracking-tight);
+  color: var(--color-heading);
+  line-height: var(--leading-display);
+  margin: 0;
+}
+
+.team-member__name-en {
+  font-family: var(--font-serif-en);
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+  margin: 0;
+}
+
+.team-member__role {
+  font-family: var(--font-serif);
+  font-size: var(--text-lg);
+  font-weight: var(--weight-medium);
+  letter-spacing: var(--tracking-tight);
+  color: var(--color-gold-700);
+  margin: 0;
+}
+
+.team-member__role-en {
+  font-family: var(--font-serif-en);
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+  margin: 0;
+}
+
+.team-member__quote {
+  grid-column: 1 / -1;
+}
+
+.team-member__quote p {
+  font-family: var(--font-serif);
+  font-size: var(--text-base);
+  line-height: var(--leading-relaxed);
+  color: var(--color-text-secondary);
+  font-style: italic;
+  margin: 0;
+  /* 引语统一预留两行，保证三张卡的「履历」标签横向对齐 */
+  min-height: calc(2 * var(--leading-relaxed) * 1em);
+}
+
+.team-member__bio,
+.team-member__focus {
+  margin-bottom: var(--space-5);
+}
+
+.team-member__focus {
+  margin-top: auto;
+}
+
+.team-member__bio:last-child,
+.team-member__focus:last-child {
+  margin-bottom: 0;
+}
+
+.team-member__bio-label,
+.team-member__focus-label {
+  font-family: var(--font-sans);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-semibold);
+  letter-spacing: var(--tracking-caps);
+  text-transform: uppercase;
+  color: var(--color-gold-700);
+  margin-bottom: var(--space-3);
+}
+
+.team-member__bio-list,
+.team-member__focus-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+}
+
+.team-member__bio-list li {
+  font-size: var(--text-sm);
+  line-height: var(--leading-relaxed);
+  color: var(--color-text-secondary);
+  padding: var(--space-2) var(--space-3);
+  background: var(--color-bg-subtle);
+  border: var(--rule-hairline);
+  border-radius: var(--radius-sm);
+  word-break: break-word;
+}
+
+.team-member__focus-list li {
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+  color: var(--color-heading);
+  padding: var(--space-2) var(--space-4);
+  background: rgba(184, 147, 63, 0.1);
+  border: var(--rule-gold-soft);
+  border-radius: var(--radius-full);
+  word-break: break-word;
+}
+
+/* 原则列表 */
+.principles-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  margin: var(--space-6) 0 0;
+  padding: 0;
+}
+
+.principle-item {
+  padding: var(--space-5) var(--space-6);
+  background: var(--color-surface);
+  border: var(--rule-hairline);
+  border-radius: var(--radius-sm);
+  opacity: 0;
+  transform: translateY(14px);
+  transition:
+    opacity 0.55s var(--ease-out-expo),
+    transform 0.55s var(--ease-out-expo);
+}
+
+.principle-item.is-revealed {
+  opacity: 1;
+  transform: none;
+}
+
+.principle-item__title {
+  font-family: var(--font-serif);
+  font-size: var(--text-lg);
+  font-weight: var(--weight-semibold);
+  letter-spacing: var(--tracking-tight);
+  color: var(--color-heading);
+  margin: 0 0 var(--space-2);
+}
+
+.principle-item__text {
+  font-size: var(--text-base);
+  line-height: var(--leading-relaxed);
+  color: var(--color-text-secondary);
+  margin: 0;
+}
+
+/* 联系卡片 */
+/* 固定两列：4 张卡片恒为 2×2，避免 3 列时最后一张孤零零靠左 */
+.contact-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-5);
+}
+
+.contact-card {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-4);
+  padding: var(--space-5);
+  background: var(--color-bg-subtle);
+  border: var(--rule-hairline);
+  border-radius: var(--radius-sm);
+  opacity: 0;
+  transform: translateY(12px);
+  transition:
+    opacity 0.5s var(--ease-out-expo),
+    transform 0.5s var(--ease-out-expo);
+}
+
+.contact-card.is-revealed {
+  opacity: 1;
+  transform: none;
+}
+
+.contact-card__icon {
+  font-size: var(--text-2xl);
+  flex-shrink: 0;
+  width: 48px;
+  height: 48px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(29, 77, 66, 0.08);
+  border-radius: var(--radius-sm);
+}
+
+.contact-card__body {
+  flex: 1;
+  min-width: 0;
+}
+
+.contact-card__title {
+  font-family: var(--font-serif);
+  font-size: var(--text-base);
+  font-weight: var(--weight-semibold);
+  color: var(--color-heading);
+  letter-spacing: var(--tracking-tight);
+  line-height: var(--leading-snug);
+  margin-bottom: var(--space-2);
+}
+
+.contact-card__value {
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+  color: var(--color-green-700);
+  word-break: break-word;
+  line-height: var(--leading-relaxed);
+}
+
+.contact-card__link {
+  text-decoration: none;
+  border-bottom: 1px solid var(--color-gold-500);
+  padding-bottom: 2px;
+  transition: color var(--duration-base) var(--ease-standard);
+}
+
+.contact-card__link:hover {
+  color: var(--color-gold-700);
+}
+
+.contact-card__note {
+  margin-top: var(--space-2);
+  font-size: var(--text-xs);
+  line-height: var(--leading-normal);
+  color: var(--color-text-muted);
+  word-break: break-word;
+}
+
+@media (max-width: 1200px) and (min-width: 901px) {
+  .team-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  /* 三张卡片排成两列时，最后一张居中而不是靠左留下大片空白 */
+  .team-grid > .team-member:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+    justify-self: center;
+    width: calc(50% - var(--space-6) / 2);
+  }
+}
+
+@media (max-width: 900px) {
+  .team-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .team-member__head {
+    grid-template-columns: auto minmax(50%, 1fr);
+    gap: var(--space-4);
+  }
+
+  .team-member__quote p {
+    min-height: 0;
+  }
+}
+
+@media (max-width: 640px) {
+  .contact-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .team-member {
+    padding: var(--space-5);
+  }
+
+  .team-member__photo {
+    width: 80px;
+  }
+
+  .team-member__name {
+    font-size: 1.375rem;
+  }
+
+  .team-member__role {
+    font-size: var(--text-base);
+  }
+
+  .team-member__bio-list li {
+    font-size: var(--text-xs);
+    padding: var(--space-1) var(--space-2);
+  }
+
+  .team-member__focus-list li {
+    font-size: var(--text-xs);
+  }
+
+  .principle-item {
+    padding: var(--space-4) var(--space-5);
+  }
+
+  .principle-item__title {
+    font-size: var(--text-base);
+  }
+
+  .principle-item__text {
+    font-size: var(--text-sm);
+  }
+
+  .contact-grid {
+    gap: var(--space-3);
+  }
+
+  .contact-card {
+    padding: var(--space-4);
+    gap: var(--space-3);
+  }
+
+  .contact-card__icon {
+    width: 38px;
+    height: 38px;
+    font-size: var(--text-xl);
+  }
+
+  .contact-card__title {
+    margin-bottom: var(--space-1);
+  }
+
+  .contact-card__value {
+    line-height: 1.5;
+  }
+
+  .contact-card__note {
+    font-size: var(--text-xs);
+  }
+}
+
+@media (max-width: 360px) {
+  .team-member__bio-list li {
+    padding: var(--space-1) var(--space-2);
+  }
+
+  .team-member__focus-list li {
+    padding: var(--space-1) var(--space-3);
+  }
+}
+
+</style>

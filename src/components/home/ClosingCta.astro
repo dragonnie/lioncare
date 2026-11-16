@@ -1,5 +1,5 @@
 ---
-// 收尾行动区：口号 + 双 CTA（全部取自 src/data / nav）
+// 收尾行动区：独立收尾标题 + 双 CTA（在线登记 / 医疗网络）
 import { site, nav } from '../../data';
 import type { Locale } from '../../utils/i18n';
 
@@ -10,30 +10,30 @@ interface Props {
 const { locale } = Astro.props;
 const s = site[locale];
 
-const contact = nav[locale].items.find((i) => i.href === '/contact/');
-const services = nav[locale].items.find((i) => i.href === '/pricing/');
+const network = nav[locale].items.find((i) => i.href === '/network/');
+const pricing = nav[locale].items.find((i) => i.href === '/pricing/');
 ---
 
 <section class="section section--dark grain grain--dark closing" aria-labelledby="closing-title">
   <div class="container closing__inner">
     <div class="closing__main">
       <span class="closing__rule" aria-hidden="true"></span>
-      <h2 id="closing-title" class="closing__slogan" data-reveal>{s.slogan}</h2>
+      <h2 id="closing-title" class="closing__slogan" data-reveal>{s.closing}</h2>
     </div>
 
     <div class="closing__aside" data-reveal style="--reveal-order: 1">
       <div class="btn-row closing__actions">
         {
-          contact && (
-            <a class="btn btn--blue" href={`/${locale}${contact.href}`}>
-              {contact.label}
+          pricing && (
+            <a class="btn btn--blue" href={`/${locale}${pricing.href}#inquiry`}>
+              {locale === 'en' ? 'Register your interest' : '在线登记需求'}
             </a>
           )
         }
         {
-          services && (
-            <a class="btn btn--ghostOnDark" href={`/${locale}${services.href}`}>
-              {services.label}
+          network && (
+            <a class="btn btn--ghostOnDark" href={`/${locale}${network.href}`}>
+              {network.label}
             </a>
           )
         }

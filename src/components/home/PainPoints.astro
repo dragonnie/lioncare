@@ -1,0 +1,119 @@
+---
+// 家庭痛点：四大服务承接的真实场景（手册 p.2「为什么需要 LionCare」）
+import { home } from '../../data';
+import type { Locale } from '../../utils/i18n';
+
+interface Props {
+  locale: Locale;
+}
+
+const { locale } = Astro.props;
+const p = home[locale].painPoints;
+const showEnglish = p.englishLabel !== p.label;
+---
+
+<section class="section pain" aria-labelledby="pain-title">
+  <div class="container">
+    <div class="section__head" data-reveal>
+      <p class="eyebrow">
+        <span class="eyebrow__line"></span>
+        <span>{p.kicker}</span>
+      </p>
+      <h2 id="pain-title" class="section__title">{p.label}</h2>
+      {
+        showEnglish && (
+          <span class="section__en" lang="en">
+            {p.englishLabel}
+          </span>
+        )
+      }
+      <p class="section__lede">{p.intro}</p>
+    </div>
+
+    <div class="pain-grid">
+      {
+        p.items.map((item, i) => (
+          <article class="pain-card" data-reveal style={`--reveal-order: ${i}`}>
+            <span class="pain-card__index" aria-hidden="true">
+              {String(i + 1).padStart(2, '0')}
+            </span>
+            <h3 class="pain-card__title">{item.title}</h3>
+            <p class="pain-card__question">{item.question}</p>
+          </article>
+        ))
+      }
+    </div>
+  </div>
+</section>
+
+<style>
+  .pain-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: clamp(1.25rem, 2.5vw, 2rem);
+  }
+
+  .pain-card {
+    position: relative;
+    padding: clamp(1.5rem, 3vw, 2.25rem);
+    background: var(--color-surface);
+    border: var(--rule-hairline);
+    border-top: 2px solid var(--color-gold-600);
+    box-shadow: var(--shadow-sm);
+  }
+
+  .pain-card__index {
+    display: block;
+    font-family: var(--font-serif-en);
+    font-size: var(--text-sm);
+    letter-spacing: 0.12em;
+    color: var(--color-gold-600);
+  }
+
+  .pain-card__title {
+    margin-top: var(--space-3);
+    font-family: var(--font-serif);
+    font-size: clamp(1.25rem, 1.8vw, 1.5rem);
+    font-weight: var(--weight-semibold);
+    letter-spacing: var(--tracking-tight);
+    color: var(--color-heading);
+  }
+
+  .pain-card__question {
+    margin-top: var(--space-4);
+    padding-top: var(--space-4);
+    border-top: var(--rule-gold-soft);
+    font-size: var(--text-base);
+    line-height: var(--leading-relaxed);
+    color: var(--color-text-secondary);
+  }
+
+  .pain-card__answer {
+    margin-top: var(--space-3);
+    font-size: var(--text-sm);
+    line-height: var(--leading-relaxed);
+    color: var(--color-green-700);
+  }
+
+  @media (max-width: 760px) {
+    .pain-grid {
+      grid-template-columns: 1fr;
+      gap: var(--space-3);
+    }
+
+    .pain-card {
+      padding: var(--space-5);
+    }
+
+    .pain-card__question {
+      margin-top: var(--space-3);
+      padding-top: var(--space-3);
+      font-size: 0.95rem;
+    }
+
+    .pain-card__answer {
+      margin-top: var(--space-2);
+      font-size: var(--text-xs);
+    }
+  }
+</style>

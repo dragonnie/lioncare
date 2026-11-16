@@ -58,11 +58,12 @@
   --color-neutral-200: #f1f5f9;
   --color-neutral-100: #f8fafc;
   --color-neutral-50: #ffffff; /* 纯白主背景 */
+  --color-neutral-soft: #f7f4ee; /* 暖灰背景 */
 
   /* ---------- 语义色（浅底） ---------- */
-  --color-bg: var(--color-neutral-50);
+  --color-bg: var(--color-neutral-soft); /* 暖灰主背景 */
   --color-bg-subtle: var(--color-neutral-100);
-  --color-surface: #ffffff;
+  --color-surface: #fffdf8; /* 暖白内容区 */
   --color-text: var(--color-neutral-800);
   --color-text-secondary: var(--color-neutral-600);
   --color-text-muted: var(--color-neutral-500);
@@ -73,6 +74,7 @@
   --color-link: var(--color-primary-700);
   --color-link-hover: var(--color-accent-700);
   --color-focus-ring: var(--color-gold-500);
+  --color-danger: #b42318; /* 表单校验错误 */
 
   /* ---------- 医疗蓝：信任/行动按钮（MDVIP 风格） ---------- */
   --color-blue-900: #0c4a6e;

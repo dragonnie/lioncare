@@ -1,0 +1,167 @@
+---
+// 核心优势 + 为什么选择 LionCare（手册 p.8）
+import { home } from '../../data';
+import type { Locale } from '../../utils/i18n';
+
+interface Props {
+  locale: Locale;
+}
+
+const { locale } = Astro.props;
+const a = home[locale].advantages;
+
+const pillars = [
+  { label: a.networkLabel, text: a.network },
+  { label: a.cultureLabel, text: a.culture },
+  { label: a.responseLabel, text: a.response },
+];
+---
+
+<section class="section advantages" aria-labelledby="advantages-title">
+  <div class="container">
+    <div class="section__head" data-reveal>
+      <p class="eyebrow">
+        <span class="eyebrow__line"></span>
+        <span>{a.label}</span>
+      </p>
+      <h2 id="advantages-title" class="section__title">{a.label}</h2>
+      {
+        a.englishLabel !== a.label && (
+          <span class="section__en" lang="en">
+            {a.englishLabel}
+          </span>
+        )
+      }
+      <p class="section__lede">{a.intro}</p>
+    </div>
+
+    <div class="pillar-grid">
+      {
+        pillars.map((pillar, i) => (
+          <article class="pillar" data-reveal style={`--reveal-order: ${i}`}>
+            <h3 class="pillar__label">{pillar.label}</h3>
+            <p class="pillar__text">{pillar.text}</p>
+          </article>
+        ))
+      }
+    </div>
+
+    <h3 class="reasons__title" data-reveal>{a.reasonsLabel}</h3>
+    <ol class="reason-list">
+      {
+        a.reasons.map((reason, i) => (
+          <li class="reason" data-reveal style={`--reveal-order: ${i}`}>
+            <span class="reason__num" aria-hidden="true">
+              {String(i + 1).padStart(2, '0')}
+            </span>
+            <div class="reason__body">
+              <h4 class="reason__title">{reason.title}</h4>
+              <p class="reason__text">{reason.text}</p>
+            </div>
+          </li>
+        ))
+      }
+    </ol>
+  </div>
+</section>
+
+<style>
+  .pillar-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: clamp(1rem, 2vw, 1.5rem);
+    margin-top: var(--space-6);
+  }
+
+  .pillar {
+    padding: clamp(1.25rem, 2.5vw, 1.75rem);
+    background: rgba(184, 147, 63, 0.06);
+    border-inline-start: 2px solid var(--color-gold-600);
+  }
+
+  .pillar__label {
+    font-family: var(--font-serif);
+    font-size: var(--text-base);
+    font-weight: var(--weight-semibold);
+    letter-spacing: var(--tracking-tight);
+    color: var(--color-heading);
+  }
+
+  .pillar__text {
+    margin-top: var(--space-3);
+    font-size: var(--text-sm);
+    line-height: var(--leading-relaxed);
+    color: var(--color-text-secondary);
+  }
+
+  .reasons__title {
+    margin-top: clamp(2.5rem, 5vw, 4rem);
+    padding-top: var(--space-6);
+    border-top: var(--rule-gold-soft);
+    font-family: var(--font-serif);
+    font-size: clamp(1.15rem, 1.6vw, 1.4rem);
+    font-weight: var(--weight-semibold);
+    letter-spacing: var(--tracking-tight);
+    color: var(--color-heading);
+  }
+
+  .reason-list {
+    list-style: none;
+    margin: var(--space-4) 0 0;
+    padding: 0;
+    border-top: var(--rule-hairline);
+  }
+
+  .reason {
+    display: grid;
+    grid-template-columns: 3rem minmax(0, 1fr);
+    gap: var(--space-4);
+    padding-block: var(--space-5);
+    border-bottom: var(--rule-hairline);
+  }
+
+  .reason__num {
+    font-family: var(--font-serif-en);
+    font-size: var(--text-sm);
+    color: var(--color-gold-600);
+  }
+
+  .reason__title {
+    font-family: var(--font-serif);
+    font-size: var(--text-base);
+    font-weight: var(--weight-semibold);
+    letter-spacing: var(--tracking-tight);
+    color: var(--color-heading);
+  }
+
+  .reason__text {
+    margin-top: var(--space-2);
+    max-width: 70ch;
+    font-size: var(--text-sm);
+    line-height: var(--leading-relaxed);
+    color: var(--color-text-secondary);
+  }
+
+  @media (max-width: 860px) {
+    .pillar-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  @media (max-width: 640px) {
+    .pillar-grid {
+      gap: var(--space-2);
+      margin-top: var(--space-4);
+    }
+
+    .pillar {
+      padding: var(--space-4) var(--space-5);
+    }
+
+    .reason {
+      grid-template-columns: 2rem minmax(0, 1fr);
+      gap: var(--space-3);
+      padding-block: var(--space-4);
+    }
+  }
+</style>

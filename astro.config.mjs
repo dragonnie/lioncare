@@ -14,4 +14,8 @@ export default defineConfig({
     },
   },
   // 根路径 / -> /zh/ 由 src/pages/index.astro 实现（meta refresh 重定向）
+  // 本地预览/开发服务通过反向隧道暴露为 lioncare-dev.ndltech.top，需放行该 Host
+  server: {
+    allowedHosts: ['lioncare-dev.ndltech.top', '.ndltech.top'],
+  },
 });

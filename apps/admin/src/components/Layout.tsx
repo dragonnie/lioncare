@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Salesperson, LEVEL_META } from '../lib';
 import Icon, { IconName } from './Icon';
 
@@ -30,14 +31,28 @@ export default function Layout({ me, active, onNavigate, onLogout, children }: {
   const lvl = (me.level ?? 0) as 0 | 1 | 2 | 3 | 4;
   const visible = NAV.filter(n => lvl >= n.minLevel);
   const current = NAV.find(n => n.key === active);
+  const [sidebarOpen, setSidebarOpen] = useState(false);
+
+  // 点击导航项后自动关闭侧栏
+  const handleNavigate = (k: NavKey) => {
+    onNavigate(k);
+    setSidebarOpen(false);
+  };
+
   return (
     <div className="app">
-      <aside className="sidebar">
-        <div className="brand">LionCare<small>业务系统</small></div>
+      <aside className={`sidebar ${sidebarOpen ? 'open' : ''}`}>
+        <div className="brand">
+          <span className="brand-toggle" onClick={() => setSidebarOpen(!sidebarOpen)} aria-label="切换菜单">
+            <Icon name="menu" size={20} />
+          </span>
+          <span className="brand-text">LionCare</span>
+          <small>业务系统</small>
+        </div>
         <nav className="nav">
           {visible.map(n => (
             <button key={n.key} className={n.key === active ? 'on' : ''}
-                    onClick={() => onNavigate(n.key)}
+                    onClick={() => handleNavigate(n.key)}
                     title={n.tip ?? n.label} aria-current={n.key === active ? 'page' : undefined}>
               <span className="ico"><Icon name={n.ico} /></span>
               <span className="label">{n.label}</span>

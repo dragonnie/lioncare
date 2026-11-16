@@ -1,0 +1,392 @@
+---
+import BaseLayout from '../../../layouts/BaseLayout.astro';
+import SiteNav from '../../../components/SiteNav.astro';
+import { network, site } from '../../../data';
+
+const locale = 'zh' as const;
+const s = network[locale];
+const brand = site[locale];
+---
+
+<BaseLayout locale={locale} title={`${brand.name} — ${s.title}`} description={s.intro}>
+  <SiteNav slot="nav" locale={locale} />
+
+  <!-- 页头 -->
+  <section class="section section--dark grain">
+    <div class="container container--wide" style="max-width:var(--container-narrow)">
+      <p class="eyebrow"><span class="eyebrow__line"></span>医疗网络</p>
+      <h1 class="section__title">{s.title}<span class="section__en">{s.englishTitle}</span></h1>
+      <p class="section__lede">{s.intro}</p>
+    </div>
+  </section>
+
+  <!-- 深度合作医疗机构 -->
+  <section class="section">
+    <div class="container container--wide" style="max-width:var(--container-wide)">
+      <div class="section__head" data-reveal>
+        <p class="eyebrow"><span class="eyebrow__line"></span>{s.hospitalsLabel}</p>
+        <h2 class="section__title">{s.hospitalsLabel}</h2>
+        <span class="section__en" lang="en">{s.hospitalsLabel === '深度合作医疗机构' ? 'Deeply partnered institutions' : s.hospitalsLabel}</span>
+      </div>
+      <p class="network-intro" data-reveal>{s.hospitalsIntro}</p>
+      {s.groups.map((group, gi) => (
+        <div class="hospital-group reveal" data-reveal style={`--reveal-order:${gi}`}>
+          <h3 class="hospital-group__label">{group.label}<span class="hospital-group__count">{group.items.length}</span></h3>
+          <ul class="hospital-list">
+            {group.items.map((item, ii) => (
+              <li style={`--reveal-order:${ii}`}>{item}</li>
+            ))}
+          </ul>
+        </div>
+      ))}
+    </div>
+  </section>
+
+  <!-- 中国会诊专家 -->
+  <section class="section section--tint grain">
+    <div class="container container--wide" style="max-width:var(--container-wide)">
+      <div class="section__head" data-reveal>
+        <p class="eyebrow"><span class="eyebrow__line"></span>{s.experts.label}</p>
+        <h2 class="section__title">{s.experts.label}</h2>
+        <span class="section__en" lang="en">{s.experts.englishLabel}</span>
+      </div>
+      <p class="network-intro" data-reveal>{s.experts.intro}</p>
+      <div class="expert-grid">
+        {s.experts.items.map((expert, ei) => (
+          <article class="expert-card reveal" data-reveal style={`--reveal-order:${ei}`}>
+            <img
+              class="expert-card__photo"
+              src={`/images/experts/expert-${expert.index}.jpg`}
+              alt={`${expert.name} — ${expert.role}`}
+              width="400"
+              height="452"
+              loading="lazy"
+            />
+            <div class="expert-card__body">
+              <div class="expert-card__head">
+                <span class="expert-card__index">{expert.index}</span>
+                <div>
+                  <h3 class="expert-card__name">{expert.name}</h3>
+                  <p class="expert-card__role">{expert.role}</p>
+                </div>
+              </div>
+              <p class="expert-card__institution">{expert.institution}</p>
+              <p class="expert-card__specialty">{expert.specialty}</p>
+            </div>
+          </article>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <!-- 备注 -->
+  <section class="section">
+    <div class="container container--wide" style="max-width:var(--container-narrow)">
+      <p class="network-note" data-reveal>{s.note}</p>
+    </div>
+  </section>
+</BaseLayout>
+
+<style>
+.section__head {
+  margin-bottom: var(--space-8);
+}
+
+.network-intro {
+  max-width: 72ch;
+  font-size: var(--text-base);
+  line-height: var(--leading-relaxed);
+  color: var(--color-text-secondary);
+  margin-bottom: var(--space-8);
+}
+
+.hospital-group {
+  margin-bottom: var(--space-8);
+}
+
+.hospital-group__label {
+  font-family: var(--font-serif);
+  font-size: var(--text-lg);
+  font-weight: var(--weight-semibold);
+  color: var(--color-heading);
+  letter-spacing: var(--tracking-tight);
+  margin-bottom: var(--space-4);
+  padding-bottom: var(--space-3);
+  border-bottom: var(--rule-gold-soft);
+}
+
+.hospital-list {
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+}
+
+.hospital-list li {
+  padding: var(--space-3) var(--space-4);
+  background: var(--color-bg-subtle);
+  border: var(--rule-hairline);
+  border-radius: var(--radius-sm);
+  font-size: var(--text-sm);
+  line-height: var(--leading-normal);
+  color: var(--color-text-secondary);
+}
+
+.experts-table {
+  width: 100%;
+}
+
+.experts-table th {
+  text-align: left;
+  font-weight: var(--weight-semibold);
+  color: var(--color-heading);
+}
+
+.experts-table td {
+  vertical-align: top;
+}
+
+.expert-index {
+  font-family: var(--font-serif-en);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+  color: var(--color-gold-700);
+  white-space: nowrap;
+  width: 50px;
+}
+
+.expert-role {
+  display: block;
+  font-size: var(--text-xs);
+  font-weight: var(--weight-normal);
+  color: var(--color-text-muted);
+  margin-top: 2px;
+}
+
+.expert-institution {
+  font-size: var(--text-sm);
+  line-height: var(--leading-relaxed);
+  color: var(--color-text-secondary);
+  max-width: 280px;
+}
+
+.expert-specialty {
+  font-size: var(--text-sm);
+  line-height: var(--leading-relaxed);
+  color: var(--color-text-secondary);
+}
+
+.network-note {
+  padding: var(--space-5) var(--space-6);
+  background: rgba(11, 31, 51, 0.03);
+  border-radius: var(--radius-sm);
+  font-size: var(--text-sm);
+  line-height: var(--leading-relaxed);
+  color: var(--color-text-secondary);
+  opacity: 0;
+  transform: translateY(12px);
+  transition:
+    opacity 0.5s var(--ease-out-expo),
+    transform 0.5s var(--ease-out-expo);
+}
+
+.network-note.is-revealed {
+  opacity: 1;
+  transform: none;
+}
+
+/* 入场动效 */
+.hospital-group.reveal,
+.data-table.reveal {
+  opacity: 0;
+  transform: translateY(18px);
+}
+
+.hospital-group.reveal.is-revealed,
+.data-table.reveal.is-revealed {
+  opacity: 1;
+  transform: none;
+  transition:
+    opacity 0.65s var(--ease-out-expo),
+    transform 0.65s var(--ease-out-expo);
+  transition-delay: calc(var(--reveal-order, 0) * 70ms);
+}
+
+@media (max-width: 900px) {
+  .hospital-list {
+    grid-template-columns: 1fr;
+  }
+
+  .expert-institution {
+    max-width: none;
+  }
+}
+
+@media (max-width: 640px) {
+  .network-intro {
+    margin-bottom: var(--space-5);
+  }
+
+  .hospital-group__label {
+    font-size: var(--text-base);
+  }
+
+  .hospital-list li {
+    padding: var(--space-2) var(--space-3);
+    font-size: var(--text-xs);
+  }
+
+  .experts-table th,
+  .experts-table td {
+    padding: var(--space-2) var(--space-3);
+  }
+
+  .expert-index {
+    width: 40px;
+  }
+
+  .network-note {
+    padding: var(--space-4) var(--space-5);
+    font-size: var(--text-xs);
+  }
+}
+
+@media (max-width: 360px) {
+  .experts-table th,
+  .experts-table td {
+    padding: var(--space-1) var(--space-2);
+    font-size: var(--text-xs);
+  }
+
+  .expert-institution,
+  .expert-specialty {
+    font-size: var(--text-xs);
+  }
+}
+
+/* 医院列表：数量徽标 */
+.hospital-group__count {
+  display: inline-grid;
+  place-items: center;
+  min-width: 1.75rem;
+  height: 1.35rem;
+  margin-inline-start: 0.5rem;
+  padding-inline: 0.4rem;
+  border: var(--rule-gold-soft);
+  border-radius: var(--radius-full);
+  background: rgba(184, 147, 63, 0.1);
+  font-family: var(--font-sans);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-medium);
+  color: var(--color-gold-700);
+  vertical-align: middle;
+}
+
+/* 专家卡片：头像 + 信息 */
+.expert-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(330px, 1fr));
+  gap: var(--space-4);
+}
+
+.expert-card {
+  display: grid;
+  grid-template-columns: 84px minmax(0, 1fr);
+  gap: var(--space-4);
+  padding: var(--space-4);
+  background: var(--color-surface);
+  border: var(--rule-hairline);
+  border-radius: var(--radius-md);
+  transition:
+    border-color var(--duration-base) var(--ease-standard),
+    box-shadow var(--duration-base) var(--ease-standard);
+}
+
+.expert-card:hover {
+  border-color: var(--color-gold-400);
+  box-shadow: var(--shadow-sm);
+}
+
+.expert-card__photo {
+  width: 84px;
+  height: 105px;
+  object-fit: cover;
+  object-position: top center;
+  border-radius: var(--radius-sm);
+  border: var(--rule-hairline);
+  background: var(--color-bg-subtle);
+}
+
+.expert-card__body {
+  min-width: 0;
+}
+
+.expert-card__head {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+}
+
+.expert-card__index {
+  font-family: var(--font-serif-en);
+  font-size: var(--text-xs);
+  color: var(--color-gold-600);
+}
+
+.expert-card__name {
+  font-family: var(--font-serif);
+  font-size: var(--text-lg);
+  font-weight: var(--weight-semibold);
+  letter-spacing: var(--tracking-tight);
+  color: var(--color-heading);
+  line-height: 1.2;
+}
+
+.expert-card__role {
+  margin-top: 2px;
+  font-size: var(--text-xs);
+  color: var(--color-gold-700);
+  letter-spacing: 0.02em;
+}
+
+.expert-card__institution {
+  margin-top: var(--space-2);
+  font-size: var(--text-xs);
+  line-height: var(--leading-normal);
+  color: var(--color-text-secondary);
+}
+
+.expert-card__specialty {
+  margin-top: var(--space-2);
+  font-size: var(--text-sm);
+  line-height: var(--leading-relaxed);
+  color: var(--color-text-secondary);
+}
+
+@media (max-width: 640px) {
+  .expert-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .expert-card {
+    grid-template-columns: 72px minmax(0, 1fr);
+    gap: var(--space-3);
+    padding: var(--space-3);
+  }
+
+  .expert-card__photo {
+    width: 72px;
+    height: 90px;
+  }
+
+  .expert-card__name {
+    font-size: var(--text-base);
+  }
+
+  .expert-card__specialty {
+    font-size: var(--text-xs);
+  }
+}
+</style>

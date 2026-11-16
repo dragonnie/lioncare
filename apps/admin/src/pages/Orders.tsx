@@ -115,28 +115,30 @@ export default function Orders({ me }: { me: Salesperson }) {
                   onChange={v => { setStatus(v); setPage(0); }} />
         </div>
         <div className="list">
-          {list.length === 0 && <div style={{ color: 'var(--text-2)' }}>暂无订单</div>}
-          {list.map(o => (
-            <div key={o.id} className="row-item">
-              <div className="grow">
-                <div><b>{o.order_no}</b> <span className="muted">· {o.user_name}({o.user_phone})</span></div>
-                <div className="muted">{o.service_name}</div>
-                {o.note && <div className="muted">备注:{o.note}</div>}
+          <div className="table-scroll">
+            {list.length === 0 && <div style={{ color: 'var(--text-2)', padding: '20px', textAlign: 'center' }}>暂无订单</div>}
+            {list.map(o => (
+              <div key={o.id} className="row-item">
+                <div className="grow">
+                  <div><b>{o.order_no}</b> <span className="muted">· {o.user_name}({o.user_phone})</span></div>
+                  <div className="muted">{o.service_name}</div>
+                  {o.note && <div className="muted">备注:{o.note}</div>}
+                </div>
+                <span className={`badge ${STATUS_META[o.status].cls}`}>{STATUS_META[o.status].label}</span>
+                {canManage ? (
+                  <Select className="inline sel-status" ariaLabel={`修改订单 ${o.order_no} 状态`}
+                          style={{ minWidth: 108 }}
+                          value={o.status}
+                          options={STATUS_OPTS}
+                          onChange={v => changeStatus(o, v as OrderStatus)} />
+                ) : o.status !== 'cancelled' ? (
+                  <button className="btn small danger" onClick={() => cancelOrder(o)}>取消</button>
+                ) : (
+                  <span className="muted" style={{ fontSize: 13 }}>已取消</span>
+                )}
               </div>
-              <span className={`badge ${STATUS_META[o.status].cls}`}>{STATUS_META[o.status].label}</span>
-              {canManage ? (
-                <Select className="inline sel-status" ariaLabel={`修改订单 ${o.order_no} 状态`}
-                        style={{ minWidth: 108 }}
-                        value={o.status}
-                        options={STATUS_OPTS}
-                        onChange={v => changeStatus(o, v as OrderStatus)} />
-              ) : o.status !== 'cancelled' ? (
-                <button className="btn small danger" onClick={() => cancelOrder(o)}>取消</button>
-              ) : (
-                <span className="muted" style={{ fontSize: 13 }}>已取消</span>
-              )}
-            </div>
-          ))}
+            ))}
+          </div>
         </div>
         {total > LIMIT && (
           <div className="pager">

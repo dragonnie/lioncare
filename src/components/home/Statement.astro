@@ -1,5 +1,5 @@
 ---
-// 核心价值主张：大字断言 + 发布策略注脚（左右不对称，注脚下沉错位）
+// 核心价值主张：大字断言 + LionCare 角色注脚（左右不对称，注脚下沉错位）
 import { home } from '../../data';
 import type { Locale } from '../../utils/i18n';
 
@@ -24,11 +24,6 @@ const h = home[locale];
         </h2>
       </div>
     </div>
-
-    <aside class="statement__note" data-reveal style="--reveal-order: 2">
-      <p class="statement__note-label">{h.launchStrategy.label}</p>
-      <p class="statement__note-body">{h.launchStrategy.text}</p>
-    </aside>
   </div>
 </section>
 
@@ -40,7 +35,7 @@ const h = home[locale];
 
   .statement__grid {
     display: grid;
-    grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1.35fr);
     gap: clamp(2.5rem, 6vw, 6rem);
     align-items: start;
   }
@@ -55,38 +50,10 @@ const h = home[locale];
     text-wrap: pretty;
   }
 
-  .statement__note {
-    margin-top: clamp(2rem, 6vw, 5.5rem); /* 错位下沉：打破对齐网格 */
-    padding: var(--space-6);
-    background: var(--color-surface);
-    border: var(--rule-hairline);
-    border-top: 2px solid var(--color-gold-600);
-    box-shadow: var(--shadow-md);
-  }
-
-  .statement__note-label {
-    font-family: var(--font-sans);
-    font-size: var(--text-xs);
-    font-weight: var(--weight-semibold);
-    letter-spacing: var(--tracking-caps);
-    text-transform: uppercase;
-    color: var(--color-gold-700);
-    margin-bottom: var(--space-4);
-  }
-
-  .statement__note-body {
-    font-size: var(--text-sm);
-    line-height: var(--leading-relaxed);
-    color: var(--color-text-secondary);
-  }
-
   @media (max-width: 900px) {
     .statement__grid {
       grid-template-columns: 1fr;
       gap: var(--space-6);
-    }
-    .statement__note {
-      margin-top: 0;
     }
   }
 

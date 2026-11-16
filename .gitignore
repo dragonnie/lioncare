@@ -33,3 +33,15 @@ npm-debug.log*
 
 # 本地预览缓存
 .cache/
+
+# 本地设计草稿与临时验证文件（不入库）
+poster_*.html
+poster_*.png
+render_check.cjs
+test-mobile-responsive.html
+
+# 海报生成素材与中间产物（不入库）
+poster_campaign/fonts/
+poster_campaign/*.png
+A_*.png
+background_clean.png

@@ -5,7 +5,7 @@ import '../styles/sections.css';
 import LocaleSwitcher from '../components/LocaleSwitcher.astro';
 import { site as siteData } from '../data/site';
 import { navigation } from '../data/nav';
-import type { Locale } from '../utils/i18n';
+import { locales, switchLocaleHref, isSameLocale, type Locale } from '../utils/i18n';
 
 interface Props {
   locale: Locale;
@@ -20,11 +20,15 @@ const {
 } = Astro.props;
 
 const canonicalURL = new URL(Astro.url.pathname, Astro.site ?? 'https://www.lioncare.sg');
-const ogImage = Astro.site ? new URL('/favicon.svg', Astro.site) : null;
+const ogImage = Astro.site ? new URL('/icons/icon-512.png', Astro.site) : null;
 
 const site = siteData[locale];
 const footerNav = navigation[locale].items;
 const siteSlogan = siteData[locale].slogan;
+
+/** 页脚次要语言入口：纯文本链接 */
+const FOOTER_LANG_LABEL: Record<Locale, string> = { zh: '中文', en: 'English' };
+const pathname = Astro.url.pathname;
 ---
 
 <!doctype html>
@@ -34,7 +38,14 @@ const siteSlogan = siteData[locale].slogan;
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{title}</title>
     <meta name="description" content={description ?? siteSlogan} />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <!-- 站点图标：多尺寸 ICO + PNG + Apple Touch + PWA 清单 -->
+    <link rel="icon" href="/favicon.ico?v=20261116" sizes="any" />
+    <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png?v=20261116" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png?v=20261116" />
+    <link rel="icon" type="image/png" sizes="48x48" href="/favicon-48x48.png?v=20261116" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=20261116" />
+    <link rel="manifest" href="/site.webmanifest?v=20261116" />
+    <meta name="theme-color" content="#16354f" />
     <link rel="canonical" href={canonicalURL} />
 
     <!-- Open Graph / 社交占位 -->
@@ -80,7 +91,15 @@ const siteSlogan = siteData[locale].slogan;
 
     <header class="site-header">
       <div class="container site-header__inner">
-        <a class="site-logo" href={`/${locale}/`} aria-label={locale === 'en' ? 'LIONCARE home' : 'LIONCARE 首页'}>LIONCARE</a>
+        <a class="site-logo" href={`/${locale}/`} aria-label={locale === 'en' ? 'LIONCARE home' : 'LIONCARE 首页'}>
+          <img
+            class="site-logo__img"
+            src="/images/brand/lioncare-logo.png"
+            alt="LIONCARE · 狮城医管家"
+            width="1790"
+            height="530"
+          />
+        </a>
 
         <slot name="nav">
           <nav class="site-nav" aria-label={locale === 'en' ? 'Primary navigation' : '主导航'}>
@@ -112,8 +131,26 @@ const siteSlogan = siteData[locale].slogan;
         </nav>
       </div>
       <div class="container site-footer__base">
-        <p>© {new Date().getFullYear()} {locale === 'en' ? 'LIONCARE' : '狮城医管家'}. All rights reserved.</p>
-        <p>{site.location}</p>
+        <p>© {new Date().getFullYear()} {locale === 'en' ? 'LIONCARE' : 'LIONCARE · 狮城医管家'}. All rights reserved.</p>
+        <p class="site-footer__lang">
+          {
+            locales.map((l, i) => (
+              <>
+                {i > 0 && <span class="site-footer__lang-sep" aria-hidden="true">|</span>}
+                <a
+                  href={switchLocaleHref(pathname, l)}
+                  hreflang={l}
+                  rel="alternate"
+                  aria-current={isSameLocale(pathname, l) ? 'page' : undefined}
+                  class:list={['site-footer__lang-link', isSameLocale(pathname, l) && 'is-current']}
+                >
+                  {FOOTER_LANG_LABEL[l]}
+                </a>
+              </>
+            ))
+          }
+        </p>
+        <p>{site.legalName} · {site.location}</p>
       </div>
     </footer>
 

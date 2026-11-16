@@ -11,7 +11,6 @@ const { locale } = Astro.props;
 const h = home[locale];
 const s = site[locale];
 
-const inquire = nav[locale].items.find((i) => i.href === '/inquire/');
 const services = nav[locale].items.find((i) => i.href === '/pricing/');
 
 const showEnglishTitle = h.hero.englishTitle !== h.hero.title;
@@ -39,17 +38,15 @@ const showEnglishTitle = h.hero.englishTitle !== h.hero.title;
 
     <div class="btn-row hero__actions hero__anim" style="--hero-delay: 540ms">
       {
-        inquire && (
-          <a class="btn btn--blue" href={`/${locale}${inquire.href}`}>
-            {inquire.label}
-          </a>
-        )
-      }
-      {
         services && (
-          <a class="btn btn--ghostOnDark" href={`/${locale}${services.href}`}>
-            {services.label}
-          </a>
+          <>
+            <a class="btn btn--blue" href={`/${locale}${services.href}`}>
+              {services.label}
+            </a>
+            <a class="btn btn--ghostOnDark" href={`/${locale}/network/`}>
+              {locale === 'en' ? 'Medical network' : '医疗网络'}
+            </a>
+          </>
         )
       }
     </div>
@@ -134,11 +131,12 @@ const showEnglishTitle = h.hero.englishTitle !== h.hero.title;
   }
 
   .hero__slogan {
-    max-width: 40ch;
-    font-size: clamp(1.05rem, 1.6vw, 1.35rem);
+    max-width: min(100%, 58rem);
+    font-size: clamp(1rem, 1.45vw, 1.3rem);
     line-height: var(--leading-relaxed);
     color: rgba(244, 239, 230, 0.88);
     font-weight: var(--weight-regular);
+    text-wrap: balance;
   }
 
   .hero__actions {
