@@ -45,3 +45,8 @@ poster_campaign/fonts/
 poster_campaign/*.png
 A_*.png
 background_clean.png
+
+# wrangler files
+.wrangler
+.dev.vars*
+!.dev.vars.example

@@ -210,7 +210,10 @@ const brand = site[locale];
           <div class="contact-card__icon">💬</div>
           <div class="contact-card__body">
             <h3 class="contact-card__title">WeChat QR Code</h3>
-            <img class="contact-card__qr" src="/docs/lioncare_we_qr_code.jpg" alt="LionCare WeChat QR Code" width="200" height="200" loading="lazy" />
+            <div class="contact-card__qr-wrapper">
+              <img class="contact-card__qr" src="/docs/lioncare_we_qr_code.jpg" alt="LionCare WeChat QR Code" width="200" height="200" loading="lazy" />
+              <div class="contact-card__qr-decoration"></div>
+            </div>
           </div>
         </article>
       </div>
@@ -505,8 +508,33 @@ const brand = site[locale];
 .contact-card__qr {
   max-width: 200px;
   height: auto;
-  border-radius: var(--radius-sm);
-  margin-top: var(--space-3);
+  border-radius: var(--radius-md);
+  margin-top: var(--space-4);
+  display: block;
+}
+
+.contact-card__qr-wrapper {
+  position: relative;
+  display: inline-block;
+  padding: var(--space-2);
+  background: linear-gradient(135deg, rgba(201, 164, 76, 0.1) 0%, rgba(184, 147, 63, 0.05) 100%);
+  border-radius: var(--radius-md);
+  box-shadow:
+    0 4px 12px rgba(0, 0, 0, 0.08),
+    inset 0 1px 0 rgba(255, 255, 255, 0.6);
+}
+
+.contact-card__qr-decoration {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  width: 16px;
+  height: 16px;
+  background: linear-gradient(135deg, var(--color-gold-500) 0%, var(--color-gold-600) 100%);
+  border-radius: 50%;
+  box-shadow:
+    0 2px 4px rgba(0, 0, 0, 0.2),
+    0 0 0 2px var(--color-surface);
 }
 
 @media (max-width: 1200px) and (min-width: 901px) {
@@ -604,6 +632,15 @@ const brand = site[locale];
 
   .contact-card__note {
     font-size: var(--text-xs);
+  }
+
+  .contact-card__qr {
+    max-width: 180px;
+  }
+
+  .contact-card__qr-decoration {
+    width: 14px;
+    height: 14px;
   }
 }
 
