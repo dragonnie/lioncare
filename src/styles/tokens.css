@@ -128,9 +128,9 @@
   --text-display-3: clamp(1.5rem, 2.4vw, 2.1rem);
 
   --leading-tight: 1.2;
-  --leading-snug: 1.375;
-  --leading-normal: 1.6;
-  --leading-relaxed: 1.8;
+  --leading-snug: 1.32;
+  --leading-normal: 1.45;
+  --leading-relaxed: 1.58;
   --leading-display: 1.08;
 
   --weight-regular: 400;
@@ -208,7 +208,7 @@
   :root {
     --section-space: 2.75rem; /* 72px → 44px（上下合计从 144px 降到 88px） */
     --header-height: 64px;
-    --leading-relaxed: 1.7; /* 长段落略紧凑，仍保持易读 */
+    --leading-relaxed: 1.55; /* 长段落略紧凑，仍保持易读 */
   }
 }
 
