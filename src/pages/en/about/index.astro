@@ -205,6 +205,14 @@ const brand = site[locale];
             <p class="contact-card__value">BRIGHTON WELLNESS TECHNOLOGIES PTE. LTD.</p>
           </div>
         </article>
+
+        <article class="contact-card reveal" data-reveal>
+          <div class="contact-card__icon">💬</div>
+          <div class="contact-card__body">
+            <h3 class="contact-card__title">WeChat QR Code</h3>
+            <img class="contact-card__qr" src="/docs/lioncare_we_qr_code.jpg" alt="LionCare WeChat QR Code" width="200" height="200" loading="lazy" />
+          </div>
+        </article>
       </div>
     </div>
   </section>
@@ -492,6 +500,13 @@ const brand = site[locale];
   line-height: var(--leading-normal);
   color: var(--color-text-muted);
   word-break: break-word;
+}
+
+.contact-card__qr {
+  max-width: 200px;
+  height: auto;
+  border-radius: var(--radius-sm);
+  margin-top: var(--space-3);
 }
 
 @media (max-width: 1200px) and (min-width: 901px) {
