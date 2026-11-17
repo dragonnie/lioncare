@@ -11,7 +11,8 @@ LionCare 家庭医疗管家项目仓库:
 
 基于 [Astro 5](https://astro.build/) 静态构建。
 
-- 线上地址:https://<REDACTED_BACKEND>
+- 线上地址:https://<REDACTED_BACKEND>(工作室主机托管)
+- CF 版固定域名:https://lioncare-cf.ndltech.top(Cloudflare Workers,见 `wrangler.jsonc` 的 custom domain)
 - 路由:`/`、`/zh/`、`/en/` 及各自下的 `solutions`、`pricing`、`membership`、`contact`
 
 ### 技术栈

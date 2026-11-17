@@ -2,6 +2,15 @@
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "lioncare",
   "compatibility_date": "2026-11-16",
+  // 保留 workers.dev 地址可用（固定域名之外仍可直连）
+  "workers_dev": true,
+  // CF 部署专用固定域名（Workers Custom Domain，自动创建 DNS 与证书）
+  "routes": [
+    {
+      "pattern": "lioncare-cf.ndltech.top",
+      "custom_domain": true
+    }
+  ],
   "observability": {
     "enabled": true
   },
