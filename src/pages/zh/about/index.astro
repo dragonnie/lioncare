@@ -212,17 +212,29 @@ const brand = site[locale];
             <p class="contact-card__value">BRIGHTON WELLNESS TECHNOLOGIES PTE. LTD.</p>
           </div>
         </article>
+      </div>
 
-        <article class="contact-card reveal" data-reveal>
-          <div class="contact-card__icon">💬</div>
-          <div class="contact-card__body">
-            <h3 class="contact-card__title">微信二维码</h3>
-            <div class="contact-card__qr-wrapper">
-              <img class="contact-card__qr" src="/docs/lioncare_we_qr_code.jpg" alt="LionCare WeChat QR Code" width="200" height="200" loading="lazy" />
-              <div class="contact-card__qr-decoration"></div>
-            </div>
-          </div>
-        </article>
+      <div class="contact-qr" data-reveal>
+        <div class="contact-qr__copy">
+          <p class="contact-qr__label">微信咨询</p>
+          <h3 class="contact-qr__title">扫码添加专属医学顾问</h3>
+          <p class="contact-qr__text">
+            使用微信扫描二维码，添加 LionCare 狮城医管家顾问，
+            获取中国与新加坡跨境医疗咨询、就医协助与长期健康管理服务。
+          </p>
+          <p class="contact-qr__note">二维码仅用于添加顾问，不收集个人信息。</p>
+        </div>
+        <figure class="contact-qr__figure">
+          <img
+            class="contact-qr__image"
+            src="/images/contact/lioncare-wechat-qr.png"
+            alt="狮城医管家微信二维码"
+            width="700"
+            height="899"
+            loading="lazy"
+            decoding="async"
+          />
+        </figure>
       </div>
     </div>
   </section>
@@ -521,36 +533,83 @@ const brand = site[locale];
   word-break: break-word;
 }
 
-.contact-card__qr {
-  max-width: 200px;
-  height: auto;
-  border-radius: var(--radius-md);
-  margin-top: var(--space-4);
+/* 微信二维码面板：桌面端文案 + 二维码左右分栏，移动端上下堆叠 */
+.contact-qr {
+  display: grid;
+  grid-template-columns: minmax(0, 46ch) auto;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(var(--space-6), 4vw, var(--space-8));
+  max-width: 960px;
+  margin: var(--space-5) auto 0;
+  padding: var(--space-6);
+  background: var(--color-surface);
+  border: var(--rule-hairline);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+}
+
+.contact-qr__copy {
+  min-width: 0;
+}
+
+.contact-qr__label {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-semibold);
+  letter-spacing: var(--tracking-caps);
+  text-transform: uppercase;
+  color: var(--color-gold-700);
+  margin: 0 0 var(--space-3);
+}
+
+.contact-qr__label::before {
+  content: "";
+  width: 22px;
+  height: 1px;
+  background: var(--color-gold-500);
+}
+
+.contact-qr__title {
+  font-family: var(--font-serif);
+  font-size: var(--text-xl);
+  font-weight: var(--weight-semibold);
+  letter-spacing: var(--tracking-tight);
+  color: var(--color-heading);
+  line-height: var(--leading-snug);
+  margin: 0 0 var(--space-3);
+}
+
+.contact-qr__text {
+  font-size: var(--text-sm);
+  line-height: var(--leading-relaxed);
+  color: var(--color-text-secondary);
+  margin: 0;
+  max-width: 46ch;
+}
+
+.contact-qr__note {
+  margin: var(--space-3) 0 0;
+  font-size: var(--text-xs);
+  line-height: var(--leading-normal);
+  color: var(--color-text-muted);
+}
+
+.contact-qr__figure {
+  margin: 0;
+  padding: var(--space-3);
+  background: var(--color-bg);
+  border: var(--rule-gold-soft);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-md);
+}
+
+.contact-qr__image {
   display: block;
-}
-
-.contact-card__qr-wrapper {
-  position: relative;
-  display: inline-block;
-  padding: var(--space-2);
-  background: linear-gradient(135deg, rgba(201, 164, 76, 0.1) 0%, rgba(184, 147, 63, 0.05) 100%);
-  border-radius: var(--radius-md);
-  box-shadow:
-    0 4px 12px rgba(0, 0, 0, 0.08),
-    inset 0 1px 0 rgba(255, 255, 255, 0.6);
-}
-
-.contact-card__qr-decoration {
-  position: absolute;
-  top: -4px;
-  right: -4px;
-  width: 16px;
-  height: 16px;
-  background: linear-gradient(135deg, var(--color-gold-500) 0%, var(--color-gold-600) 100%);
-  border-radius: 50%;
-  box-shadow:
-    0 2px 4px rgba(0, 0, 0, 0.2),
-    0 0 0 2px var(--color-surface);
+  width: clamp(140px, 13vw, 168px);
+  height: auto;
 }
 
 @media (max-width: 1200px) and (min-width: 901px) {
@@ -650,13 +709,19 @@ const brand = site[locale];
     font-size: var(--text-xs);
   }
 
-  .contact-card__qr {
-    max-width: 180px;
+  .contact-qr {
+    grid-template-columns: 1fr;
+    gap: var(--space-4);
+    margin-top: var(--space-4);
+    padding: var(--space-5) var(--space-4);
   }
 
-  .contact-card__qr-decoration {
-    width: 14px;
-    height: 14px;
+  .contact-qr__figure {
+    justify-self: center;
+  }
+
+  .contact-qr__image {
+    width: min(62vw, 200px);
   }
 }
 
