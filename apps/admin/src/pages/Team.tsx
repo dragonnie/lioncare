@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import {
-  apiClient, defaultPasswordFor, Level, LEVEL_META,
+  apiClient, Level, LEVEL_META,
   Salesperson, SalespersonExtended, Channel,
 } from '../lib';
 import type { Team } from '../lib';
@@ -40,6 +40,8 @@ export default function Team({ me }: { me: Salesperson }) {
   const [phone, setPhone] = useState('');
   const [level, setLevel] = useState('1');
   const [lastCreated, setLastCreated] = useState<SalespersonExtended & { defaultPassword?: string } | null>(null);
+  // 最近一次重置密码的结果(随机初始密码,只显示一次)
+  const [lastReset, setLastReset] = useState<{ name: string; password: string } | null>(null);
 
   // 团队管理(L4)
   const [teams, setTeams] = useState<Team[]>([]);
@@ -299,11 +301,12 @@ export default function Team({ me }: { me: Salesperson }) {
   const resetPassword = (sp: SalespersonExtended) => {
     ask({
       title: `重置「${sp.name}」的密码?`,
-      body: `默认密码 = ${defaultPasswordFor(sp.name)}。重置后该业务员需使用新密码登录。`,
+      body: '将生成新的随机密码，仅在重置成功后显示一次，请立即转交该业务员。',
       confirmLabel: '重置密码',
       action: async () => {
         try {
-          await apiClient.resetSalespersonPassword(sp.id);
+          const r = await apiClient.resetSalespersonPassword(sp.id);
+          setLastReset({ name: sp.name, password: r.defaultPassword });
           toast(`业务员「${sp.name}」密码已重置`);
         } catch (e) { toast((e as Error).message, true); }
       },
@@ -329,7 +332,7 @@ export default function Team({ me }: { me: Salesperson }) {
     <>
       {element}
       <div className="card">
-        <h2>新增业务员<span className="sub">默认密码 = 姓名拼音首字母 + <REDACTED_SUFFIX></span></h2>
+        <h2>新增业务员<span className="sub">初始密码随机生成 · 仅显示一次</span></h2>
         <div className="row">
           <div className="field"><label>姓名 <b>*</b></label>
             <input value={name} onChange={e => setName(e.target.value)} placeholder="业务员姓名" /></div>
@@ -345,9 +348,17 @@ export default function Team({ me }: { me: Salesperson }) {
         {lastCreated?.defaultPassword && (
           <div className="pw-reveal">
             <Icon name="shield" size={14} />
-            新业务员「{lastCreated.name}」默认密码:
+            新业务员「{lastCreated.name}」的初始密码:
             <b>{lastCreated.defaultPassword}</b>
             <span className="hint">请妥善保管,首次登录后建议提示本人修改。</span>
+          </div>
+        )}
+        {lastReset && (
+          <div className="pw-reveal">
+            <Icon name="shield" size={14} />
+            业务员「{lastReset.name}」的新密码:
+            <b>{lastReset.password}</b>
+            <span className="hint">仅显示这一次,请立即保存并转交本人。</span>
           </div>
         )}
       </div>

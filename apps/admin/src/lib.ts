@@ -59,31 +59,11 @@ export class ApiError extends Error {
   }
 }
 
-// 默认密码规则(与 apps/server/src/pwdefault.js 镜像,字表需保持一致):
-// 姓名拼音首字母 + <REDACTED_SUFFIX>,首个字母大写(李明 → <REDACTED_PASSWORD>)
-const PINYIN_INITIAL: Record<string, string> = {
-  李: 'L', 王: 'W', 张: 'Z', 刘: 'L', 陈: 'C', 杨: 'Y', 黄: 'H', 周: 'Z', 吴: 'W', 徐: 'X',
-  孙: 'S', 马: 'M', 朱: 'Z', 胡: 'H', 郭: 'G', 何: 'H', 林: 'L', 罗: 'L', 郑: 'Z', 宋: 'S',
-  唐: 'T', 冯: 'F', 董: 'D', 萧: 'X', 程: 'C', 曹: 'C', 袁: 'Y', 邓: 'D', 许: 'X', 傅: 'F',
-  沈: 'S', 曾: 'Z', 彭: 'P', 吕: 'L', 苏: 'S', 卢: 'L', 蒋: 'J', 蔡: 'C', 贾: 'J', 丁: 'D',
-  魏: 'W', 薛: 'X', 叶: 'Y', 阎: 'Y', 潘: 'P', 戴: 'D', 夏: 'X', 钟: 'Z', 汪: 'W', 范: 'F',
-  明: 'M', 芳: 'F', 强: 'Q', 伟: 'W', 娜: 'N', 秀: 'X', 丽: 'L', 敏: 'M', 静: 'J', 磊: 'L',
-  洋: 'Y', 勇: 'Y', 军: 'J', 杰: 'J', 涛: 'T', 超: 'C', 刚: 'G', 平: 'P', 辉: 'H', 浩: 'H',
-  成: 'C', 博: 'B', 文: 'W', 慧: 'H', 琳: 'L', 婷: 'T', 雪: 'X', 梅: 'M', 凤: 'F', 云: 'Y',
-  霞: 'X', 燕: 'Y', 欣: 'X', 雨: 'Y', 佳: 'J', 琪: 'Q', 蕾: 'L', 洁: 'J', 晶: 'J', 玉: 'Y',
-};
-export function defaultPasswordFor(name: string): string {
-  const raw = String(name ?? '').trim();
-  let initials = '';
-  for (const ch of raw) {
-    if (PINYIN_INITIAL[ch]) initials += PINYIN_INITIAL[ch];
-    else if (/[a-z]/i.test(ch)) initials += ch.toUpperCase();
-  }
-  const base = (initials || raw.slice(0, 1)).toUpperCase() || 'U';
-  return base + '<REDACTED_SUFFIX>';
-}
+// 业务系统唯一的挂载前缀:所有请求(/app/api/*)都收敛在其下,
+// 官网根路径不注册任何业务接口。
+const APP_BASE = '/app';
 
-// 统一 fetch:相对路径 /api(生产同源托管;dev 走 vite proxy)
+// 统一 fetch:请求路径统一加 /app 前缀(生产由 apps/server 同源托管;dev 走 vite proxy)
 export async function api<T = unknown>(
   path: string, method = 'GET', body?: unknown,
   opts: { keep401?: boolean } = {},
@@ -92,7 +72,7 @@ export async function api<T = unknown>(
   const token = getToken();
   if (token) headers.Authorization = `Bearer ${token}`;
   if (method !== 'GET' && body !== undefined) headers['Content-Type'] = 'application/json';
-  const res = await fetch(path, { method, headers, body: body !== undefined ? JSON.stringify(body) : undefined });
+  const res = await fetch(APP_BASE + path, { method, headers, body: body !== undefined ? JSON.stringify(body) : undefined });
   if (res.status === 401 && !opts.keep401) {
     clearToken();
     if (location.hash !== '#/login') location.hash = '#/login';
@@ -109,9 +89,9 @@ export async function api<T = unknown>(
 
 export const apiClient = {
   health: () => api<{ ok: boolean }>('/api/health'),
-  salespeopleList: () => api<Pick<Salesperson, 'id' | 'name' | 'phone'>[]>('/api/auth/salespeople'),
-  login: (salespersonId: number, password: string) =>
-    api<{ token: string; salesperson: Salesperson }>('/api/auth/login', 'POST', { salespersonId, password }, { keep401: true }),
+  // 登录改为「账号(姓名或手机号)+ 密码」,不再提供公开的业务员列表
+  login: (account: string, password: string) =>
+    api<{ token: string; salesperson: Salesperson }>('/api/auth/login', 'POST', { account, password }, { keep401: true }),
   wecomLogin: () => api<unknown>('/api/auth/wecom/login', 'POST'),
   me: () => api<Salesperson>('/api/auth/me'),
 
@@ -180,9 +160,18 @@ export const apiClient = {
   updateSalespersonChannels: (id: number, b: { channelIds: number[] }) =>
     api<{ ok: boolean }>(`/api/salespeople/${id}/channels`, 'PUT', b),
 
-  qrImageUrl: (spId: number, ts?: number) => `/uploads/qr_${spId}.png${ts ? `?v=${ts}` : ''}`,
   uploadQr: (spId: number, data: string) => api<{ ok: boolean }>(`/api/salespeople/${spId}/wecom-qr`, 'PUT', { data }),
 };
+
+// 名片二维码受鉴权保护(<img> 无法带 Authorization),取回 blob 后转 objectURL 供 <img> 使用
+export async function loadQrObjectUrl(spId: number): Promise<string> {
+  const token = getToken();
+  const res = await fetch(`${APP_BASE}/api/salespeople/${spId}/wecom-qr`, {
+    headers: token ? { Authorization: `Bearer ${token}` } : {},
+  });
+  if (!res.ok) throw new ApiError('qr_unavailable', '二维码加载失败', res.status);
+  return URL.createObjectURL(await res.blob());
+}
 
 export const STATUS_META: Record<OrderStatus, { label: string; cls: string; hint?: string }> = {
   new: { label: '待服务', cls: 'st-new' },

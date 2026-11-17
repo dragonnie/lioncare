@@ -1,5 +1,5 @@
 // 询价表单页数据（静态官网渠道线索采集）
-// 表单提交至后台专用 API：POST /api/lead（写入 users，source = 官网）
+// 表单提交至后台专用 API：POST /app/api/lead（写入 users，source = 官网）
 import type { InquiryData } from './schema';
 
 export const inquiry: { zh: InquiryData; en: InquiryData } = {

@@ -2,13 +2,41 @@
 // ctx = { req, res, query, body, params, db, config, sid, sp }
 //   sid:当前登录业务员 id(token 校验);sp:业务员整行(含权限级别 level),由鉴权中间件注入
 import { Router, json, httpError } from './router.js';
-import { issueToken } from './auth.js';
+import { issueToken, hashPassword, verifyPassword, isHashed, randomPassword, DUMMY_HASH } from './auth.js';
 import { publicSalesperson, str, nullish, clamp, pathIn, dataDir, adminDistDir, LVL } from './util.js';
-import { defaultPasswordFor } from './pwdefault.js';
 import { existsSync, mkdirSync, writeFileSync, readFileSync } from 'node:fs';
 import { join, extname } from 'node:path';
 
 const VALID_STATUS = ['new', 'in_service', 'completed', 'cancelled'];
+
+// 登录失败锁定:5 次 / 15 分钟(计数落在业务员表,进程重启后仍生效)
+const LOGIN_MAX_FAILS = 5;
+const LOGIN_LOCK_MS = 15 * 60 * 1000;
+
+// 官网询价表单限流:同一 IP 10 分钟最多 5 次(单进程内存计数,够挡住脚本刷单)
+const LEAD_WINDOW_MS = 10 * 60 * 1000;
+const LEAD_MAX_PER_WINDOW = 5;
+const leadHits = new Map();
+function leadRateLimited(ip) {
+  const key = ip || 'unknown';
+  const t = Date.now();
+  const hits = (leadHits.get(key) ?? []).filter(x => t - x < LEAD_WINDOW_MS);
+  hits.push(t);
+  leadHits.set(key, hits);
+  if (leadHits.size > 5000) leadHits.clear();
+  return hits.length > LEAD_MAX_PER_WINDOW;
+}
+
+// 账号不存在时用同一套散列校验消耗相近时间,避免通过响应耗时枚举账号
+function registerFailure(db, sp) {
+  const n = Number(sp.failed_attempts ?? 0) + 1;
+  if (n >= LOGIN_MAX_FAILS) {
+    const until = new Date(Date.now() + LOGIN_LOCK_MS).toISOString();
+    db.prepare('UPDATE salespeople SET failed_attempts = 0, locked_until = ? WHERE id = ?').run(until, sp.id);
+  } else {
+    db.prepare('UPDATE salespeople SET failed_attempts = ? WHERE id = ?').run(n, sp.id);
+  }
+}
 
 export function buildApiRouter(config) {
   const r = new Router();
@@ -47,26 +75,45 @@ export function buildApiRouter(config) {
   // ---------------- 无鉴权 ----------------
   r.add('GET', '/api/health', ({ res }) => json(res, 200, { ok: true, db: 'lite' }));
 
-  // 开发模式登录选择:活跃业务员列表(含绑定手机号,登录下拉展示)
-  r.add('GET', '/api/auth/salespeople', ({ db, res }) =>
-    json(res, 200, db.prepare('SELECT id, name, phone, level, wecom_qr FROM salespeople WHERE active = 1 ORDER BY id').all()));
-
+  // 登录:账号(姓名或绑定手机号)+ 密码。
+  // 已移除公开的 /api/auth/salespeople —— 它曾把全体业务员的姓名/手机号/权限等级暴露给任何访问者。
+  // 失败一律返回同一文案,避免账号枚举;同一账号连续失败 5 次锁定 15 分钟。
   r.add('POST', '/api/auth/login', ({ db, res, config, body }) => {
-    // 一期开发模式:选择业务员 + 密码校验后签发 token。
-    // 密码规则(见 pwdefault.js):姓名拼音首字母 + <REDACTED_SUFFIX>,首个字母大写(李明 → <REDACTED_PASSWORD>);
-    // 旧库启动时自动初始化(见 db.js initPasswords),已存在的 password 优先。
     // TODO(企微接入): 启用 wecom 配置后,身份改由企业微信网页授权得出(见 /api/auth/wecom/login),届时关闭本端点。
-    const salespersonId = Number(body?.salespersonId);
-    if (!Number.isInteger(salespersonId))
-      return httpError(res, 400, 'bad_request', '请选择业务员(salespersonId)');
-    const sp = db.prepare('SELECT * FROM salespeople WHERE id = ? AND active = 1').get(salespersonId);
-    if (!sp) return httpError(res, 404, 'not_found', '业务员不存在或已停用');
+    const account = str(body?.account).trim();
     const password = str(body?.password);
-    const expected = sp.password ?? defaultPasswordFor(sp.name);
-    if (!password || password !== expected)
-      return httpError(res, 401, 'bad_credentials', '密码不正确');
+    if (!account || !password) return httpError(res, 400, 'bad_request', '请输入账号与密码');
+
+    const sp = db.prepare('SELECT * FROM salespeople WHERE name = ? OR phone = ? LIMIT 1').get(account, account);
+
+    if (sp?.locked_until) {
+      const remain = Date.parse(sp.locked_until) - Date.now();
+      if (remain > 0) {
+        const mins = Math.max(1, Math.ceil(remain / 60000));
+        return httpError(res, 429, 'account_locked', `尝试次数过多,请 ${mins} 分钟后再试`);
+      }
+    }
+
+    // 账号不存在时也执行一次等价的口令校验,避免用响应耗时判断账号是否存在
+    let ok;
+    if (sp) ok = verifyPassword(password, sp.password);
+    else { verifyPassword(password, DUMMY_HASH); ok = false; }
+
+    if (!ok || !sp.active) {
+      if (sp) registerFailure(db, sp);
+      return httpError(res, 401, 'bad_credentials', '账号或密码不正确');
+    }
+
+    // 登录成功:清零失败计数;旧库明文口令就地升级为 PBKDF2 散列
+    if (isHashed(sp.password)) {
+      db.prepare('UPDATE salespeople SET failed_attempts = 0, locked_until = NULL WHERE id = ?').run(sp.id);
+    } else {
+      db.prepare('UPDATE salespeople SET password = ?, failed_attempts = 0, locked_until = NULL WHERE id = ?')
+        .run(hashPassword(password), sp.id);
+    }
+
     const token = issueToken(sp.id, config.auth.secret, config.auth.tokenTtlDays ?? 7);
-    json(res, 200, { token, salesperson: publicSalesperson(sp) });
+    json(res, 200, { token, salesperson: publicSalesperson(db.prepare('SELECT * FROM salespeople WHERE id = ?').get(sp.id)) });
   });
 
   r.add('POST', '/api/auth/wecom/login', ({ res, config }) => {
@@ -82,7 +129,8 @@ export function buildApiRouter(config) {
   // ---- 官网询价表单(公开端点):写入 users,渠道固定 source=官网 ----
   // 核验口径与 /api/users(业务员界面用户登记)一致:称谓/手机号必填,手机号按手机号防重;
   // 重复提交时返回该手机号首次登记的 created_at(submittedAt),供官网展示「耐心等待专员联系」
-  r.add('POST', '/api/lead', ({ db, res, body }) => {
+  r.add('POST', '/api/lead', ({ db, res, body, ip }) => {
+    if (leadRateLimited(ip)) return httpError(res, 429, 'rate_limited', '提交过于频繁,请稍后再试');
     const name = str(body?.name).trim();
     const phone = str(body?.phone).trim();
     const email = str(body?.email).trim();
@@ -407,11 +455,11 @@ export function buildApiRouter(config) {
     if (body?.level !== undefined && Number(body.level) > maxLvl)
       return httpError(res, 400, 'bad_request', `L${lvl(sp)} 调用者最高可授予 L${maxLvl},不可授予 L${body.level}`);
     const level = clamp(body?.level, 0, maxLvl, LVL.REGISTER);
-    const pw = defaultPasswordFor(name);
+    const pw = randomPassword();
     const info = db.prepare(
       `INSERT INTO salespeople (name, phone, active, password, level, created_at, updated_at)
        VALUES (?,?,1,?,?,?,?)`
-    ).run(name, nullish(body?.phone), pw, level, now(), now());
+    ).run(name, nullish(body?.phone), hashPassword(pw), level, now(), now());
     const created = db.prepare('SELECT * FROM salespeople WHERE id = ?').get(info.lastInsertRowid);
     json(res, 201, { ...publicSalesperson(created), defaultPassword: pw });
   });
@@ -446,20 +494,24 @@ export function buildApiRouter(config) {
   });
 
   // ---- 业务员企微名片二维码 ----
-  r.add('GET', '/api/salespeople/:id/wecom-qr', ({ db, res, params, config }) => {
-    const sp = db.prepare('SELECT * FROM salespeople WHERE id = ?').get(params.id);
-    if (!sp) return httpError(res, 404, 'not_found', '业务员不存在');
-    if (!sp.wecom_qr) return httpError(res, 404, 'qr_not_set', '尚未设置企业微信名片二维码');
-    if (/^https?:/i.test(sp.wecom_qr)) {
-      res.writeHead(302, { Location: sp.wecom_qr });
+  r.add('GET', '/api/salespeople/:id/wecom-qr', ({ db, res, params, config, sid }) => {
+    // 名片二维码属于个人资料:只能读取自己的(原先任何登录用户都能读他人二维码)
+    if (Number(params.id) !== Number(sid))
+      return httpError(res, 403, 'forbidden', '只能查看自己的名片二维码');
+    const target = db.prepare('SELECT * FROM salespeople WHERE id = ?').get(params.id);
+    if (!target) return httpError(res, 404, 'not_found', '业务员不存在');
+    if (!target.wecom_qr) return httpError(res, 404, 'qr_not_set', '尚未设置企业微信名片二维码');
+    if (/^https?:/i.test(target.wecom_qr)) {
+      res.writeHead(302, { Location: target.wecom_qr });
       res.end();
       return;
     }
-    const file = pathIn(dataDir(config), sp.wecom_qr); // 限定在 data/ 内
+    const file = pathIn(dataDir(config), target.wecom_qr); // 限定在 data/ 内
     if (!file || !existsSync(file)) return httpError(res, 404, 'qr_not_set', '二维码文件不存在');
     // MIME 以落盘相对路径(DB 值,形如 uploads/qr_<id>.png)为准,而非本地文件名
-    const mime = { '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp' }[extname(sp.wecom_qr).toLowerCase()] ?? 'application/octet-stream';
-    res.writeHead(200, { 'Content-Type': mime, 'Cache-Control': 'public, max-age=3600' });
+    const mime = { '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp' }[extname(target.wecom_qr).toLowerCase()] ?? 'application/octet-stream';
+    // 个人资料不进入任何共享缓存
+    res.writeHead(200, { 'Content-Type': mime, 'Cache-Control': 'private, no-store' });
     res.end(readFileSync(file));
   });
 
@@ -504,9 +556,10 @@ export function buildApiRouter(config) {
       if (lvl(target) === myLvl && myLvl >= LVL.SUPER)
         return httpError(res, 403, 'forbidden', 'L4 同级业务员不可在此重置密码');
     }
-    const pw = defaultPasswordFor(target.name);
-    db.prepare('UPDATE salespeople SET password = ?, updated_at = ? WHERE id = ?')
-      .run(pw, now(), target.id);
+    // 代重置/自助重置都生成随机新口令(只存散列),并解除该账号的登录锁定
+    const pw = randomPassword();
+    db.prepare('UPDATE salespeople SET password = ?, failed_attempts = 0, locked_until = NULL, updated_at = ? WHERE id = ?')
+      .run(hashPassword(pw), now(), target.id);
     json(res, 200, { defaultPassword: pw });
   });
 
@@ -652,9 +705,15 @@ export function buildApiRouter(config) {
 }
 
 // ---- 静态文件助手 ----
-export function serveStatic(res, file, contentType) {
+// cache: 'immutable'(带哈希的构建产物)/ 'no-store'(入口 HTML)/ 默认 300s
+export function serveStatic(res, file, contentType, cache) {
   const buf = readFileSync(file);
-  res.writeHead(200, { 'Content-Type': contentType, 'Cache-Control': 'public, max-age=300' });
+  const cc = cache === 'immutable'
+    ? 'public, max-age=31536000, immutable'
+    : cache === 'no-store'
+      ? 'no-store'
+      : 'public, max-age=300';
+  res.writeHead(200, { 'Content-Type': contentType, 'Cache-Control': cc });
   res.end(buf);
 }
 

@@ -1,6 +1,5 @@
-import { useEffect, useState } from 'react';
-import { apiClient, defaultPasswordFor, setToken, Salesperson } from '../lib';
-import Select from '../components/Select';
+import { useState } from 'react';
+import { apiClient, setToken, Salesperson } from '../lib';
 import Icon from '../components/Icon';
 
 // 企业微信登录占位图标(骨架期禁用,仅展示;开通后移除 disabled 并接回 doWecom)
@@ -16,32 +15,18 @@ function WeComIcon() {
 export default function Login({ onLogin, onErr }: {
   onLogin: (sp: Salesperson) => void; onErr: (msg: string, err?: boolean) => void;
 }) {
-  const [list, setList] = useState<{ id: number; name: string; phone: string | null }[]>([]);
-  const [pick, setPick] = useState<number | ''>('');
+  const [account, setAccount] = useState('');
   const [pwd, setPwd] = useState('');
   const [busy, setBusy] = useState(false);
 
-  // 选定业务员后立即显示密码框,并预填其默认密码(姓名拼音首字母 + <REDACTED_SUFFIX>,首字母大写)
-  const pickById = (id: number | '') => {
-    setPick(id);
-    const sp = list.find(x => x.id === id);
-    setPwd(sp ? defaultPasswordFor(sp.name) : '');
-  };
-
-  useEffect(() => {
-    apiClient.salespeopleList().then(l => {
-      setList(l);
-      if (l.length === 1) { setPick(l[0].id); setPwd(defaultPasswordFor(l[0].name)); }
-    })
-      .catch(e => onErr(e.message, true));
-  }, []);
+  const canSubmit = !!account.trim() && !!pwd;
 
   const doLogin = async () => {
-    if (!pick) { onErr('请选择业务员', true); return; }
+    if (!account.trim()) { onErr('请输入账号', true); return; }
     if (!pwd) { onErr('请输入密码', true); return; }
     setBusy(true);
     try {
-      const { token, salesperson } = await apiClient.login(Number(pick), pwd);
+      const { token, salesperson } = await apiClient.login(account.trim(), pwd);
       setToken(token);
       onLogin(salesperson);
     } catch (e) { onErr((e as Error).message, true); }
@@ -79,26 +64,20 @@ export default function Login({ onLogin, onErr }: {
       <section className="login-side">
         <div className="login-card">
           <div className="logo">业务员登录<small style={{ color: 'var(--text-2)', fontWeight: 400 }}>LionCare 业务系统</small></div>
-          <h2>选择您的账号并输入密码</h2>
+          <h2>输入账号与密码</h2>
           <div className="field">
-            <label>选择业务员</label>
-            <Select ariaLabel="选择业务员"
-                    value={pick === '' ? '' : String(pick)}
-                    options={list.map(s => ({ value: String(s.id), label: s.phone ? `${s.name}(${s.phone})` : s.name }))}
-                    onChange={v => pickById(v ? Number(v) : '')}
-                    placeholder={list.length ? '请选择业务员…' : '加载业务员列表…'}
-                    disabled={!list.length} />
+            <label>账号</label>
+            <input type="text" value={account} onChange={e => setAccount(e.target.value)}
+                   placeholder="姓名或手机号" autoComplete="username" autoFocus
+                   onKeyDown={e => { if (e.key === 'Enter') doLogin(); }} />
           </div>
-          {pick !== '' && (
-            <div className="field">
-              <label>密码</label>
-              <input type="password" value={pwd} onChange={e => setPwd(e.target.value)}
-                     placeholder="姓名拼音首字母 + <REDACTED_SUFFIX>(首字母大写)" autoComplete="off"
-                     onKeyDown={e => { if (e.key === 'Enter') doLogin(); }} />
-              <div className="hint">默认密码 = 姓名拼音首字母 + <REDACTED_SUFFIX>,首个字母大写(如 李明 → <REDACTED_PASSWORD>)</div>
-            </div>
-          )}
-          <button className="btn" onClick={doLogin} disabled={busy || !list.length}>登录</button>
+          <div className="field">
+            <label>密码</label>
+            <input type="password" value={pwd} onChange={e => setPwd(e.target.value)}
+                   placeholder="请输入密码" autoComplete="current-password"
+                   onKeyDown={e => { if (e.key === 'Enter') doLogin(); }} />
+          </div>
+          <button className="btn" onClick={doLogin} disabled={busy || !canSubmit}>登录</button>
           <div className="divider">其他登录方式</div>
           <button className="wecom-icon" title="企业微信登录(即将开通)" aria-label="企业微信登录(即将开通)"
                   disabled onClick={() => {}}>

@@ -65,7 +65,7 @@ Python 静态服务(37161,`run-static.sh` 守护)仍随部署保留,仅作为局
 # 后端(需 Node 22+,监听 127.0.0.1:<REDACTED_PORT>)
 cd apps/server && node server.js
 
-# 前端 dev server(挂载于 /app/,代理 /api、/uploads → <REDACTED_PORT>)
+# 前端 dev server(挂载于 /app/,代理 /app/api → <REDACTED_PORT>)
 cd apps/admin && npm install && npm run dev
 # dev 访问:http://localhost:5173/app/
 ```
@@ -73,9 +73,11 @@ cd apps/admin && npm install && npm run dev
 首次启动会自动建库 + 幂等 seed(2 名业务员、4 项服务),
 并生成 `auth.secret` 写回 `config.json`(各环境密钥独立)。
 数据库在 `apps/server/data/lioncare.db`(不入库)。
+新建账号 / 清空密码的账号会在启动日志里打印一次随机初始密码。
 
-开发模式登录:登录后从活跃业务员列表中选择身份(HMAC 自签发 token,7 天有效);
-`POST /api/auth/wecom/login` 为企微登录骨架,当前返回 403「尚未开通」。
+登录方式:输入「账号(姓名或绑定手机号)+ 密码」。口令以 PBKDF2-SHA256 散列存储,
+同一账号连续失败 5 次锁定 15 分钟;不再提供公开的业务员列表接口。
+`POST /app/api/auth/wecom/login` 为企微登录骨架,当前返回 403「尚未开通」。
 
 ### 构建与部署到 <REDACTED_HOST>
 
@@ -88,8 +90,9 @@ cd apps/admin && npm install && npm run dev
 不同步远端数据库)→ 远端 config 合并 `paths.siteDist`(保留已生成的 `auth.secret`)
 → pm2 启动/重启服务 `lioncare-app`(端口 <REDACTED_PORT>)→ 健康检查。
 
-- 同一 Node 服务同时托管:官网 `dist/`(根路径,目录映射 index.html)、
-  admin SPA(`/app/`)、API(`/api`)、上传文件(`/uploads`)
+- 同一 Node 服务同时托管:官网 `dist/`(根路径,目录映射 index.html)
+  与业务系统(全部收敛在 `/app/` 前缀:`/app/` SPA、`/app/api/*` 接口)
+- 官网根路径不注册任何业务接口:`/api/*`、`/uploads/*` 访问返回 404
 - 局域网访问:`http://<REDACTED_HOST>:<REDACTED_PORT>/`(官网)与 `http://<REDACTED_HOST>:<REDACTED_PORT>/app/`(业务系统)
 - 线上访问:Cloudflare ingress 将 `<REDACTED_BACKEND>` 指向 <REDACTED_PORT> ——
   官网 `https://<REDACTED_BACKEND>/en/`、业务系统 `https://<REDACTED_BACKEND>/app/`

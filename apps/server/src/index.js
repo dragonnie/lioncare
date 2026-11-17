@@ -1,22 +1,25 @@
-// 服务入口:装配 HTTP 服务(API + 静态托管 + 鉴权中间件)
+// 服务入口:业务系统全部收敛在 /app 前缀下(/app/api、/app/assets、/app/),
+// 官网静态站只负责根路径,不再注册任何业务系统路由 ——
+// 因此 /api/*、/uploads/* 等子路径不会从官网根目录直接暴露。
 import { createServer } from 'node:http';
 import { loadConfig } from './config.js';
 import { openDb } from './db.js';
 import { verifyToken } from './auth.js';
 import { buildApiRouter, serveStatic } from './routes.js';
 import { json, httpError } from './router.js';
-import { dataDir, adminDistDir, siteDistDir, pathIn } from './util.js';
-import { existsSync, statSync, readFileSync } from 'node:fs';
-import { extname, join, dirname, basename } from 'node:path';
+import { dataDir, adminDistDir, siteDistDir, pathIn, APP_BASE } from './util.js';
+import { existsSync, statSync } from 'node:fs';
+import { extname, join } from 'node:path';
 
 export function startServer() {
   const config = loadConfig();
   const db = openDb(dataDir(config));
   const { router } = buildApiRouter(config);
 
+  // 无需 token 的接口(路由内部路径,不含 /app 前缀)
+  // 注意:/api/auth/salespeople 已移除 —— 它会把全体业务员的姓名与手机号公开给任何人
   const publicPaths = new Set([
     '/api/health',
-    '/api/auth/salespeople',
     '/api/auth/login',
     '/api/auth/wecom/login',
     '/api/lead',
@@ -28,8 +31,9 @@ export function startServer() {
     '.json': 'application/json; charset=utf-8', '.svg': 'image/svg+xml',
     '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg',
     '.webp': 'image/webp', '.ico': 'image/x-icon', '.txt': 'text/plain; charset=utf-8',
-    '.map': 'application/json',
+    '.map': 'application/json', '.woff': 'font/woff', '.woff2': 'font/woff2',
   };
+  const mimeOf = file => MIME[extname(file).toLowerCase()] ?? 'application/octet-stream';
 
   const server = createServer((req, res) => {
     handle(req, res).catch(err => {
@@ -44,15 +48,29 @@ export function startServer() {
     const path = decodeURIComponent(url.pathname);
     const method = req.method.toUpperCase();
 
-    // ---------------- API ----------------
-    if (path.startsWith('/api/')) {
+    // /app → /app/(保持相对路径正确)
+    if (path === APP_BASE) {
+      res.writeHead(308, { Location: `${APP_BASE}/` });
+      res.end();
+      return;
+    }
+    if (path.startsWith(`${APP_BASE}/`)) {
+      return handleApp(req, res, path.slice(APP_BASE.length), url, method);
+    }
+    return handleSite(res, path, method);
+  }
+
+  /* ---------------- 业务系统:/app/* ---------------- */
+  async function handleApp(req, res, inner, url, method) {
+    // ---- /app/api/* ----
+    if (inner.startsWith('/api/')) {
       if (!['GET', 'POST', 'PUT', 'DELETE'].includes(method))
         return httpError(res, 405, 'bad_request', '不支持的请求方法');
-      const m = router.match(method, path);
+      const m = router.match(method, inner);
       if (!m) return httpError(res, 404, 'not_found', '接口不存在');
 
-      const ctx = { req, res, params: m.params, query: url.searchParams, db, config };
-      if (!publicPaths.has(path)) {
+      const ctx = { req, res, params: m.params, query: url.searchParams, db, config, ip: clientIp(req) };
+      if (!publicPaths.has(inner)) {
         const token = (req.headers.authorization ?? '').replace(/^Bearer\s+/i, '');
         const payload = verifyToken(token, config.auth.secret);
         if (!payload) return httpError(res, 401, 'unauthorized', '登录已失效,请重新登录');
@@ -64,7 +82,9 @@ export function startServer() {
         ctx.sp = sp;
       }
       if (method === 'POST' || method === 'PUT') {
-        ctx.body = await readJsonBody(req, res);
+        // 二维码上传走 base64 JSON,单独放宽上限
+        const limit = /^\/api\/salespeople\/[^/]+\/wecom-qr$/.test(inner) ? 4 * 1024 * 1024 : 1024 * 1024;
+        ctx.body = await readJsonBody(req, res, limit);
         if (req._bodyRejected) return; // readJsonBody 已应答
       }
       return m.handler(ctx);
@@ -73,69 +93,73 @@ export function startServer() {
     if (method !== 'GET' && method !== 'HEAD')
       return httpError(res, 405, 'bad_request', '不支持的请求方法');
 
-    // ---------------- /uploads(二维码等用户文件)----------------
-    if (path.startsWith('/uploads/')) {
-      const root = join(dataDir(config), 'uploads');
-      const file = pathIn(root, path.slice('/uploads/'.length));
-      if (!file || !existsSync(file)) return httpError(res, 404, 'not_found', '文件不存在');
-      const mime = MIME[extname(file).toLowerCase()] ?? 'application/octet-stream';
-      res.writeHead(200, { 'Content-Type': mime, 'Cache-Control': 'no-store' });
-      res.end(readFileSync(file));
-      return;
-    }
+    // ---- /app/assets/* 与 /app/ (SPA 构建产物) ----
+    const distRoot = adminDistDir(config);
+    if (!existsSync(join(distRoot, 'index.html')))
+      return httpError(res, 404, 'not_found', '业务系统前端尚未构建(apps/admin/dist 不存在)');
 
-    // ---------------- /app:业务系统 admin SPA(挂在官网同域子路径下)----------------
-    if (path === '/app' || path === '/app/' || path.startsWith('/app/')) {
-      if (method !== 'GET' && method !== 'HEAD')
-        return httpError(res, 405, 'bad_request', '不支持的请求方法');
-      const distRoot = adminDistDir(config);
-      if (!existsSync(join(distRoot, 'index.html')))
-        return httpError(res, 404, 'not_found', '业务系统前端尚未构建(apps/admin/dist 不存在)');
-      // /app → index.html;/app/assets/... → 对应文件;其余路径 SPA fallback
-      const rel = (path === '/app' || path === '/app/') ? 'index.html' : path.slice('/app/'.length);
-      const file = pathIn(distRoot, rel);
-      if (file && existsSync(file))
-        return serveStatic(res, file, MIME[extname(file).toLowerCase()] ?? 'application/octet-stream');
-      return serveStatic(res, join(distRoot, 'index.html'), MIME['.html']);
-    }
+    if (inner === '/' || inner === '/index.html')
+      return serveStatic(res, join(distRoot, 'index.html'), MIME['.html'], 'no-store');
 
-    // ---------------- 官网静态站(Astro dist,根路径;未命中返回 404)----------------
-    {
-      const siteRoot = siteDistDir(config);
-      if (existsSync(join(siteRoot, 'index.html'))) {
-        if (method !== 'GET' && method !== 'HEAD')
-          return httpError(res, 405, 'bad_request', '不支持的请求方法');
-        const rel = path === '/' ? 'index.html' : path.slice(1);
-        let file = pathIn(siteRoot, rel);
-        // 目录路径(/、/en/、/zh/)映射到该目录的 index.html
-        if (file && existsSync(file) && statSync(file).isDirectory())
-          file = join(file, 'index.html');
-        if (file && existsSync(file))
-          return serveStatic(res, file, MIME[extname(file).toLowerCase()] ?? 'application/octet-stream');
-        return httpError(res, 404, 'not_found', '页面不存在');
-      }
+    // 只服务真实存在的构建产物;前端用 hash 路由,不需要 SPA fallback,
+    // 因此 /app/任意路径 一律 404,不再返回应用外壳。
+    const file = pathIn(distRoot, inner.slice(1));
+    if (file && existsSync(file) && statSync(file).isFile()) {
+      const immutable = inner.startsWith('/assets/');
+      return serveStatic(res, file, mimeOf(file), immutable ? 'immutable' : undefined);
     }
+    return httpError(res, 404, 'not_found', '资源不存在');
+  }
 
-    // 兜底:官网与 admin dist 都不存在
-    return httpError(res, 404, 'not_found', '静态资源不可用(缺少官网 dist 与 apps/admin/dist)');
+  /* ---------------- 官网静态站:根路径 ---------------- */
+  function handleSite(res, path, method) {
+    if (method !== 'GET' && method !== 'HEAD')
+      return httpError(res, 405, 'bad_request', '不支持的请求方法');
+
+    const siteRoot = siteDistDir(config);
+    if (!existsSync(join(siteRoot, 'index.html')))
+      return httpError(res, 404, 'not_found', '静态资源不可用(缺少官网 dist)');
+
+    const rel = path === '/' ? 'index.html' : path.slice(1);
+    let file = pathIn(siteRoot, rel);
+    // 目录路径(/、/en/、/zh/)映射到该目录的 index.html
+    if (file && existsSync(file) && statSync(file).isDirectory())
+      file = join(file, 'index.html');
+    if (file && existsSync(file) && statSync(file).isFile())
+      return serveStatic(res, file, mimeOf(file));
+
+    // 未命中:官网范围内 404(/api、/uploads 等业务路径不会落在这里)
+    return httpError(res, 404, 'not_found', '页面不存在');
   }
 
   server.listen(config.port, config.host ?? '127.0.0.1', () => {
     console.log(`[lioncare-app] listening on http://${config.host ?? '127.0.0.1'}:${config.port}`);
+    console.log(`[lioncare-app] 业务系统统一入口 ${APP_BASE}/ (API 在 ${APP_BASE}/api, 官网根路径不含业务路由)`);
   });
   server.on('clientError', (_err, socket) => socket.end('HTTP/1.1 400 Bad Request\r\n\r\n'));
   return server;
 }
 
-// 读取 JSON body(限 1MB);非法/过大时在 res 上应答 400 并置 req._bodyRejected
-function readJsonBody(req, res) {
+// 取客户端 IP:Cloudflare(含 Tunnel)会写 cf-connecting-ip;其次 x-forwarded-for
+function clientIp(req) {
+  const h = req.headers ?? {};
+  const cf = h['cf-connecting-ip'];
+  if (cf) return String(Array.isArray(cf) ? cf[0] : cf);
+  const xf = h['x-forwarded-for'];
+  if (xf) return String(Array.isArray(xf) ? xf[0] : xf).split(',')[0].trim();
+  return req.socket?.remoteAddress ?? '';
+}
+
+// 读取 JSON body;非法/过大时在 res 上应答 400 并置 req._bodyRejected
+function readJsonBody(req, res, limit = 1024 * 1024) {
   const chunks = [];
   let size = 0;
   return new Promise(resolve => {
     req.on('data', c => {
+      if (req._bodyRejected) return; // 已应答,忽略后续数据块(避免重复写响应头)
       size += c.length;
-      if (size > 1024 * 1024) {
-        httpError(res, 400, 'bad_request', '请求体过大(限 1MB)');
+      if (size > limit) {
+        httpError(res, 400, 'bad_request', `请求体过大(限 ${Math.round(limit / 1024 / 1024)}MB)`);
         req._bodyRejected = true;
         req.resume();
         return;
@@ -143,6 +167,7 @@ function readJsonBody(req, res) {
       chunks.push(c);
     });
     req.on('end', () => {
+      if (req._bodyRejected) return resolve(undefined);
       if (!chunks.length) return resolve({});
       try {
         resolve(JSON.parse(Buffer.concat(chunks).toString('utf8')));

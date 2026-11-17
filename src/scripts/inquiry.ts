@@ -2,7 +2,7 @@ import type { InquiryFormData } from '../data/schema';
 import { showInquiryToast } from './toast';
 
 /**
- * 官网「很感兴趣」表单:POST /api/lead(与 /app/ 后台同一服务,公开无鉴权,渠道固定「官网」)。
+ * 官网「很感兴趣」表单:POST /app/api/lead(业务系统统一挂在 /app 前缀下,公开无鉴权,渠道固定「官网」)。
  * 核验口径与后台业务员「用户登记」一致:称谓/手机号必填、手机号格式、手机号防重;
  * 前端拦截(友好提示 + 聚焦字段)与后台核验双保险。
  * 提示形式:校验错误 → 当页内联提示(聚焦对应输入框);
@@ -13,7 +13,7 @@ import { showInquiryToast } from './toast';
  * 会员与费用页尾部的内联登记表单(#inquiry-form-inline / #inquiry-form-inline__msg,无邮箱字段)。
  */
 
-const PHONE_RE = /^[+\d][\d\s-]{5,20}$/; // 与后台 /api/lead 校验保持一致
+const PHONE_RE = /^[+\d][\d\s-]{5,20}$/; // 与后台 /app/api/lead 校验保持一致
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export function initInquiryForm(f: InquiryFormData, locale: 'zh' | 'en'): void {
@@ -99,7 +99,7 @@ export function initInquiryForm(f: InquiryFormData, locale: 'zh' | 'en'): void {
     const data: Record<string, string> = { name, phone };
     if (email) data.email = email;
     try {
-      const res = await fetch('/api/lead', {
+      const res = await fetch('/app/api/lead', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(data),
