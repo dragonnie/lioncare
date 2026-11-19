@@ -1,0 +1,154 @@
+---
+// 底部 Cookie 同意面板
+// - 服务端渲染即带 hidden：无 JS 用户永远看不到、不会被卡住
+// - 文案全部来自 data/cookie.ts（不要在此改文案）
+// - 行为契约见文件内脚本注释
+import type { Locale } from '../utils/i18n';
+import { cookie } from '../data/cookie';
+
+const { locale } = Astro.props as { locale: Locale };
+const t = cookie[locale].banner;
+---
+
+<div
+  id="cookie-consent"
+  class="cookie-consent"
+  role="region"
+  aria-label={t.title}
+  data-sr-saved={t.saved}
+  hidden
+>
+  <button
+    type="button"
+    class="cookie-consent__close"
+    data-cookie-close
+    aria-label={t.close}
+  >✕</button>
+
+  <h2 class="cookie-consent__title">{t.title}</h2>
+  <p class="cookie-consent__body">{t.body}</p>
+
+  <p class="cookie-consent__policy">
+    <a href={`/${locale}/cookies/`} data-cookie-policy>{t.policyLink}</a>
+  </p>
+
+  <div class="cookie-consent__actions">
+    <button
+      type="button"
+      class="btn btn--primary cookie-consent__btn"
+      data-cookie-choice="all"
+    >{t.acceptAll}</button>
+    <button
+      type="button"
+      class="btn btn--ghost cookie-consent__btn"
+      data-cookie-choice="necessary"
+    >{t.necessaryOnly}</button>
+  </div>
+
+  <p class="cookie-consent__sr" data-cookie-sr aria-hidden="true"></p>
+</div>
+
+<script>
+  const COOKIE_KEY = 'lioncare-cookie-consent';
+  const COOKIE_VERSION = 1;
+  const COOKIE_TTL_MS = 180 * 86400 * 1000; // 180 天
+  const SHOW_DELAY_MS = 1200;
+
+  (function () {
+    const root = document.getElementById('cookie-consent');
+    if (!root) return;
+
+    let closeTimer = 0;
+    let hideTimer = 0;
+
+    function readConsent() {
+      try {
+        const raw = localStorage.getItem(COOKIE_KEY);
+        if (!raw) return null;
+        const data = JSON.parse(raw);
+        if (
+          data &&
+          data.v === COOKIE_VERSION &&
+          (data.choice === 'all' || data.choice === 'necessary') &&
+          typeof data.ts === 'number' &&
+          Date.now() - data.ts < COOKIE_TTL_MS
+        ) {
+          return data;
+        }
+      } catch {
+        /* 损坏的 JSON 或私有模式异常：按未选择处理 */
+      }
+      return null;
+    }
+
+    function writeConsent(choice) {
+      try {
+        localStorage.setItem(
+          COOKIE_KEY,
+          JSON.stringify({ v: COOKIE_VERSION, choice, ts: Date.now() })
+        );
+      } catch {
+        /* Safari 隐私模式会抛异常 —— 无法持久化时静默降级，面板下次仍会询问 */
+      }
+    }
+
+    function hide() {
+      root.classList.add('is-leaving');
+      hideTimer = window.setTimeout(() => {
+        root.hidden = true;
+        root.classList.remove('is-leaving');
+      }, 240);
+    }
+
+    function show() {
+      root.hidden = false;
+      requestAnimationFrame(() => root.classList.add('is-visible'));
+    }
+
+    function choose(choice) {
+      writeConsent(choice);
+      const sr = root.querySelector('[data-cookie-sr]');
+      if (sr) sr.textContent = root.dataset.srSaved || '';
+      hide();
+      window.dispatchEvent(
+        new CustomEvent('cookie-consent', { detail: { choice } })
+      );
+    }
+
+    function wire() {
+      root.querySelectorAll('[data-cookie-choice]').forEach((btn) => {
+        btn.addEventListener('click', () =>
+          choose(btn.getAttribute('data-cookie-choice') || 'necessary')
+        );
+      });
+      const close = root.querySelector('[data-cookie-close]');
+      if (close) close.addEventListener('click', () => choose('necessary'));
+
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && !root.hidden && !root.classList.contains('is-leaving')) {
+          choose('necessary');
+        }
+      });
+
+      // 页脚「Cookie 设置」入口：重新打开面板（不刷新）
+      document.querySelectorAll('[data-cookie-settings]').forEach((el) => {
+        el.addEventListener('click', () => {
+          if (root.hidden) show();
+          else {
+            // 已打开则滚动/聚焦到面板，便于键盘用户
+            root.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            const primary = root.querySelector('[data-cookie-choice]');
+            if (primary) primary.focus();
+          }
+        });
+      });
+    }
+
+    // 只有「无有效选择」时才显示
+    if (!readConsent()) {
+      closeTimer = window.setTimeout(show, SHOW_DELAY_MS);
+    }
+
+    wire();
+  })();
+</script>

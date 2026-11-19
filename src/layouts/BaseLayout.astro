@@ -2,9 +2,12 @@
 import '../styles/global.css';
 import '../styles/chrome.css';
 import '../styles/sections.css';
+import '../styles/cookie.css';
 import LocaleSwitcher from '../components/LocaleSwitcher.astro';
+import CookieConsent from '../components/CookieConsent.astro';
 import { site as siteData } from '../data/site';
 import { navigation } from '../data/nav';
+import { cookie as cookieCopy } from '../data/cookie';
 import { locales, switchLocaleHref, isSameLocale, type Locale } from '../utils/i18n';
 
 interface Props {
@@ -25,6 +28,7 @@ const ogImage = Astro.site ? new URL('/icons/icon-512.png', Astro.site) : null;
 const site = siteData[locale];
 const footerNav = navigation[locale].items;
 const siteSlogan = siteData[locale].slogan;
+const cookieBanner = cookieCopy[locale].banner;
 
 /** 页脚次要语言入口：纯文本链接 */
 const FOOTER_LANG_LABEL: Record<Locale, string> = { zh: '中文', en: 'English' };
@@ -128,6 +132,7 @@ const pathname = Astro.url.pathname;
           {footerNav.map((item) => (
             <a href={`/${locale}${item.href}`}>{item.label}</a>
           ))}
+          <a href={`/${locale}/cookies/`}>{cookieBanner.policyLink}</a>
         </nav>
       </div>
       <div class="container site-footer__base">
@@ -151,8 +156,13 @@ const pathname = Astro.url.pathname;
           }
         </p>
         <p>{site.legalName} · {site.location}</p>
+        <p class="site-footer__cookie">
+          <button type="button" data-cookie-settings>{cookieBanner.settingsLink}</button>
+        </p>
       </div>
     </footer>
+
+    <CookieConsent locale={locale} />
 
     <!-- 入场动效：全站统一挂载。此前仅首页有该脚本，内页 [data-reveal]
          内容需等 3 秒兜底才显示，造成明显空白 -->

@@ -1,0 +1,53 @@
+---
+import BaseLayout from '../../../layouts/BaseLayout.astro';
+import SiteNav from '../../../components/SiteNav.astro';
+import { cookie, site } from '../../../data';
+
+const locale = 'zh' as const;
+const p = cookie[locale].policy;
+const b = cookie[locale].banner;
+const brand = site[locale];
+---
+
+<BaseLayout locale={locale} title={`${brand.name} — ${p.title}`} description={p.lead}>
+  <SiteNav slot="nav" locale={locale} />
+
+  <!-- 页头 -->
+  <section class="section section--dark grain">
+    <div class="container container--wide" style="max-width:var(--container-narrow)">
+      <p class="eyebrow"><span class="eyebrow__line"></span>{b.settingsLink}</p>
+      <h1 class="section__title">{p.title}<br /><span class="section__en" lang="en">{p.englishTitle}</span></h1>
+      <p class="section__lede">{p.lead}</p>
+      <p class="cookie-policy__updated"><span class="cookie-policy__updated-label">{p.updatedLabel}</span>{p.updated}</p>
+    </div>
+  </section>
+
+  <!-- 正文 -->
+  <section class="section cookie-policy">
+    <div class="container container--narrow">
+      <div class="cookie-policy__body" data-reveal>
+        {p.sections.map((sec, i) => (
+          <article class="cookie-policy__item">
+            <h2 class="cookie-policy__heading">
+              <span class="cookie-policy__num">{String(i + 1).padStart(2, '0')}</span>
+              {sec.heading}
+            </h2>
+            {sec.paragraphs?.map((para) => <p class="cookie-policy__para">{para}</p>)}
+            {sec.list && (
+              <ul class="cookie-policy__list">
+                {sec.list.map((li) => <li>{li}</li>)}
+              </ul>
+            )}
+          </article>
+        ))}
+      </div>
+
+      <div class="cookie-policy__actions">
+        <button type="button" class="btn btn--primary" data-cookie-settings>{b.settingsLink}</button>
+        <a class="btn btn--ghost" href={`/${locale}/`}>{p.backHome}</a>
+      </div>
+
+      <p class="cookie-policy__contact">{p.contactLabel}</p>
+    </div>
+  </section>
+</BaseLayout>

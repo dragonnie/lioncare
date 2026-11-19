@@ -11,6 +11,7 @@ import network from './network';
 import team from './team';
 import contact from './contact';
 import inquiry from './inquiry';
+import cookie from './cookie';
 
 export const data = {
   site,
@@ -23,6 +24,7 @@ export const data = {
   team,
   contact,
   inquiry,
+  cookie,
 };
 
 export { default as site } from './site';
@@ -35,5 +37,6 @@ export { default as network } from './network';
 export { default as team } from './team';
 export { default as contact } from './contact';
 export { default as inquiry } from './inquiry';
+export { default as cookie } from './cookie';
 
 export * from './schema';

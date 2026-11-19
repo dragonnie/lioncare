@@ -1,0 +1,275 @@
+/* ==========================================================================
+   Cookie 同意面板 + Cookie 政策页
+   只引用 tokens.css 的既有令牌；新增的 --z-cookie 在 tokens.css 里
+   ========================================================================== */
+
+/* ---------- 同意面板：底部固定卡片 ---------- */
+.cookie-consent {
+  position: fixed;
+  z-index: var(--z-cookie);
+  inset-inline-start: var(--space-4);
+  bottom: var(--space-4);
+  max-width: min(440px, calc(100vw - var(--space-8)));
+  background: var(--color-surface);
+  border: 1px solid var(--color-gold-200);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-lg);
+  padding: var(--space-5) var(--space-5) var(--space-5);
+  /* 入场：默认隐藏位移，.is-visible 时归位 */
+  opacity: 0;
+  transform: translateY(12px);
+  transition:
+    opacity var(--duration-base) var(--ease-out-expo),
+    transform var(--duration-base) var(--ease-out-expo);
+}
+
+.cookie-consent.is-visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.cookie-consent.is-leaving {
+  opacity: 0;
+  transform: translateY(12px);
+  transition:
+    opacity var(--duration-fast) ease,
+    transform var(--duration-fast) ease;
+}
+
+.cookie-consent[hidden] {
+  display: none;
+}
+
+.cookie-consent__title {
+  font-family: var(--font-serif);
+  font-size: var(--text-lg);
+  font-weight: var(--weight-semibold);
+  color: var(--color-text);
+  margin: 0 0 var(--space-2);
+  padding-right: 2rem;
+}
+
+.cookie-consent__body {
+  font-size: var(--text-sm);
+  line-height: 1.65;
+  color: var(--color-text-secondary);
+  margin: 0 0 var(--space-3);
+}
+
+.cookie-consent__policy {
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
+  margin: 0 0 var(--space-4);
+}
+
+.cookie-consent__policy a {
+  color: var(--color-gold-700);
+  font-weight: var(--weight-medium);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.cookie-consent__actions {
+  display: flex;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}
+
+.cookie-consent__actions .btn {
+  flex: 1 1 auto;
+  min-width: 110px;
+}
+
+.cookie-consent__close {
+  position: absolute;
+  inset-inline-end: var(--space-3);
+  top: var(--space-3);
+  width: 32px;
+  height: 32px;
+  display: grid;
+  place-items: center;
+  border: none;
+  background: transparent;
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  transition: color var(--duration-fast) ease, background var(--duration-fast) ease;
+}
+
+.cookie-consent__close:hover {
+  color: var(--color-text);
+  background: var(--color-neutral-200);
+}
+
+.cookie-consent__sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* 移动端：贴底抽屉 */
+@media (max-width: 640px) {
+  .cookie-consent {
+    inset-inline-start: 0;
+    inset-inline-end: 0;
+    bottom: 0;
+    max-width: none;
+    width: 100%;
+    border-radius: var(--radius-xl) var(--radius-xl) 0 0;
+    border-inline: none;
+    border-bottom: none;
+    padding-bottom: calc(var(--space-5) + env(safe-area-inset-bottom));
+  }
+}
+
+/* 动效降级：不位移，直接淡入 */
+@media (prefers-reduced-motion: reduce) {
+  .cookie-consent {
+    transform: none;
+    transition: opacity var(--duration-fast) ease;
+  }
+  .cookie-consent.is-visible {
+    transform: none;
+  }
+}
+
+/* ---------- 政策页 ---------- */
+.cookie-policy__updated {
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--space-2);
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
+  margin: var(--space-3) 0 0;
+}
+
+.cookie-policy__updated-label {
+  letter-spacing: var(--tracking-caps);
+  text-transform: uppercase;
+  color: var(--color-gold-700);
+}
+
+.cookie-policy {
+  scroll-margin-top: 4rem;
+}
+
+.cookie-policy .container--narrow {
+  max-width: var(--container-narrow);
+}
+
+.cookie-policy__body {
+  max-width: 72ch;
+}
+
+.cookie-policy__item {
+  padding-block: var(--space-4);
+  border-bottom: 1px solid var(--color-neutral-200);
+}
+
+.cookie-policy__item:last-child {
+  border-bottom: none;
+}
+
+.cookie-policy__heading {
+  font-family: var(--font-serif);
+  font-size: var(--text-xl);
+  font-weight: var(--weight-semibold);
+  color: var(--color-text);
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-3);
+  margin: 0 0 var(--space-3);
+}
+
+.cookie-policy__num {
+  font-family: var(--font-serif-en);
+  font-size: var(--text-sm);
+  color: var(--color-gold-700);
+  letter-spacing: 0.06em;
+}
+
+.cookie-policy__para {
+  font-size: var(--text-base);
+  line-height: 1.75;
+  color: var(--color-text);
+  margin: 0 0 var(--space-3);
+}
+
+.cookie-policy__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-3);
+}
+
+.cookie-policy__list li {
+  position: relative;
+  padding-inline-start: 1.75rem;
+  font-size: var(--text-base);
+  line-height: 1.7;
+  color: var(--color-text);
+}
+
+.cookie-policy__list li::before {
+  content: "";
+  position: absolute;
+  inset-inline-start: 0;
+  top: 0.62em;
+  width: 0.5rem;
+  height: 1px;
+  background: var(--color-gold-600);
+}
+
+.cookie-policy__actions {
+  display: flex;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+  margin-top: var(--space-5);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--color-neutral-200);
+}
+
+.cookie-policy__contact {
+  margin: var(--space-4) 0 0;
+  font-size: var(--text-sm);
+  color: var(--color-text-secondary);
+  line-height: 1.7;
+}
+
+/* ---------- 页脚入口 ---------- */
+.site-footer__cookie {
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  align-items: center;
+}
+
+.site-footer__cookie button {
+  border: none;
+  background: transparent;
+  padding: 0;
+  font: inherit;
+  color: var(--color-gold-700);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+
+.site-footer__cookie a {
+  color: var(--color-gold-700);
+  text-decoration: none;
+  font-weight: var(--weight-medium);
+}
+
+.site-footer__cookie a:hover {
+  text-decoration: underline;
+}

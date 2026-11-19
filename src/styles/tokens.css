@@ -181,6 +181,7 @@
   --z-header: 100;
   --z-nav-panel: 150;
   --z-overlay: 200;
+  --z-cookie: 300;
 
   /* ---------- 规则线（金线是本站的签名元素） ---------- */
   --rule-hairline: 1px solid var(--color-border);
