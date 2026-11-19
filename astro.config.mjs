@@ -5,7 +5,7 @@ import cloudflare from "@astrojs/cloudflare";
 
 // https://astro.build/config
 export default defineConfig({
-  site: 'https://www.lioncare.sg',
+  site: 'https://www.bwell.com.sg',
 
   i18n: {
     defaultLocale: 'zh',

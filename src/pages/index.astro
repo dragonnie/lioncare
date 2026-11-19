@@ -1,5 +1,7 @@
 ---
 // 根路径 -> /en/（meta refresh + 脚本兜底，静态托管友好）
+// canonical 由 Astro.site 统一生成，避免硬编码部署域名
+const canonical = new URL('/en/', Astro.site ?? Astro.url);
 ---
 
 <!doctype html>
@@ -12,7 +14,7 @@
     <link rel="icon" href="/favicon.ico?v=20261116" sizes="any" />
     <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png?v=20261116" />
     <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=20261116" />
-    <link rel="canonical" href="https://www.lioncare.sg/en/" />
+    <link rel="canonical" href={canonical} />
     <script is:inline>
       location.replace('/en/');
     </script>
