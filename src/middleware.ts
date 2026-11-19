@@ -1,15 +1,50 @@
 import { defineMiddleware } from 'astro:middleware';
 
 /**
- * 开发期专用：为 <script src="/src/styles/*.css"> 追加时间戳。
+ * 业务管理系统后端地址。
  *
- * 背景：dev 服务经 Cloudflare 隧道（lioncare-dev.ndltech.top）暴露时，Cloudflare
- * 会把 .css 静态资源按 max-age=14400 缓存（忽略来源的 Cache-Control: no-cache），
- * 于是改完样式后浏览器仍执行旧的 CSS 模块，看起来像「改动没生效」。
- * 每次 HTML 响应把样式模块 URL 换成新 key，可强制拿到最新 CSS。
- * 生产构建不经过此逻辑（仅 dev 生效）。
+ * 必须使用 Cloudflare 已代理（橙云）的主机名，而非裸源站 IP。
+ * Cloudflare Workers 不允许直接 fetch 裸源站 IP（会返回 1003）。
+ * <REDACTED_BACKEND> 已通过 Cloudflare Tunnel 指向远程 <REDACTED_PORT>，且为橙云域名，
+ * Worker 访问它完全在 Cloudflare 内部路由，不会 1003。
+ * 所有 /app/* 请求（登录页、订单、团队、服务、/app/api/* 接口等）均代理至此。
  */
-export const onRequest = defineMiddleware(async (_context, next) => {
+const APP_BACKEND = 'https://<REDACTED_BACKEND>';
+
+export const onRequest = defineMiddleware(async (context, next) => {
+  const { request } = context;
+  const url = new URL(request.url);
+
+  // 将 /app* 代理到业务管理系统后端（/app/ 首页 + /app/* 子路径 + /app/api/* 接口）
+  if (url.pathname === '/app' || url.pathname.startsWith('/app/')) {
+    const target = new URL(url.pathname + url.search, APP_BACKEND);
+    const init: RequestInit = { method: request.method, headers: {} as Record<string, string> };
+    if (request.method !== 'GET' && request.method !== 'HEAD') {
+      init.body = request.body;
+    }
+    // 转发请求头，剔除 hop-by-hop 与由 Cloudflare 自行设置的 Host / content-length
+    for (const [key, value] of request.headers.entries()) {
+      const lower = key.toLowerCase();
+      if (lower === 'host' || lower === 'content-length') continue;
+      init.headers[lower] = value;
+    }
+    try {
+      const upstream = await fetch(target.toString(), init);
+      const headers = new Headers(upstream.headers);
+      headers.delete('content-length');
+      return new Response(upstream.body, {
+        status: upstream.status,
+        statusText: upstream.statusText,
+        headers,
+      });
+    } catch {
+      return new Response(
+        JSON.stringify({ error: 'backend_unreachable', message: '业务系统暂时不可用，请稍后再试' }),
+        { status: 502, headers: { 'content-type': 'application/json; charset=utf-8' } },
+      );
+    }
+  }
+
   const response = await next();
   if (!import.meta.env.DEV) return response;
 
