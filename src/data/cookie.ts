@@ -12,11 +12,11 @@ export interface CookieBannerCopy {
   acceptAll: string;
   /** 次按钮：仅必要 */
   necessaryOnly: string;
-  /** 内联链接：查看政策 */
+  /** 次按钮旁的内联链接：查看完整政策（在弹窗内展开） */
   policyLink: string;
   /** 关闭按钮的无障碍标签 */
   close: string;
-  /** 页脚入口文案（重新打开面板） */
+  /** 页脚入口文案（重新打开弹窗） */
   settingsLink: string;
   /** 已选择后的 aria-live 播报 */
   saved: string;
@@ -36,7 +36,8 @@ export interface CookiePolicyCopy {
   updated: string;
   sections: CookiePolicySection[];
   contactLabel: string;
-  backHome: string;
+  /** 「联系我们」链接指向的站内路径（含 locale 前缀由页面层拼接） */
+  contactHref: string;
 }
 
 export interface CookieCopy {
@@ -109,7 +110,7 @@ export const cookie: { zh: CookieCopy; en: CookieCopy } = {
         },
       ],
       contactLabel: '如对本政策有疑问，请通过「联系我们」页面的方式与我们沟通。',
-      backHome: '返回首页',
+      contactHref: '/contact/',
     },
   },
 
@@ -177,7 +178,7 @@ export const cookie: { zh: CookieCopy; en: CookieCopy } = {
         },
       ],
       contactLabel: 'For any question about this policy, please reach us through the contact page.',
-      backHome: 'Back to home',
+      contactHref: '/contact/',
     },
   },
 };

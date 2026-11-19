@@ -1,5 +1,5 @@
 ---
-// 底部 Cookie 同意面板
+// Cookie 同意大模组：居中弹窗，完整政策内容内嵌可滚动视窗
 // - 服务端渲染即带 hidden：无 JS 用户永远看不到、不会被卡住
 // - 文案全部来自 data/cookie.ts（不要在此改文案）
 // - 行为契约见文件内脚本注释
@@ -7,45 +7,81 @@ import type { Locale } from '../utils/i18n';
 import { cookie } from '../data/cookie';
 
 const { locale } = Astro.props as { locale: Locale };
-const t = cookie[locale].banner;
+const b = cookie[locale].banner;
+const p = cookie[locale].policy;
 ---
 
-<div
-  id="cookie-consent"
-  class="cookie-consent"
-  role="region"
-  aria-label={t.title}
-  data-sr-saved={t.saved}
-  hidden
->
-  <button
-    type="button"
-    class="cookie-consent__close"
-    data-cookie-close
-    aria-label={t.close}
-  >✕</button>
+<div id="cookie-consent" class="cookie-consent" data-sr-saved={b.saved} hidden>
+  <div class="cookie-consent__overlay" data-cookie-overlay></div>
 
-  <h2 class="cookie-consent__title">{t.title}</h2>
-  <p class="cookie-consent__body">{t.body}</p>
-
-  <p class="cookie-consent__policy">
-    <a href={`/${locale}/cookies/`} data-cookie-policy>{t.policyLink}</a>
-  </p>
-
-  <div class="cookie-consent__actions">
+  <div
+    class="cookie-consent__dialog"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="cookie-consent-title"
+  >
     <button
       type="button"
-      class="btn btn--primary cookie-consent__btn"
-      data-cookie-choice="all"
-    >{t.acceptAll}</button>
-    <button
-      type="button"
-      class="btn btn--ghost cookie-consent__btn"
-      data-cookie-choice="necessary"
-    >{t.necessaryOnly}</button>
+      class="cookie-consent__close"
+      data-cookie-close
+      aria-label={b.close}
+    >✕</button>
+
+    <header class="cookie-consent__head">
+      <h2 class="cookie-consent__title" id="cookie-consent-title">{b.title}</h2>
+      <p class="cookie-consent__body">{b.body}</p>
+    </header>
+
+    <!-- 完整政策：内容区内部滚动的视窗（含更新时间与「最后更新」） -->
+    <div class="cookie-consent__scroll" data-cookie-scroll>
+      <div class="cookie-consent__policy">
+        <p class="cookie-policy__updated">
+          <span class="cookie-policy__updated-label">{p.updatedLabel}</span>
+          {p.updated}
+        </p>
+
+        {p.sections.map((sec, i) => (
+          <article class="cookie-policy__item">
+            <h3 class="cookie-policy__heading">
+              <span class="cookie-policy__num" aria-hidden="true">{String(i + 1).padStart(2, '0')}</span>
+              {sec.heading}
+            </h3>
+            {sec.paragraphs?.map((para) => <p class="cookie-policy__para">{para}</p>)}
+            {sec.list && (
+              <ul class="cookie-policy__list">
+                {sec.list.map((li) => <li>{li}</li>)}
+              </ul>
+            )}
+          </article>
+        ))}
+
+        <p class="cookie-policy__contact">
+          {p.contactLabel}
+          <a href={`/${locale}${p.contactHref}`}>{locale === 'zh' ? '联系我们' : 'Contact us'}</a>
+        </p>
+      </div>
+    </div>
+
+    <footer class="cookie-consent__foot">
+      <div class="cookie-consent__actions">
+        <button
+          type="button"
+          class="btn btn--primary cookie-consent__btn"
+          data-cookie-choice="all"
+        >{b.acceptAll}</button>
+        <button
+          type="button"
+          class="btn btn--ghost cookie-consent__btn"
+          data-cookie-choice="necessary"
+        >{b.necessaryOnly}</button>
+      </div>
+      <p class="cookie-consent__hint">
+        <a href="#" data-cookie-policy>{b.policyLink}</a>
+      </p>
+    </footer>
+
+    <p class="cookie-consent__sr" data-cookie-sr aria-hidden="true"></p>
   </div>
-
-  <p class="cookie-consent__sr" data-cookie-sr aria-hidden="true"></p>
 </div>
 
 <script>
@@ -57,6 +93,10 @@ const t = cookie[locale].banner;
   (function () {
     const root = document.getElementById('cookie-consent');
     if (!root) return;
+
+    const dialog = root.querySelector('.cookie-consent__dialog');
+    const overlay = root.querySelector('[data-cookie-overlay]');
+    const scroll = root.querySelector('[data-cookie-scroll]');
 
     let closeTimer = 0;
     let hideTimer = 0;
@@ -88,8 +128,20 @@ const t = cookie[locale].banner;
           JSON.stringify({ v: COOKIE_VERSION, choice, ts: Date.now() })
         );
       } catch {
-        /* Safari 隐私模式会抛异常 —— 无法持久化时静默降级，面板下次仍会询问 */
+        /* Safari 隐私模式会抛异常 —— 无法持久化时静默降级，弹窗下次仍会询问 */
       }
+    }
+
+    function lockBody() {
+      document.body.style.overflow = 'hidden';
+      // 补偿滚动条宽度，避免内容横向跳动
+      const w = window.innerWidth - document.documentElement.clientWidth;
+      document.body.style.paddingRight = w > 0 ? `${w}px` : '';
+    }
+
+    function unlockBody() {
+      document.body.style.overflow = '';
+      document.body.style.paddingRight = '';
     }
 
     function hide() {
@@ -97,12 +149,21 @@ const t = cookie[locale].banner;
       hideTimer = window.setTimeout(() => {
         root.hidden = true;
         root.classList.remove('is-leaving');
+        unlockBody();
+        // 归还焦点到页脚入口（键盘用户不迷路）
+        const entry = document.querySelector('[data-cookie-settings]');
+        if (entry) entry.focus({ preventScroll: true });
       }, 240);
     }
 
     function show() {
       root.hidden = false;
+      lockBody();
+      if (scroll) scroll.scrollTop = 0;
       requestAnimationFrame(() => root.classList.add('is-visible'));
+      // 焦点进弹窗：主按钮
+      const primary = root.querySelector('[data-cookie-choice="all"]');
+      if (primary) primary.focus({ preventScroll: true });
     }
 
     function choose(choice) {
@@ -121,8 +182,20 @@ const t = cookie[locale].banner;
           choose(btn.getAttribute('data-cookie-choice') || 'necessary')
         );
       });
+
+      // ✕ 与遮罩点击：等同「仅必要」（关闭绝不等于同意）
       const close = root.querySelector('[data-cookie-close]');
       if (close) close.addEventListener('click', () => choose('necessary'));
+      if (overlay) overlay.addEventListener('click', () => choose('necessary'));
+
+      // 「查看完整政策」：政策已内嵌，点击滚到视窗顶部
+      const policyLink = root.querySelector('[data-cookie-policy]');
+      if (policyLink) {
+        policyLink.addEventListener('click', (e) => {
+          e.preventDefault();
+          if (scroll) scroll.scrollTo({ top: 0, behavior: 'smooth' });
+        });
+      }
 
       document.addEventListener('keydown', (e) => {
         if (e.key === 'Escape' && !root.hidden && !root.classList.contains('is-leaving')) {
@@ -130,16 +203,10 @@ const t = cookie[locale].banner;
         }
       });
 
-      // 页脚「Cookie 设置」入口：重新打开面板（不刷新）
+      // 页脚「Cookie 设置」入口：重新打开弹窗（不刷新）
       document.querySelectorAll('[data-cookie-settings]').forEach((el) => {
         el.addEventListener('click', () => {
           if (root.hidden) show();
-          else {
-            // 已打开则滚动/聚焦到面板，便于键盘用户
-            root.scrollIntoView({ behavior: 'smooth', block: 'center' });
-            const primary = root.querySelector('[data-cookie-choice]');
-            if (primary) primary.focus();
-          }
         });
       });
     }
