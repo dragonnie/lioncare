@@ -95,6 +95,11 @@
   padding: 0 var(--space-6);
 }
 
+/* 简略模式：隐藏政策内容 */
+.cookie-consent[data-state="minimal"] .cookie-consent__scroll {
+  display: none;
+}
+
 /* ---------- 政策正文（复用原政策页排版） ---------- */
 .cookie-policy__updated {
   display: inline-flex;
@@ -179,6 +184,70 @@
 }
 
 .cookie-policy__contact a {
+  color: var(--color-gold-700);
+  font-weight: var(--weight-medium);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+/* ---------- 收起按钮（完整模式下显示） ---------- */
+.cookie-consent__collapse {
+  position: absolute;
+  inset-inline-end: var(--space-6);
+  top: var(--space-3);
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: none;
+  background: var(--color-neutral-200);
+  color: var(--color-text);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  transition: background var(--duration-fast) ease, transform var(--duration-fast) ease;
+}
+
+.cookie-consent__collapse:hover {
+  background: var(--color-neutral-300);
+}
+
+.cookie-consent__collapse:focus-visible {
+  outline: 2px solid var(--color-gold-700);
+  outline-offset: 2px;
+}
+
+/* 图标：减号 */
+.cookie-consent__collapse-icon {
+  display: block;
+  width: 12px;
+  height: 2px;
+  background: currentColor;
+  border-radius: 1px;
+}
+
+/* 文字：小号 */
+.cookie-consent__collapse-text {
+  display: none;
+}
+
+/* 完整模式：收起按钮样式 */
+.cookie-consent[data-state="full"] .cookie-consent__collapse {
+  inset-inline-end: var(--space-6);
+  top: var(--space-3);
+  z-index: 2;
+}
+
+/* 完整模式：收起按钮图标旋转 */
+.cookie-consent[data-state="full"] .cookie-consent__collapse-icon {
+  transform: rotate(180deg);
+}
+
+/* 完整模式：显示收起按钮文字 */
+.cookie-consent[data-state="full"] .cookie-consent__collapse-text {
+  display: inline;
+  font-size: var(--text-xs);
   color: var(--color-gold-700);
   font-weight: var(--weight-medium);
   text-decoration: underline;

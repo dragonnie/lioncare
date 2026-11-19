@@ -11,7 +11,7 @@ const b = cookie[locale].banner;
 const p = cookie[locale].policy;
 ---
 
-<div id="cookie-consent" class="cookie-consent" data-sr-saved={b.saved} hidden>
+<div id="cookie-consent" class="cookie-consent" data-state="minimal" data-sr-saved={b.saved} hidden>
   <div class="cookie-consent__overlay" data-cookie-overlay></div>
 
   <div
@@ -32,8 +32,18 @@ const p = cookie[locale].policy;
       <p class="cookie-consent__body">{b.body}</p>
     </header>
 
-    <!-- 完整政策：内容区内部滚动的视窗（含更新时间与「最后更新」） -->
+    <!-- 完整政策：内容区内部滚动的视窗（默认隐藏，点击链接展开） -->
     <div class="cookie-consent__scroll" data-cookie-scroll>
+      <button
+        type="button"
+        class="cookie-consent__collapse"
+        data-cookie-collapse
+        aria-label={locale === 'zh' ? '收起政策' : 'Collapse policy'}
+      >
+        <span class="cookie-consent__collapse-icon"></span>
+        <span class="cookie-consent__collapse-text">{locale === 'zh' ? '收起政策' : 'Collapse'}</span>
+      </button>
+
       <div class="cookie-consent__policy">
         <p class="cookie-policy__updated">
           <span class="cookie-policy__updated-label">{p.updatedLabel}</span>
@@ -159,7 +169,10 @@ const p = cookie[locale].policy;
     function show() {
       root.hidden = false;
       lockBody();
-      if (scroll) scroll.scrollTop = 0;
+      // 如果当前是完整模式，滚动到顶部
+      if (scroll && root.dataset.state === 'full') {
+        scroll.scrollTop = 0;
+      }
       requestAnimationFrame(() => root.classList.add('is-visible'));
       // 焦点进弹窗：主按钮
       const primary = root.querySelector('[data-cookie-choice="all"]');
@@ -188,12 +201,21 @@ const p = cookie[locale].policy;
       if (close) close.addEventListener('click', () => choose('necessary'));
       if (overlay) overlay.addEventListener('click', () => choose('necessary'));
 
-      // 「查看完整政策」：政策已内嵌，点击滚到视窗顶部
+      // 「查看完整政策」：展开完整内容
       const policyLink = root.querySelector('[data-cookie-policy]');
       if (policyLink) {
         policyLink.addEventListener('click', (e) => {
           e.preventDefault();
+          root.dataset.state = 'full';
           if (scroll) scroll.scrollTo({ top: 0, behavior: 'smooth' });
+        });
+      }
+
+      // 「收起政策」：回到简略模式
+      const collapse = root.querySelector('[data-cookie-collapse]');
+      if (collapse) {
+        collapse.addEventListener('click', () => {
+          root.dataset.state = 'minimal';
         });
       }
 
