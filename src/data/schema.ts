@@ -335,6 +335,8 @@ export interface InquiryFormData {
   invalidEmail: string;
   duplicate: string;
   duplicateFallback: string;
+  /** 服务端限流(429):同一网络 10 分钟内提交次数过多 */
+  rateLimited: string;
   toastClose: string;
 }
 

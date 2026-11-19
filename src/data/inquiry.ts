@@ -27,6 +27,7 @@ export const inquiry: { zh: InquiryData; en: InquiryData } = {
       duplicate:
         '该手机号已于 {time} 提交过需求，专员会尽快与您一对一联系，请耐心等待。',
       duplicateFallback: '该手机号已提交过需求，专员会尽快与您联系，请耐心等待。',
+      rateLimited: '提交过于频繁，请稍后再试；如有紧急需求，请直接联系我们。',
       toastClose: '关闭',
     },
   },
@@ -56,6 +57,8 @@ export const inquiry: { zh: InquiryData; en: InquiryData } = {
         'This phone number was already submitted on {time}. A specialist will contact you one-on-one shortly — please wait patiently.',
       duplicateFallback:
         'This phone number has already been submitted. A specialist will contact you shortly — please wait patiently.',
+      rateLimited:
+        'Too many submissions from this network. Please try again in a few minutes, or contact us directly if it is urgent.',
       toastClose: 'Close',
     },
   },

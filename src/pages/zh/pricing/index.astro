@@ -2,6 +2,8 @@
 import BaseLayout from '../../../layouts/BaseLayout.astro';
 import SiteNav from '../../../components/SiteNav.astro';
 import { pricing, membership, site } from '../../../data';
+// 表单成功/重复提交的 toast 弹窗样式(倒计时进度条),仅本页需要
+import '../../../styles/inquiry-toast.css';
 
 const locale = 'zh' as const;
 const s = pricing[locale];

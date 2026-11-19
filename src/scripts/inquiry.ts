@@ -111,6 +111,11 @@ export function initInquiryForm(f: InquiryFormData, locale: 'zh' | 'en'): void {
         notify('dup', time ? f.duplicate.replace('{time}', time) : f.duplicateFallback);
         return;
       }
+      if (res.status === 429) {
+        // 服务端限流(同一网络 10 分钟 5 次):给出本地化提示,而非笼统的「提交失败」
+        showErr(f.rateLimited);
+        return;
+      }
       if (!res.ok) throw new Error(body?.error || `HTTP ${res.status}`);
       notify('ok', f.success);
       form.reset();

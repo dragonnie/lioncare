@@ -21,10 +21,16 @@ function leadRateLimited(ip) {
   const key = ip || 'unknown';
   const t = Date.now();
   const hits = (leadHits.get(key) ?? []).filter(x => t - x < LEAD_WINDOW_MS);
+  // 超限时只清理过期记录,不写入被拒绝的请求 —— 否则用户每重试一次就把封禁窗口往后推,
+  // 正常的「稍后再试」会变成无限期提交失败。
+  if (hits.length >= LEAD_MAX_PER_WINDOW) {
+    leadHits.set(key, hits);
+    return true;
+  }
   hits.push(t);
   leadHits.set(key, hits);
   if (leadHits.size > 5000) leadHits.clear();
-  return hits.length > LEAD_MAX_PER_WINDOW;
+  return false;
 }
 
 // 账号不存在时用同一套散列校验消耗相近时间,避免通过响应耗时枚举账号
