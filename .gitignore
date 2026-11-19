@@ -34,6 +34,18 @@ npm-debug.log*
 # 本地预览缓存
 .cache/
 
+# 本地验证截图/产物（不入库）
+.verify/
+
+# 证书私钥与签发材料（含 .key 私钥，严禁入库）
+<REDACTED_BACKEND>_nginx/
+*.key
+
+# 本机部署私密配置与运维脚本（含主机/端口/密钥路径，且 deploy_bwell.sh 会重置数据库，不入库）
+deploy_bwell.env
+deploy_bwell.sh
+sync_lioncare.sh
+
 # 本地设计草稿与临时验证文件（不入库）
 poster_*.html
 poster_*.png
