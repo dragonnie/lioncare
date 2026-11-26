@@ -10,7 +10,10 @@ interface Props {
 const { locale } = Astro.props;
 const h = home[locale];
 const p = h.positioning;
-const showSubtitle = p.subtitle !== p.title;
+// 中文页沿用全站「中文主标题 + 英文小字」的混排；英文页主标题已是完整英文名，不再重复副标题
+const heading = locale === 'zh' ? p.subtitle : p.title;
+const englishHeading = locale === 'zh' && p.title !== p.subtitle ? p.title : '';
+const showEnglishHeading = Boolean(englishHeading);
 ---
 
 <section class="section section--tint positioning" aria-labelledby="positioning-title">
@@ -21,15 +24,15 @@ const showSubtitle = p.subtitle !== p.title;
         <span>{p.label}</span>
       </p>
 
-      <h2 id="positioning-title" class="positioning__title" data-reveal style="--reveal-order: 0">
-        {p.title}
+      <h2 id="positioning-title" class="section__title" data-reveal style="--reveal-order: 0">
+        {heading}
       </h2>
 
       {
-        showSubtitle && (
-          <p class="positioning__subtitle" data-reveal style="--reveal-order: 1">
-            {p.subtitle}
-          </p>
+        showEnglishHeading && (
+          <span class="section__en" lang="en" data-reveal style="--reveal-order: 1">
+            {englishHeading}
+          </span>
         )
       }
 
@@ -52,29 +55,15 @@ const showSubtitle = p.subtitle !== p.title;
 </section>
 
 <style>
+  .positioning__body {
+    max-width: var(--container-narrow);
+  }
+
   .positioning__grid {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     gap: clamp(2.5rem, 6vw, 6rem);
     align-items: center;
-  }
-
-  .positioning__title {
-    font-family: var(--font-serif-en);
-    font-size: var(--text-display-3);
-    font-weight: var(--weight-semibold);
-    line-height: 1.18;
-    letter-spacing: var(--tracking-tight);
-    color: var(--color-heading);
-    max-width: 20ch;
-  }
-
-  .positioning__subtitle {
-    margin-top: var(--space-3);
-    font-family: var(--font-serif-zh);
-    font-size: var(--text-xl);
-    letter-spacing: 0.16em;
-    color: var(--color-gold-700);
   }
 
   .positioning__text {
@@ -115,12 +104,6 @@ const showSubtitle = p.subtitle !== p.title;
   @media (max-width: 640px) {
     .positioning__grid {
       gap: var(--space-5);
-    }
-
-    .positioning__subtitle {
-      margin-top: var(--space-2);
-      font-size: var(--text-lg);
-      letter-spacing: 0.1em;
     }
 
     .positioning__text {
