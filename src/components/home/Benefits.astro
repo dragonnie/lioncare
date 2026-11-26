@@ -10,7 +10,6 @@ interface Props {
 const { locale } = Astro.props;
 const m = membership[locale];
 const showEnglishTitle = m.englishTitle !== m.title;
-const ctaLabel = locale === 'zh' ? '很感兴趣 →' : "I'm interested →";
 ---
 
 <section class="section section--tint benefits" aria-labelledby="benefits-title">

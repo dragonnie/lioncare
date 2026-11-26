@@ -4,10 +4,10 @@ import type { InquiryData } from './schema';
 
 export const inquiry: { zh: InquiryData; en: InquiryData } = {
   zh: {
-    title: '很感兴趣',
-    englishTitle: "I'm interested",
+    title: '感兴趣',
+    englishTitle: 'Interested',
     intro:
-      '对我们的家庭医疗管家服务很感兴趣？留下您的称呼、手机号（以及选填邮箱），我们会尽快与您一对一沟通需求并给出方案。',
+      '对我们的家庭医疗管家服务感兴趣？留下您的称呼、手机号（以及选填邮箱），我们会尽快与您一对一沟通需求并给出方案。',
     form: {
       nameLabel: '称谓',
       namePlaceholder: '如：王先生 / Ms. Li',
@@ -32,8 +32,8 @@ export const inquiry: { zh: InquiryData; en: InquiryData } = {
     },
   },
   en: {
-    title: "I'm interested",
-    englishTitle: "I'm interested",
+    title: 'Interested',
+    englishTitle: 'Interested',
     intro:
       "Interested in our family medical concierge services? Leave your name, phone number (and optional email), and we'll follow up one-on-one with a tailored proposal.",
     form: {

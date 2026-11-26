@@ -25,8 +25,15 @@ const pricing = nav[locale].items.find((i) => i.href === '/pricing/');
       <div class="btn-row closing__actions">
         {
           pricing && (
-            <a class="btn btn--blue" href={`/${locale}${pricing.href}#inquiry`}>
-              {locale === 'en' ? 'Register your interest' : '在线登记需求'}
+            <a class="btn btn--onDark" href={`/${locale}${pricing.href}#inquiry`}>
+              {locale === 'en' ? 'Interested' : '感兴趣'}
+            </a>
+          )
+        }
+        {
+          pricing && (
+            <a class="btn btn--blue" href={`/${locale}${pricing.href}`}>
+              {pricing.label}
             </a>
           )
         }
@@ -108,6 +115,10 @@ const pricing = nav[locale].items.find((i) => i.href === '/pricing/');
 
     .closing__aside {
       gap: var(--space-4);
+    }
+
+    .closing__actions {
+      gap: var(--space-3);
     }
   }
 </style>

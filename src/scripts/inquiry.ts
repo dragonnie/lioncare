@@ -2,14 +2,14 @@ import type { InquiryFormData } from '../data/schema';
 import { showInquiryToast } from './toast';
 
 /**
- * 官网「很感兴趣」表单:POST /app/api/lead(业务系统统一挂在 /app 前缀下,公开无鉴权,渠道固定「官网」)。
+ * 官网「感兴趣」表单:POST /app/api/lead(业务系统统一挂在 /app 前缀下,公开无鉴权,渠道固定「官网」)。
  * 核验口径与后台业务员「用户登记」一致:称谓/手机号必填、手机号格式、手机号防重;
  * 前端拦截(友好提示 + 聚焦字段)与后台核验双保险。
  * 提示形式:校验错误 → 当页内联提示(聚焦对应输入框);
  * 成功 / 重复手机号 → 精美 toast 弹窗(15s 倒计时自动关闭,期间可手动关闭)。
  * 在页面内以 module 方式引入:Astro 会将其打包并转译为 JS(避免内联 TS 语法直达浏览器)。
  *
- * 支持两种表单:原「很感兴趣」表单(#inquiry-form / #inquiry-msg)与
+ * 支持两种表单:原「感兴趣」表单(#inquiry-form / #inquiry-msg)与
  * 会员与费用页尾部的内联登记表单(#inquiry-form-inline / #inquiry-form-inline__msg,无邮箱字段)。
  */
 

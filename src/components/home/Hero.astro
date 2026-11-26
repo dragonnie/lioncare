@@ -1,6 +1,6 @@
 ---
 // 首屏：全屏 hero，居中内容，极简设计（Mayo Clinic + MDVIP 启发）
-import { home, site, nav } from '../../data';
+import { home, site } from '../../data';
 import type { Locale } from '../../utils/i18n';
 
 interface Props {
@@ -10,8 +10,6 @@ interface Props {
 const { locale } = Astro.props;
 const h = home[locale];
 const s = site[locale];
-
-const services = nav[locale].items.find((i) => i.href === '/pricing/');
 
 const showEnglishTitle = h.hero.englishTitle !== h.hero.title;
 ---
@@ -35,31 +33,9 @@ const showEnglishTitle = h.hero.englishTitle !== h.hero.title;
     }
 
     <p class="hero__slogan hero__anim" style="--hero-delay: 420ms">{s.slogan}</p>
-
-    <div class="btn-row hero__actions hero__anim" style="--hero-delay: 540ms">
-      {
-        services && (
-          <>
-            <a class="btn btn--blue" href={`/${locale}${services.href}`}>
-              {services.label}
-            </a>
-            <a class="btn btn--ghostOnDark" href={`/${locale}/network/`}>
-              {locale === 'en' ? 'Medical network' : '医疗网络'}
-            </a>
-          </>
-        )
-      }
-    </div>
   </div>
 
-  <div class="container hero__spec hero__anim" style="--hero-delay: 680ms">
-    <span class="hero__spec-item">{h.architecture.base}</span>
-    <span class="hero__spec-sep" aria-hidden="true"></span>
-    <span class="hero__spec-item">{h.architecture.solutions}</span>
-    <span class="hero__spec-sep" aria-hidden="true"></span>
-    <span class="hero__spec-item">{h.architecture.services}</span>
-    <span class="hero__scroll" aria-hidden="true">↓</span>
-  </div>
+  <span class="hero__scroll" aria-hidden="true">↓</span>
 </section>
 
 <style>
@@ -139,41 +115,10 @@ const showEnglishTitle = h.hero.englishTitle !== h.hero.title;
     text-wrap: balance;
   }
 
-  .hero__actions {
-    margin-top: var(--space-2);
-    justify-content: center;
-  }
-
-  .hero__spec {
-    position: relative;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    flex-wrap: wrap;
-    gap: var(--space-4);
-    padding-block: var(--space-5) clamp(2rem, 5vh, 3.5rem);
-    border-top: var(--rule-dark);
-    font-family: var(--font-sans);
-    font-size: var(--text-sm);
-    letter-spacing: 0.06em;
-    color: rgba(244, 239, 230, 0.65);
-  }
-
-  .hero__spec-item {
-    color: var(--color-dark-gold);
-    font-family: var(--font-serif);
-    font-size: var(--text-base);
-    letter-spacing: 0.02em;
-  }
-
-  .hero__spec-sep {
-    width: 1.5rem;
-    height: 1px;
-    background: rgba(201, 164, 76, 0.4);
-  }
-
   .hero__scroll {
-    margin-inline-start: var(--space-4);
+    position: absolute;
+    bottom: clamp(1.25rem, 4vh, 2.75rem);
+    left: 50%;
     font-size: var(--text-lg);
     color: rgba(244, 239, 230, 0.45);
     animation: hero-bob 2.6s var(--ease-standard) infinite;
@@ -182,10 +127,10 @@ const showEnglishTitle = h.hero.englishTitle !== h.hero.title;
   @keyframes hero-bob {
     0%,
     100% {
-      transform: translateY(0);
+      transform: translate(-50%, 0);
     }
     50% {
-      transform: translateY(6px);
+      transform: translate(-50%, 6px);
     }
   }
 
@@ -223,24 +168,6 @@ const showEnglishTitle = h.hero.englishTitle !== h.hero.title;
       line-height: 1.6;
     }
 
-    .hero__actions {
-      margin-top: 0;
-    }
-
-    .hero__spec {
-      gap: var(--space-2) var(--space-4);
-      padding-block: var(--space-4) var(--space-5);
-      font-size: var(--text-xs);
-    }
-
-    .hero__spec-item {
-      font-size: var(--text-xs);
-    }
-
-    .hero__spec-sep {
-      width: 1rem;
-    }
-
     .hero__scroll {
       display: none;
     }
@@ -266,15 +193,6 @@ const showEnglishTitle = h.hero.englishTitle !== h.hero.title;
       font-size: var(--text-xs);
     }
 
-    .hero__actions {
-      flex-direction: column;
-      align-items: stretch;
-    }
-
-    .hero__actions .btn {
-      width: 100%;
-      justify-content: center;
-    }
   }
 
   /* 手机横屏（视口高度很小）：去掉定高与大留白，避免首屏被空白占满 */
@@ -286,10 +204,6 @@ const showEnglishTitle = h.hero.englishTitle !== h.hero.title;
     .hero__inner {
       padding-block: var(--space-5) var(--space-4);
       gap: var(--space-3);
-    }
-
-    .hero__spec {
-      padding-block: var(--space-4) var(--space-5);
     }
   }
 </style>

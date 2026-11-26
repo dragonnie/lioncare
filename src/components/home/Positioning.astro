@@ -34,6 +34,19 @@ const showSubtitle = p.subtitle !== p.title;
       }
 
       <p class="positioning__text" data-reveal style="--reveal-order: 2">{p.body}</p>
+
+      <ul
+        class="architecture-strip"
+        data-reveal
+        style="--reveal-order: 3"
+        aria-label={locale === 'en' ? 'Service architecture' : '服务架构'}
+      >
+        <li class="architecture-strip__item">{h.architecture.base}</li>
+        <li class="architecture-strip__sep" aria-hidden="true"></li>
+        <li class="architecture-strip__item">{h.architecture.solutions}</li>
+        <li class="architecture-strip__sep" aria-hidden="true"></li>
+        <li class="architecture-strip__item">{h.architecture.services}</li>
+      </ul>
     </div>
   </div>
 </section>
@@ -74,6 +87,25 @@ const showSubtitle = p.subtitle !== p.title;
     color: var(--color-text-secondary);
   }
 
+  .architecture-strip {
+    list-style: none;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-3);
+    margin-top: var(--space-5);
+    font-family: var(--font-serif);
+    font-size: var(--text-lg);
+    letter-spacing: 0.04em;
+    color: var(--color-gold-700);
+  }
+
+  .architecture-strip__sep {
+    width: 1.5rem;
+    height: 1px;
+    background: rgba(201, 164, 76, 0.45);
+  }
+
   @media (max-width: 900px) {
     .positioning__grid {
       grid-template-columns: 1fr;
@@ -96,6 +128,16 @@ const showSubtitle = p.subtitle !== p.title;
       padding-top: var(--space-5);
       font-size: var(--text-base);
       line-height: var(--leading-relaxed);
+    }
+
+    .architecture-strip {
+      margin-top: var(--space-4);
+      gap: var(--space-2);
+      font-size: var(--text-base);
+    }
+
+    .architecture-strip__sep {
+      width: 1rem;
     }
   }
 </style>

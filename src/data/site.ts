@@ -34,6 +34,11 @@ export const site: { zh: SiteData; en: SiteData } = {
         label: '中国会诊专家',
         labelEn: 'China consulting specialists',
       },
+      {
+        number: '百位',
+        label: '绿通专家',
+        labelEn: 'Green-channel experts',
+      },
     ],
   },
   en: {
@@ -68,6 +73,11 @@ export const site: { zh: SiteData; en: SiteData } = {
         number: '22',
         label: 'China consulting specialists',
         labelEn: 'China consulting specialists',
+      },
+      {
+        number: '100+',
+        label: 'Green-channel experts',
+        labelEn: 'Green-channel experts',
       },
     ],
   },

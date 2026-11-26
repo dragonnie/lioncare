@@ -1,5 +1,5 @@
 ---
-// 首页装配：数据驱动的七个分区 + 入场动效脚本
+// 首页装配：数据驱动的九个分区 + 入场动效脚本
 import type { Locale } from '../../utils/i18n';
 import Hero from './Hero.astro';
 import StatsBar from './StatsBar.astro';
@@ -20,12 +20,12 @@ const { locale } = Astro.props;
 
 <div class="home">
   <Hero locale={locale} />
-  <StatsBar locale={locale} />
   <Statement locale={locale} />
   <PainPoints locale={locale} />
   <Positioning locale={locale} />
   <SolutionsGrid locale={locale} />
   <Advantages locale={locale} />
+  <StatsBar locale={locale} />
   <Benefits locale={locale} />
   <ClosingCta locale={locale} />
 </div>

@@ -25,6 +25,8 @@ const sol = solutions[locale];
       {
         sol.solutions.map((item, i) => {
           const showEn = item.englishTitle !== item.title;
+          const sep = item.title.includes('｜') ? '｜' : item.title.includes(' | ') ? ' | ' : '';
+          const [titleHead, ...titleRest] = sep ? item.title.split(sep) : [item.title];
           return (
             <a
               class="solution"
@@ -32,12 +34,14 @@ const sol = solutions[locale];
               data-reveal
               style={`--reveal-order: ${i}`}
             >
-              <h3 class="solution__title">{item.title}</h3>
-              {showEn && (
-                <p class="solution__en" lang="en">
-                  {item.englishTitle}
-                </p>
-              )}
+              <div class="solution__head">
+                <h3 class="solution__title">{titleHead}{sep}<wbr />{titleRest.join(sep)}</h3>
+                {showEn && (
+                  <p class="solution__en" lang="en">
+                    {item.englishTitle}
+                  </p>
+                )}
+              </div>
               <p class="solution__tagline">{item.tagline}</p>
               <span class="solution__more" aria-hidden="true">
                 →
@@ -67,7 +71,8 @@ const sol = solutions[locale];
 
   .solution {
     position: relative;
-    display: block;
+    display: flex;
+    flex-direction: column;
     overflow: hidden;
     padding: clamp(1.3rem, 2.3vw, 1.85rem);
     background: rgba(255, 253, 248, 0.045);
@@ -103,14 +108,20 @@ const sol = solutions[locale];
     transform: scaleX(1);
   }
 
+  .solution__head {
+    flex: 1 0 auto;
+  }
+
   .solution__title {
     font-family: var(--font-serif);
-    font-size: clamp(1.35rem, 2vw, 1.7rem);
+    font-size: clamp(1.25rem, 1.8vw, 1.55rem);
     font-weight: var(--weight-semibold);
-    line-height: var(--leading-snug);
-    letter-spacing: var(--tracking-tight);
+    line-height: 1.45;
+    letter-spacing: 0.01em;
     color: var(--color-dark-text);
-    max-width: 14ch;
+    max-width: none;
+    /* 只在语义分隔符（｜/ |）或空格处折行，避免拆断「医疗」「健康」等词 */
+    word-break: keep-all;
   }
 
   .solution__en {
@@ -118,6 +129,7 @@ const sol = solutions[locale];
     font-family: var(--font-serif-en);
     font-size: var(--text-sm);
     font-style: italic;
+    line-height: 1.5;
     color: var(--color-dark-gold);
     letter-spacing: 0.03em;
   }

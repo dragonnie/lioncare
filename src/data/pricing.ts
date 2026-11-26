@@ -37,7 +37,7 @@ export const pricing: { zh: PricingData; en: PricingData } = {
         '年费为 S$1899／年／家庭；会员费不抵扣医疗服务费用，也不属于「储值卡」。',
         '会员费购买的是持续的医疗管理关系、导航入口与优先协调机制，这保证了我们为您协调医疗资源时的中立与专业。',
         '医生问诊、检查、医院、药品、住院、手术等第三方医疗费用，以及外部专家会诊、跨境治疗等复杂专业服务费用，不包含在年费内；我们在服务前透明说明、按项目计价，绝不产生隐性消费。',
-        '如需报价，请在「很感兴趣」页面提交您的需求，我们将尽快与您联系。',
+        '如需报价，请在「感兴趣」页面提交您的需求，我们将尽快与您联系。',
       ],
     },
     faq: {
@@ -113,7 +113,7 @@ export const pricing: { zh: PricingData; en: PricingData } = {
         'The annual fee is S$1899 per year per family. Membership fees do not offset medical service fees and are not a stored-value card.',
         'The membership fee buys a continuing medical management relationship, a navigation entry point and a priority coordination mechanism — which safeguards our neutrality and professionalism when coordinating medical resources for you.',
         'Third-party medical fees — doctor consultations, tests, hospitals, medication, hospitalisation and surgery — as well as complex professional services such as external expert consultations and cross-border treatment, are not included in the annual fee. We explain them transparently before service and price them per project, with no hidden charges.',
-        'For a quote, please submit your request on the “I’m interested” page and we will contact you promptly.',
+        'For a quote, please submit your request on the “Interested” page and we will contact you promptly.',
       ],
     },
     faq: {

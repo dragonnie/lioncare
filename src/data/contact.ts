@@ -38,7 +38,7 @@ export const contact: { zh: ContactData; en: ContactData } = {
       {
         label: '需求提交',
         title: '在线提交需求',
-        value: '在「很感兴趣」页面留下称呼与手机号，我们会尽快与您一对一沟通',
+        value: '在「感兴趣」页面留下称呼与手机号，我们会尽快与您一对一沟通',
         href: '/zh/inquire/',
         icon: '✎',
       },
@@ -89,7 +89,7 @@ export const contact: { zh: ContactData; en: ContactData } = {
       {
         label: 'Request',
         title: 'Submit a request online',
-        value: 'Leave your name and phone number on the “I’m interested” page and we will contact you one-on-one',
+        value: 'Leave your name and phone number on the “Interested” page and we will contact you one-on-one',
         href: '/en/inquire/',
         icon: '✎',
       },
