@@ -7,7 +7,6 @@ import LocaleSwitcher from '../components/LocaleSwitcher.astro';
 import CookieConsent from '../components/CookieConsent.astro';
 import { site as siteData } from '../data/site';
 import { navigation } from '../data/nav';
-import { cookie as cookieCopy } from '../data/cookie';
 import { locales, switchLocaleHref, isSameLocale, type Locale } from '../utils/i18n';
 
 interface Props {
@@ -28,7 +27,6 @@ const ogImage = Astro.site ? new URL('/icons/icon-512.png', Astro.site) : null;
 const site = siteData[locale];
 const footerNav = navigation[locale].items;
 const siteSlogan = siteData[locale].slogan;
-const cookieBanner = cookieCopy[locale].banner;
 
 /** 页脚次要语言入口：纯文本链接 */
 const FOOTER_LANG_LABEL: Record<Locale, string> = { zh: '中文', en: 'English' };
@@ -126,6 +124,24 @@ const pathname = Astro.url.pathname;
       <div class="container site-footer__inner">
         <div class="site-footer__row site-footer__row--top">
           <p class="site-footer__logo">LIONCARE</p>
+          <p class="site-footer__lang">
+            {
+              locales.map((l, i) => (
+                <>
+                  {i > 0 && <span class="site-footer__lang-sep" aria-hidden="true">|</span>}
+                  <a
+                    href={switchLocaleHref(pathname, l)}
+                    hreflang={l}
+                    rel="alternate"
+                    aria-current={isSameLocale(pathname, l) ? 'page' : undefined}
+                    class:list={['site-footer__lang-link', isSameLocale(pathname, l) && 'is-current']}
+                  >
+                    {FOOTER_LANG_LABEL[l]}
+                  </a>
+                </>
+              ))
+            }
+          </p>
           <nav class="site-footer__nav" aria-label={locale === 'en' ? 'Footer navigation' : '页脚导航'}>
             {footerNav.map((item) => (
               <a href={`/${locale}${item.href}`}>{item.label}</a>
@@ -133,29 +149,6 @@ const pathname = Astro.url.pathname;
           </nav>
         </div>
         <div class="site-footer__row site-footer__row--bottom">
-          <div class="site-footer__meta">
-            <p class="site-footer__lang">
-              {
-                locales.map((l, i) => (
-                  <>
-                    {i > 0 && <span class="site-footer__lang-sep" aria-hidden="true">|</span>}
-                    <a
-                      href={switchLocaleHref(pathname, l)}
-                      hreflang={l}
-                      rel="alternate"
-                      aria-current={isSameLocale(pathname, l) ? 'page' : undefined}
-                      class:list={['site-footer__lang-link', isSameLocale(pathname, l) && 'is-current']}
-                    >
-                      {FOOTER_LANG_LABEL[l]}
-                    </a>
-                  </>
-                ))
-              }
-            </p>
-            <p class="site-footer__cookie">
-              <button type="button" data-cookie-settings>{cookieBanner.settingsLink}</button>
-            </p>
-          </div>
           <p class="site-footer__copy">© {new Date().getFullYear()} {site.legalName} All rights reserved.</p>
         </div>
       </div>

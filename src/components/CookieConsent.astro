@@ -177,13 +177,6 @@ const p = cookie[locale].policy;
           root.dataset.state = 'minimal';
         });
       }
-
-      // 页脚「Cookie 设置」入口：重新打开通栏（不刷新）
-      document.querySelectorAll('[data-cookie-settings]').forEach((el) => {
-        el.addEventListener('click', () => {
-          if (root.hidden) show();
-        });
-      });
     }
 
     // 只有「无有效选择」时才显示

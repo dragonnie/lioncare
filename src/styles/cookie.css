@@ -299,34 +299,3 @@
   }
 }
 
-/* ---------- 页脚「Cookie 设置」入口 ---------- */
-.site-footer__cookie {
-  font-size: var(--text-xs);
-  color: var(--color-text-muted);
-  margin: 0;
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-3);
-  align-items: center;
-}
-
-.site-footer__cookie button {
-  border: none;
-  background: transparent;
-  padding: 0;
-  font: inherit;
-  color: var(--color-gold-700);
-  text-decoration: underline;
-  text-underline-offset: 2px;
-  cursor: pointer;
-}
-
-.site-footer__cookie a {
-  color: var(--color-gold-700);
-  text-decoration: none;
-  font-weight: var(--weight-medium);
-}
-
-.site-footer__cookie a:hover {
-  text-decoration: underline;
-}
