@@ -124,40 +124,38 @@ const pathname = Astro.url.pathname;
 
     <footer class="site-footer">
       <div class="container site-footer__inner">
-        <div>
+        <div class="site-footer__about">
           <p class="site-footer__logo">LIONCARE</p>
-          <p class="site-footer__tag">{site.brandLine}</p>
+          <nav class="site-footer__nav" aria-label={locale === 'en' ? 'Footer navigation' : '页脚导航'}>
+            {footerNav.map((item) => (
+              <a href={`/${locale}${item.href}`}>{item.label}</a>
+            ))}
+          </nav>
         </div>
-        <nav class="site-footer__nav" aria-label={locale === 'en' ? 'Footer navigation' : '页脚导航'}>
-          {footerNav.map((item) => (
-            <a href={`/${locale}${item.href}`}>{item.label}</a>
-          ))}
-        </nav>
-      </div>
-      <div class="container site-footer__base">
-        <p>© {new Date().getFullYear()} {locale === 'en' ? 'LIONCARE' : 'LIONCARE · 狮城医管家'}. All rights reserved.</p>
-        <p class="site-footer__lang">
-          {
-            locales.map((l, i) => (
-              <>
-                {i > 0 && <span class="site-footer__lang-sep" aria-hidden="true">|</span>}
-                <a
-                  href={switchLocaleHref(pathname, l)}
-                  hreflang={l}
-                  rel="alternate"
-                  aria-current={isSameLocale(pathname, l) ? 'page' : undefined}
-                  class:list={['site-footer__lang-link', isSameLocale(pathname, l) && 'is-current']}
-                >
-                  {FOOTER_LANG_LABEL[l]}
-                </a>
-              </>
-            ))
-          }
-        </p>
-        <p>{site.legalName} · {site.location}</p>
-        <p class="site-footer__cookie">
-          <button type="button" data-cookie-settings>{cookieBanner.settingsLink}</button>
-        </p>
+        <div class="site-footer__base">
+          <p>© {new Date().getFullYear()} {site.legalName} All rights reserved.</p>
+          <p class="site-footer__lang">
+            {
+              locales.map((l, i) => (
+                <>
+                  {i > 0 && <span class="site-footer__lang-sep" aria-hidden="true">|</span>}
+                  <a
+                    href={switchLocaleHref(pathname, l)}
+                    hreflang={l}
+                    rel="alternate"
+                    aria-current={isSameLocale(pathname, l) ? 'page' : undefined}
+                    class:list={['site-footer__lang-link', isSameLocale(pathname, l) && 'is-current']}
+                  >
+                    {FOOTER_LANG_LABEL[l]}
+                  </a>
+                </>
+              ))
+            }
+          </p>
+          <p class="site-footer__cookie">
+            <button type="button" data-cookie-settings>{cookieBanner.settingsLink}</button>
+          </p>
+        </div>
       </div>
     </footer>
 

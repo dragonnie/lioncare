@@ -255,11 +255,12 @@
 }
 
 /* ---------- Footer ---------- */
+/* 页脚：仅用一条顶部金线区分区域，内部不再叠加分隔线 */
 .site-footer {
   background: var(--color-dark-bg-deep);
   color: var(--color-dark-text-muted);
   border-top: var(--rule-gold-soft);
-  padding-block: var(--space-8) var(--space-6);
+  padding-block: var(--space-7) var(--space-5);
   font-family: var(--font-sans);
   font-size: var(--text-sm);
 }
@@ -267,11 +268,15 @@
 .site-footer__inner {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-6) var(--space-8);
+  gap: var(--space-5) var(--space-8);
   justify-content: space-between;
   align-items: flex-start;
-  padding-bottom: var(--space-6);
-  border-bottom: var(--rule-dark);
+}
+
+.site-footer__about {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
 }
 
 .site-footer__logo {
@@ -280,12 +285,6 @@
   font-weight: var(--weight-bold);
   letter-spacing: 0.22em;
   color: var(--color-dark-text);
-}
-
-.site-footer__tag {
-  margin-top: var(--space-2);
-  color: var(--color-dark-text-muted);
-  letter-spacing: 0.04em;
 }
 
 .site-footer__nav {
@@ -306,10 +305,9 @@
 
 .site-footer__base {
   display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-3) var(--space-6);
-  justify-content: space-between;
-  padding-top: var(--space-5);
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2);
   color: rgba(244, 239, 230, 0.5);
   font-size: var(--text-xs);
   letter-spacing: 0.06em;
@@ -358,17 +356,15 @@
   }
 
   .site-footer {
-    padding-block: var(--space-7) var(--space-5);
+    padding-block: var(--space-6) var(--space-5);
   }
 
   .site-footer__inner {
-    gap: var(--space-5);
-    padding-bottom: var(--space-5);
+    gap: var(--space-4);
   }
 
-  .site-footer__base {
-    padding-top: var(--space-4);
-    gap: var(--space-2) var(--space-4);
+  .site-footer__about {
+    gap: var(--space-3);
   }
 }
 

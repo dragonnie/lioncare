@@ -1,106 +1,167 @@
 /* ==========================================================================
-   Cookie 同意大模组（居中弹窗，政策内容内嵌滚动视窗）
-   只引用 tokens.css 的既有令牌；--z-cookie 在 tokens.css 里（300，介于 overlay 与 toast 之间）
+   Cookie 同意通栏：页面底部全宽条，政策内容在条内展开
+   只引用 tokens.css 的既有令牌；--z-cookie 在 tokens.css 里
    ========================================================================== */
 
-/* ---------- 根容器：占位层（不渲染视觉，仅承载定位与遮罩） ---------- */
+/* ---------- 通栏容器 ---------- */
 .cookie-consent {
   position: fixed;
-  inset: 0;
+  inset-inline: 0;
+  bottom: 0;
   z-index: var(--z-cookie);
-  display: grid;
-  place-items: center;
-  /* 入场：默认透明，.is-visible 时出现 */
+  background: var(--color-surface);
+  border-top: 1px solid var(--color-gold-200);
+  box-shadow: 0 -10px 30px rgba(11, 31, 51, 0.16);
   opacity: 0;
-  transition: opacity var(--duration-base) var(--ease-standard);
+  transform: translateY(12px);
+  transition:
+    opacity var(--duration-base) var(--ease-standard),
+    transform var(--duration-base) var(--ease-out-expo);
 }
 
 .cookie-consent.is-visible {
   opacity: 1;
+  transform: none;
 }
 
 .cookie-consent.is-leaving {
   opacity: 0;
-  transition: opacity var(--duration-fast) ease;
+  transform: translateY(12px);
+  transition:
+    opacity var(--duration-fast) ease,
+    transform var(--duration-fast) ease;
 }
 
 .cookie-consent[hidden] {
   display: none;
 }
 
-/* ---------- 遮罩 ---------- */
-.cookie-consent__overlay {
-  position: absolute;
-  inset: 0;
-  background: rgba(11, 31, 51, 0.55);
-  -webkit-backdrop-filter: blur(3px);
-  backdrop-filter: blur(3px);
-}
-
-/* ---------- 对话框 ---------- */
-.cookie-consent__dialog {
-  position: relative;
-  z-index: 1;
+/* ---------- 通栏主体：文案 + 操作 ---------- */
+.cookie-consent__bar {
   display: flex;
-  flex-direction: column;
-  width: min(680px, calc(100vw - var(--space-6)));
-  max-height: min(82dvh, 720px);
-  background: var(--color-surface);
-  border: 1px solid var(--color-gold-200);
-  border-radius: var(--radius-xl);
-  box-shadow: var(--shadow-dark);
-  /* 入场：上移淡入 */
-  transform: translateY(14px);
-  transition: transform var(--duration-base) var(--ease-out-expo);
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-6);
+  width: 100%;
+  max-width: var(--container-wide);
+  margin-inline: auto;
+  padding: var(--space-4) var(--space-6);
 }
 
-.cookie-consent.is-visible .cookie-consent__dialog {
-  transform: translateY(0);
-}
-
-.cookie-consent.is-leaving .cookie-consent__dialog {
-  transform: translateY(14px);
-  transition: transform var(--duration-fast) ease;
-}
-
-/* ---------- 头部（标题 + 一句话说明） ---------- */
 .cookie-consent__head {
-  flex: 0 0 auto;
-  padding: var(--space-5) var(--space-6) var(--space-4);
-  border-bottom: 1px solid var(--color-neutral-200);
+  min-width: 0;
 }
 
 .cookie-consent__title {
   font-family: var(--font-serif);
-  font-size: var(--text-xl);
+  font-size: var(--text-lg);
   font-weight: var(--weight-semibold);
   color: var(--color-text);
-  margin: 0 0 var(--space-2);
-  padding-right: 2.5rem;
+  margin: 0 0 var(--space-1);
 }
 
 .cookie-consent__body {
   font-size: var(--text-sm);
-  line-height: 1.65;
+  line-height: 1.6;
   color: var(--color-text-secondary);
   margin: 0;
 }
 
-/* ---------- 政策滚动视窗 ---------- */
+.cookie-consent__foot {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
+.cookie-consent__actions {
+  display: flex;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}
+
+.cookie-consent__actions .btn {
+  min-width: 104px;
+}
+
+.cookie-consent__hint {
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
+  margin: 0;
+  white-space: nowrap;
+}
+
+.cookie-consent__hint a {
+  color: var(--color-gold-700);
+  font-weight: var(--weight-medium);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+/* ---------- 政策展开区（简略模式隐藏） ---------- */
 .cookie-consent__scroll {
-  flex: 1 1 auto;
+  display: none;
+  position: relative;
+  max-height: min(46dvh, 420px);
   overflow-y: auto;
   overscroll-behavior: contain;
   scroll-padding-block: var(--space-3);
-  padding: 0 var(--space-6);
+  border-top: 1px solid var(--color-neutral-200);
+  padding: var(--space-4) var(--space-6) var(--space-5);
 }
 
-/* 简略模式：隐藏政策内容 */
-.cookie-consent[data-state="minimal"] .cookie-consent__scroll {
-  display: none;
+.cookie-consent[data-state="full"] .cookie-consent__scroll {
+  display: block;
+}
+
+.cookie-consent__collapse {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  width: max-content;
+  margin: 0 0 var(--space-2) auto;
+  padding: 0.35rem 0.6rem;
+  border: 1px solid var(--color-neutral-300);
+  background: var(--color-surface);
+  color: var(--color-gold-700);
+  border-radius: var(--radius-sm);
+  font-size: var(--text-xs);
+  cursor: pointer;
+  transition: background var(--duration-fast) ease;
+}
+
+.cookie-consent__collapse:hover {
+  background: var(--color-neutral-100);
+}
+
+.cookie-consent__collapse:focus-visible {
+  outline: 2px solid var(--color-gold-700);
+  outline-offset: 2px;
+}
+
+.cookie-consent__collapse-icon {
+  display: block;
+  width: 12px;
+  height: 2px;
+  background: currentColor;
+  border-radius: 1px;
+}
+
+.cookie-consent__collapse-text {
+  font-weight: var(--weight-medium);
+  text-decoration: underline;
+  text-underline-offset: 2px;
 }
 
 /* ---------- 政策正文（复用原政策页排版） ---------- */
+.cookie-consent__policy {
+  max-width: var(--container-wide);
+  margin-inline: auto;
+}
+
 .cookie-policy__updated {
   display: inline-flex;
   align-items: baseline;
@@ -190,129 +251,6 @@
   text-underline-offset: 2px;
 }
 
-/* ---------- 收起按钮（完整模式下显示） ---------- */
-.cookie-consent__collapse {
-  position: absolute;
-  inset-inline-end: var(--space-6);
-  top: var(--space-3);
-  z-index: 2;
-  display: grid;
-  place-items: center;
-  width: 28px;
-  height: 28px;
-  padding: 0;
-  border: none;
-  background: var(--color-neutral-200);
-  color: var(--color-text);
-  border-radius: var(--radius-sm);
-  cursor: pointer;
-  transition: background var(--duration-fast) ease, transform var(--duration-fast) ease;
-}
-
-.cookie-consent__collapse:hover {
-  background: var(--color-neutral-300);
-}
-
-.cookie-consent__collapse:focus-visible {
-  outline: 2px solid var(--color-gold-700);
-  outline-offset: 2px;
-}
-
-/* 图标：减号 */
-.cookie-consent__collapse-icon {
-  display: block;
-  width: 12px;
-  height: 2px;
-  background: currentColor;
-  border-radius: 1px;
-}
-
-/* 文字：小号 */
-.cookie-consent__collapse-text {
-  display: none;
-}
-
-/* 完整模式：收起按钮样式 */
-.cookie-consent[data-state="full"] .cookie-consent__collapse {
-  inset-inline-end: var(--space-6);
-  top: var(--space-3);
-  z-index: 2;
-}
-
-/* 完整模式：收起按钮图标旋转 */
-.cookie-consent[data-state="full"] .cookie-consent__collapse-icon {
-  transform: rotate(180deg);
-}
-
-/* 完整模式：显示收起按钮文字 */
-.cookie-consent[data-state="full"] .cookie-consent__collapse-text {
-  display: inline;
-  font-size: var(--text-xs);
-  color: var(--color-gold-700);
-  font-weight: var(--weight-medium);
-  text-decoration: underline;
-  text-underline-offset: 2px;
-}
-
-/* ---------- 底部（按钮 + 政策链接） ---------- */
-.cookie-consent__foot {
-  flex: 0 0 auto;
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  flex-wrap: wrap;
-  padding: var(--space-4) var(--space-6) var(--space-5);
-  border-top: 1px solid var(--color-neutral-200);
-}
-
-.cookie-consent__actions {
-  display: flex;
-  gap: var(--space-2);
-  flex-wrap: wrap;
-  flex: 1 1 auto;
-}
-
-.cookie-consent__actions .btn {
-  min-width: 120px;
-}
-
-.cookie-consent__hint {
-  font-size: var(--text-xs);
-  color: var(--color-text-muted);
-  margin: 0;
-}
-
-.cookie-consent__hint a {
-  color: var(--color-gold-700);
-  font-weight: var(--weight-medium);
-  text-decoration: underline;
-  text-underline-offset: 2px;
-}
-
-/* ---------- 关闭按钮 ---------- */
-.cookie-consent__close {
-  position: absolute;
-  inset-inline-end: var(--space-4);
-  top: var(--space-4);
-  z-index: 2;
-  width: 36px;
-  height: 36px;
-  display: grid;
-  place-items: center;
-  border: none;
-  background: transparent;
-  color: var(--color-text-muted);
-  font-size: var(--text-base);
-  border-radius: var(--radius-sm);
-  cursor: pointer;
-  transition: color var(--duration-fast) ease, background var(--duration-fast) ease;
-}
-
-.cookie-consent__close:hover {
-  color: var(--color-text);
-  background: var(--color-neutral-200);
-}
-
 /* ---------- 无障碍播报 ---------- */
 .cookie-consent__sr {
   position: absolute;
@@ -324,53 +262,39 @@
   white-space: nowrap;
 }
 
-/* ---------- 移动端：全屏抽屉 ---------- */
+/* ---------- 手机端：仍是底部通栏，不铺满全屏 ---------- */
 @media (max-width: 640px) {
-  .cookie-consent {
-    padding: 0;
-  }
-
-  .cookie-consent__dialog {
-    width: 100%;
-    height: 100dvh;
-    max-height: none;
-    border-radius: 0;
-    border: none;
-    padding-bottom: env(safe-area-inset-bottom);
-  }
-
-  .cookie-consent__head {
-    padding: var(--space-4) var(--space-4) var(--space-3);
-  }
-
-  .cookie-consent__title {
-    font-size: var(--text-lg);
-  }
-
-  .cookie-consent__scroll {
-    padding: 0 var(--space-4);
+  .cookie-consent__bar {
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--space-3);
+    padding: var(--space-4);
   }
 
   .cookie-consent__foot {
-    padding: var(--space-3) var(--space-4) calc(var(--space-4) + env(safe-area-inset-bottom));
+    align-items: stretch;
   }
 
   .cookie-consent__actions .btn {
-    flex: 1 1 auto;
+    flex: 1 1 0;
     min-width: 0;
+  }
+
+  .cookie-consent__hint {
+    text-align: center;
+  }
+
+  .cookie-consent__scroll {
+    max-height: 50dvh;
+    padding: var(--space-4);
   }
 }
 
 /* ---------- 动效降级 ---------- */
 @media (prefers-reduced-motion: reduce) {
-  .cookie-consent {
+  .cookie-consent,
+  .cookie-consent.is-leaving {
     transition: none;
-  }
-  .cookie-consent__dialog {
-    transform: none;
-    transition: none;
-  }
-  .cookie-consent.is-visible .cookie-consent__dialog {
     transform: none;
   }
 }
