@@ -1,5 +1,5 @@
 ---
-// 收尾行动区：独立收尾标题 + 双 CTA（在线登记 / 医疗网络）
+// 收尾行动区：独立收尾标题 + 三 CTA（医疗网络 / 会员与费用 / 感兴趣）
 import { site, nav } from '../../data';
 import type { Locale } from '../../utils/i18n';
 
@@ -24,9 +24,9 @@ const pricing = nav[locale].items.find((i) => i.href === '/pricing/');
     <div class="closing__aside" data-reveal style="--reveal-order: 1">
       <div class="btn-row closing__actions">
         {
-          pricing && (
-            <a class="btn btn--onDark" href={`/${locale}${pricing.href}#inquiry`}>
-              {locale === 'en' ? 'Interested' : '感兴趣'}
+          network && (
+            <a class="btn btn--ghostOnDark" href={`/${locale}${network.href}`}>
+              {network.label}
             </a>
           )
         }
@@ -38,9 +38,9 @@ const pricing = nav[locale].items.find((i) => i.href === '/pricing/');
           )
         }
         {
-          network && (
-            <a class="btn btn--ghostOnDark" href={`/${locale}${network.href}`}>
-              {network.label}
+          pricing && (
+            <a class="btn btn--onDark" href={`/${locale}${pricing.href}#inquiry`}>
+              {locale === 'en' ? 'Interested' : '感兴趣'}
             </a>
           )
         }
@@ -91,6 +91,9 @@ const pricing = nav[locale].items.find((i) => i.href === '/pricing/');
 
   .closing__actions {
     width: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
   }
 
   @media (max-width: 860px) {
