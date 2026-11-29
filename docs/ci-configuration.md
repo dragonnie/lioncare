@@ -174,12 +174,15 @@ gh workflow run ci.yml -R dragonnie/lioncare -f target=rollback -f release=<rele
 | `EXPECT_APP=0` 的 CF 校验分支 | 脚本参数仍保留供本地/特殊用途使用，CI 不再使用 |
 | 其它 SSH 主机 / 143 开发机 | 无 job、无 Secret 入口；`PROD_SSH_HOST` 断言阻止 |
 
-## 14. 最近一次生产发布
+## 14. 最近一次生产发布与回滚候选
 
 | 项 | 值 |
 |---|---|
-| Commit | `3e4b1e2fba81f0ee9a01cf6c6e955ed58d3f45cc` |
-| 远端 release | `3e4b1e2fba81f0ee9a01cf6c6e955ed58d3f45cc-4` |
-| GitHub Release | `v2026.11.29.4` |
-| 部署 workflow | `https://github.com/dragonnie/lioncare/actions/runs/46218110940` |
+| 当前 Commit | `68411b4fd8cb67e2dd5847c3e814a1e2c045e08c` |
+| 当前远端 release | `68411b4fd8cb67e2dd5847c3e814a1e2c045e08c-7` |
+| 当前 GitHub Release | `v2026.11.29.7` |
+| 当前部署 workflow | `https://github.com/dragonnie/lioncare/actions/runs/46220921620` |
+| 上一可回滚快照 | `3e4b1e2fba81f0ee9a01cf6c6e955ed58d3f45cc-4`（GitHub Release `v2026.11.29.4`） |
 | 线上验证 | 公网 HTTP + 真实 Chromium 均通过，SHA 与 commit 一致 |
+
+`rollback` 使用的 `release` 参数是这里的「远端 release」目录名，不是 GitHub Release tag。
