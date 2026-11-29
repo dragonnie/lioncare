@@ -25,7 +25,9 @@ die() { printf '\033[1;31m    FAIL: %s\033[0m\n' "$*" >&2; exit 1; }
 [[ -n "${SSH_KEY:-}" ]] || die '缺少环境变量 SSH_KEY（在 GitHub Secrets 中配置）'
 
 SSH_PORT="${SSH_PORT:-<REDACTED_PORT>}"
-DEPLOY_PATH="${DEPLOY_PATH:-~/lioncare}"
+DEPLOY_PATH="${DEPLOY_PATH:-$HOME/lioncare}"
+# GitHub env 传入的 ~/path 必须在本地展开，避免远端单引号 \$DEPLOY_PATH 变成字面量 ~
+DEPLOY_PATH="${DEPLOY_PATH/#\~/$HOME}"
 SITE_DIST="${SITE_DIST:-dist}"
 ADMIN_DIST="${ADMIN_DIST:-apps/admin/dist}"
 REMOTE="${SSH_USER}@${SSH_HOST}"
