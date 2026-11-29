@@ -110,7 +110,7 @@ export const cookie: { zh: CookieCopy; en: CookieCopy } = {
         },
       ],
       contactLabel: '如对本政策有疑问，请通过「联系我们」页面的方式与我们沟通。',
-      contactHref: '/contact/',
+      contactHref: '/about/',
     },
   },
 
@@ -178,7 +178,7 @@ export const cookie: { zh: CookieCopy; en: CookieCopy } = {
         },
       ],
       contactLabel: 'For any question about this policy, please reach us through the contact page.',
-      contactHref: '/contact/',
+      contactHref: '/about/',
     },
   },
 };

@@ -8,7 +8,13 @@
     "build": "astro build",
     "preview": "npm run build && wrangler dev",
     "deploy": "npm run build && wrangler deploy",
-    "cf-typegen": "wrangler types"
+    "cf-typegen": "wrangler types",
+    "verify:build": "node scripts/ci/verify-build.mjs",
+    "verify:api": "node scripts/ci/api-smoke.mjs",
+    "verify:browser": "node scripts/ci/browser-smoke.mjs",
+    "verify:live": "node scripts/ci/verify-live.mjs",
+    "verify:live-browser": "node scripts/ci/verify-live-browser.mjs",
+    "verify:ci": "npm run verify:build && npm run verify:api && npm run verify:browser"
   },
   "dependencies": {
     "@astrojs/cloudflare": "12",

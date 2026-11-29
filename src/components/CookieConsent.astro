@@ -87,8 +87,9 @@ const p = cookie[locale].policy;
   const SHOW_DELAY_MS = 1200;
 
   (function () {
-    const root = document.getElementById('cookie-consent');
-    if (!root) return;
+    const rootEl = document.getElementById('cookie-consent');
+    if (!rootEl) return;
+    const root: HTMLElement = rootEl;
 
     const scroll = root.querySelector('.cookie-consent__scroll');
 
@@ -114,7 +115,7 @@ const p = cookie[locale].policy;
       return null;
     }
 
-    function writeConsent(choice) {
+    function writeConsent(choice: string) {
       try {
         localStorage.setItem(
           COOKIE_KEY,
@@ -143,7 +144,7 @@ const p = cookie[locale].policy;
       requestAnimationFrame(() => root.classList.add('is-visible'));
     }
 
-    function choose(choice) {
+    function choose(choice: string) {
       writeConsent(choice);
       const sr = root.querySelector('[data-cookie-sr]');
       if (sr) sr.textContent = root.dataset.srSaved || '';

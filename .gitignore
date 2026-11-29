@@ -36,6 +36,8 @@ npm-debug.log*
 
 # 本地验证截图/产物（不入库）
 .verify/
+.ci-artifacts/
+.ci-runtime/
 
 # 证书私钥与签发材料（含 .key 私钥，严禁入库）
 # 各域名的证书签发包统一放在 <域名>_nginx/ 目录下（bundle.crt / bundle.pem / .csr / .key）
@@ -63,3 +65,6 @@ background_clean.png
 .wrangler
 .dev.vars*
 !.dev.vars.example
+
+# Deepwork 状态（本地，不入库）
+.slim/deepwork/

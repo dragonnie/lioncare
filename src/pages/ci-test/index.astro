@@ -1,0 +1,60 @@
+---
+// CI canary：由 release 分支构建，页面直接展示本次构建 SHA，
+// 用于证明 GitHub Actions → 生产主机 → 公网链路确实更新到了新版本。
+const buildId = import.meta.env.PUBLIC_BUILD_ID ?? 'local-dev';
+const buildRun = import.meta.env.PUBLIC_BUILD_RUN ?? 'local';
+const buildRef = import.meta.env.PUBLIC_BUILD_REF ?? 'local';
+const buildTime = import.meta.env.PUBLIC_BUILD_TIME || new Date().toISOString();
+const shortId = String(buildId).slice(0, 12);
+---
+
+<!doctype html>
+<html lang="zh">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>LionCare · CI 发布验证页</title>
+    <meta name="description" content="LionCare GitHub Actions 发布链路验证页" />
+    <meta name="robots" content="noindex,nofollow" />
+    <link rel="icon" href="/favicon.ico" />
+    <style is:inline>
+      :root { color-scheme: light; --ink: #16354f; --muted: #5b6b7a; --line: #dbe4ec; --ok: #137a4b; --bg: #f5f8fb; }
+      * { box-sizing: border-box; }
+      body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.65 -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif; }
+      main { width: min(760px, calc(100% - 32px)); margin: 8vh auto; padding: 32px; background: #fff; border: 1px solid var(--line); border-radius: 18px; box-shadow: 0 18px 50px rgb(22 53 79 / 8%); }
+      .badge { display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px; border-radius: 999px; background: #e8f7ef; color: var(--ok); font-size: 13px; font-weight: 700; letter-spacing: .02em; }
+      h1 { margin: 18px 0 8px; font-size: clamp(28px, 5vw, 42px); line-height: 1.15; }
+      p { color: var(--muted); margin: 0 0 20px; }
+      img { display: block; width: 120px; height: 120px; margin: 24px 0; }
+      dl { display: grid; grid-template-columns: max-content 1fr; gap: 10px 18px; margin: 24px 0; padding: 18px; border: 1px solid var(--line); border-radius: 12px; background: #fbfdff; }
+      dt { color: var(--muted); font-size: 13px; }
+      dd { margin: 0; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 13px; overflow-wrap: anywhere; }
+      a { color: #0b6fa4; }
+      .actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 24px; }
+      .actions a { display: inline-block; padding: 10px 16px; border-radius: 10px; border: 1px solid var(--line); text-decoration: none; font-weight: 600; }
+      .actions a.primary { background: var(--ink); border-color: var(--ink); color: #fff; }
+      @media (max-width: 480px) { main { padding: 22px; margin: 4vh auto; } dl { grid-template-columns: 1fr; gap: 2px 0; } dd { margin-bottom: 10px; } }
+    </style>
+  </head>
+  <body>
+    <main>
+      <span class="badge">● CI PIPELINE OK</span>
+      <h1>发布链路验证页</h1>
+      <p>此页面由 GitHub Actions 在 <code>release</code> 分支构建并部署。若你看到新的构建 SHA，说明代码推送、构建、SSH 部署和公网发布链路均已生效。</p>
+      <img src="/ci-test/pipeline-check.svg" alt="CI pipeline check" width="120" height="120" />
+      <dl>
+        <dt>Build SHA</dt><dd id="build-id">{buildId}</dd>
+        <dt>Short SHA</dt><dd>{shortId}</dd>
+        <dt>Run</dt><dd>#{buildRun}</dd>
+        <dt>Ref</dt><dd>{buildRef}</dd>
+        <dt>Built at</dt><dd>{buildTime}</dd>
+        <dt>Host</dt><dd id="host">{Astro.url.host}</dd>
+      </dl>
+      <div class="actions">
+        <a class="primary" href="/zh/">返回官网</a>
+        <a href="/en/">English site</a>
+        <a href="/ci-test/pipeline-check.svg">查看静态资源</a>
+      </div>
+    </main>
+  </body>
+</html>

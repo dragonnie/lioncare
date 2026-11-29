@@ -6,6 +6,11 @@
 		"./worker-configuration.d.ts"
 	],
 	"exclude": [
-		"dist"
+		"dist",
+		"apps",
+		"node_modules",
+		".verify",
+		".ci-runtime",
+		".ci-artifacts"
 	]
 }

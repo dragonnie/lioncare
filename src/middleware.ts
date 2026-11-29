@@ -18,7 +18,8 @@ export const onRequest = defineMiddleware(async (context, next) => {
   // 将 /app* 代理到业务管理系统后端（/app/ 首页 + /app/* 子路径 + /app/api/* 接口）
   if (url.pathname === '/app' || url.pathname.startsWith('/app/')) {
     const target = new URL(url.pathname + url.search, APP_BACKEND);
-    const init: RequestInit = { method: request.method, headers: {} as Record<string, string> };
+    const headers = new Headers();
+    const init: RequestInit = { method: request.method, headers };
     if (request.method !== 'GET' && request.method !== 'HEAD') {
       init.body = request.body;
     }
@@ -26,7 +27,7 @@ export const onRequest = defineMiddleware(async (context, next) => {
     for (const [key, value] of request.headers.entries()) {
       const lower = key.toLowerCase();
       if (lower === 'host' || lower === 'content-length') continue;
-      init.headers[lower] = value;
+      headers.set(lower, value);
     }
     try {
       const upstream = await fetch(target.toString(), init);

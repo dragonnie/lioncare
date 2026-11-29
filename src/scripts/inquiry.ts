@@ -21,10 +21,11 @@ export function initInquiryForm(f: InquiryFormData, locale: 'zh' | 'en'): void {
   const form = (document.getElementById('inquiry-form') as HTMLFormElement | null) ?? inline;
   if (!form) return;
 
-  const msg = (inline && form === inline
+  const msgEl = (inline && form === inline
     ? document.getElementById('inquiry-form-inline__msg')
     : document.getElementById('inquiry-msg')) as HTMLElement | null;
-  if (!msg) return;
+  if (!msgEl) return;
+  const msg: HTMLElement = msgEl;
 
   /** 基础类名随表单形态切换,避免覆盖内联表单样式 */
   const baseClass = form === inline ? 'inquiry-form-inline__msg' : 'inquiry-form__msg';
