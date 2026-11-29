@@ -105,11 +105,17 @@ if [[ -z "$ROLLBACK_TO" ]]; then
     "apps/server/" "$REMOTE:$REMOTE_BASE/releases/$RELEASE_ID/server/"
 fi
 
-log "远端：${ROLLBACK_TO:+回滚到 $ROLLBACK_TO}${ROLLBACK_TO:-切换到 $RELEASE_ID} 并重启服务"
+if [[ -n "$ROLLBACK_TO" ]]; then
+  log "远端：回滚到 $ROLLBACK_TO 并重启服务"
+else
+  log "远端：切换到 $RELEASE_ID 并重启服务"
+fi
 ssh "${SSH_OPTS[@]}" "$REMOTE" "env $REMOTE_VARS bash -s" <<'REMOTE_SCRIPT'
 set -euo pipefail
 BASE="${BASE/#\~/$HOME}"
-ID="$RELEASE_ID"
+# 回滚时必须以 ROLLBACK_TO 为目标快照；RELEASE_ID 只是当前 run 的默认 id，
+# 在回滚 run 里它指向尚未存在的目录，会导致检查/软链切到错误位置。
+ID="${ROLLBACK_TO:-$RELEASE_ID}"
 rel="$BASE/releases/$ID"
 server="$BASE/apps/server"
 
