@@ -2,12 +2,15 @@
 
 管线文件：[`.github/workflows/ci.yml`](../.github/workflows/ci.yml)。
 脚本目录：[`scripts/ci/`](../scripts/ci)。
+完整配置表：[`docs/ci-configuration.md`](./ci-configuration.md)。
+
+唯一部署目标：`<REDACTED_HOST>:<REDACTED_PORT>`。CI 不处理 Cloudflare 或其它主机的发布、安装、部署。
 
 ## 1. 覆盖范围
 
 | 部分 | 验证方式 | 部署目标 |
 |---|---|---|
-| 官网 Astro 静态站（zh/en + `/ci-test/` 共 14 条路由） | 构建产物静态契约 + Playwright 全路由 × 4 视口 | 生产 SSH 主机（Nginx → Node <REDACTED_PORT>）/ Cloudflare Worker（可选） |
+| 官网 Astro 静态站（zh/en + `/ci-test/` 共 14 条路由） | 构建产物静态契约 + Playwright 全路由 × 4 视口 | 生产 SSH 主机（Nginx → Node <REDACTED_PORT>） |
 | 业务系统 API（`apps/server`） | 真实 server + 临时 SQLite，验证 health / lead / 鉴权 / 登录契约 | 生产 SSH 主机（pm2 `lioncare-app`） |
 | 业务系统 admin SPA（`apps/admin`） | `tsc` + Vite 构建、`/app/` base、登录页响应式 | 生产 SSH 主机（`apps/admin-dist`） |
 
@@ -20,10 +23,9 @@
 | **push 到 `release`** | 验证 → SSH 部署生产 → HTTP + 真实 Chromium 线上冒烟 → 自动创建 GitHub Release |
 | `workflow_dispatch` → `verify` | 只验证 |
 | `workflow_dispatch` → `production` | 同 release 推送：部署 + 线上冒烟 + Release |
-| `workflow_dispatch` → `cloudflare` | 验证后 wrangler 部署 Worker，再校验 CF 域名（不承载 `/app`） |
 | `workflow_dispatch` → `rollback` | 回滚静态产物与 server 代码到指定 release，再做 HTTP 冒烟 |
 
-`release` 是唯一自动部署分支。并发组保证同一 ref 只有一个管线在跑，且部署不会被新触发取消。
+`release` 是唯一自动部署分支。并发组保证同一 ref 只有一个管线在跑，且部署不会被新触发取消。工作流内置 `PROD_SSH_HOST=<REDACTED_HOST>` 校验：`SSH_HOST` 不是这个 IP 时，部署与回滚步骤直接失败。
 
 ## 3. 验证细节
 
@@ -82,15 +84,13 @@ Secrets（Settings → Secrets and variables → Actions → Secrets）：
 | `SSH_PORT` | `<REDACTED_PORT>` |
 | `SSH_KEY` | 专用部署私钥全文 |
 | `SSH_KNOWN_HOSTS` | `ssh-keyscan -p <REDACTED_PORT> <REDACTED_HOST>` 输出 |
-| `DEPLOY_PATH` | 可选，默认 `~/lioncare` |
-| `CLOUDFLARE_API_TOKEN` / `CLOUDFLARE_ACCOUNT_ID` | 仅 Cloudflare 部署需要 |
+| `DEPLOY_PATH` | 可选，默认 `~/lioncare`；当前未设置 |
 
 Variables（非敏感）：
 
 | 名称 | 用途 |
 |---|---|
-| `PUBLIC_URL` | 默认 `https://www.bwell.com.sg` |
-| `CF_SITE_URL` | 默认 `https://lioncare-cf.ndltech.top` |
+| `PUBLIC_URL` | `https://www.bwell.com.sg`；线上校验与 Release notes 使用 |
 
 不需要 `CI_AUTODEPLOY`：`release` 分支推送即部署。建议给生产仓库加 environment 审批门禁时，把 `deploy-production` / `smoke-production` / `release` 绑定 `production` environment，并把 SSH Secrets 放到该 environment。
 
@@ -118,7 +118,7 @@ SITE_URL=https://www.bwell.com.sg EXPECT_APP=1 EXPECT_BUILD_ID=<sha> \
 
 ## 9. 已知边界
 
-- Cloudflare Worker 只承载官网静态站；`/app` 由 `src/middleware.ts` 代理到 `<REDACTED_BACKEND>`，CF 校验使用 `EXPECT_APP=0`。
+- CI 不包含 Cloudflare Worker / 其它主机部署：`deploy-cloudflare` job 与 `cloudflare` dispatch 选项已移除，`CF_SITE_URL` 变量已删除；`CLOUDFLARE_*` 不再读取。
 - 生产主机需要 `rsync`、`pm2`、Node 22+；CI 不重装环境，避免改动数据库。
 - 生产主机为单机 pm2，无蓝绿双实例；回滚是静态资源 + server 源码回退。
 - 143 开发主机在局域网内，不是自动部署目标。

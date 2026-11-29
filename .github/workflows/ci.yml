@@ -7,10 +7,10 @@ on:
   workflow_dispatch:
     inputs:
       target:
-        description: '执行目标：仅验证 / 生产部署+Release / Cloudflare Worker / 回滚'
+        description: '执行目标：仅验证 / 生产部署+Release / 回滚（无 Cloudflare / 其它主机）'
         type: choice
         default: verify
-        options: [verify, production, cloudflare, rollback]
+        options: [verify, production, rollback]
       release:
         description: '回滚目标 release id（仅 target=rollback 时必填）'
         required: false
@@ -26,6 +26,8 @@ concurrency:
 
 env:
   NODE_VERSION: '22'
+  # CI 唯一允许的生产部署目标；其他主机 / Cloudflare 不在本管线范围内
+  PROD_SSH_HOST: '<REDACTED_HOST>'
 
 jobs:
   verify:
@@ -120,6 +122,15 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
+
+      - name: 校验生产目标（仅允许 IP 主机）
+        env:
+          SSH_HOST: ${{ secrets.SSH_HOST || vars.SSH_HOST }}
+        run: |
+          [[ "$SSH_HOST" == "$PROD_SSH_HOST" ]] || {
+            echo "仅允许部署到 $PROD_SSH_HOST，当前 SSH_HOST=$SSH_HOST" >&2
+            exit 1
+          }
 
       - uses: actions/setup-node@v4
         with:
@@ -263,38 +274,6 @@ jobs:
           echo "- Commit: \`${GITHUB_SHA}\`" >> "$GITHUB_STEP_SUMMARY"
           echo "- Canary: ${{ vars.PUBLIC_URL || 'https://www.bwell.com.sg' }}/ci-test/" >> "$GITHUB_STEP_SUMMARY"
 
-  deploy-cloudflare:
-    name: 部署到 Cloudflare Worker（仅手动触发）
-    needs: verify
-    if: ${{ github.event_name == 'workflow_dispatch' && inputs.target == 'cloudflare' }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    steps:
-      - uses: actions/checkout@v4
-
-      - uses: actions/download-artifact@v4
-        with:
-          name: site-dist
-          path: dist/
-
-      - name: wrangler deploy
-        uses: cloudflare/wrangler-action@v3
-        with:
-          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          command: deploy
-
-      - uses: actions/setup-node@v4
-        with:
-          node-version: ${{ env.NODE_VERSION }}
-
-      - name: 公网校验（Worker 不承载 /app）
-        env:
-          SITE_URL: ${{ vars.CF_SITE_URL || 'https://lioncare-cf.ndltech.top' }}
-          EXPECT_APP: '0'
-          EXPECT_BUILD_ID: ${{ github.sha }}
-        run: node scripts/ci/verify-live.mjs
-
   rollback:
     name: 回滚静态产物与 server 代码（仅手动触发）
     if: ${{ github.event_name == 'workflow_dispatch' && inputs.target == 'rollback' }}
@@ -302,6 +281,15 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
+
+      - name: 校验生产目标（仅允许 IP 主机）
+        env:
+          SSH_HOST: ${{ secrets.SSH_HOST || vars.SSH_HOST }}
+        run: |
+          [[ "$SSH_HOST" == "$PROD_SSH_HOST" ]] || {
+            echo "仅允许回滚到 $PROD_SSH_HOST，当前 SSH_HOST=$SSH_HOST" >&2
+            exit 1
+          }
 
       - name: 校验 release 参数
         env:
