@@ -25,9 +25,8 @@ die() { printf '\033[1;31m    FAIL: %s\033[0m\n' "$*" >&2; exit 1; }
 [[ -n "${SSH_KEY:-}" ]] || die '缺少环境变量 SSH_KEY（在 GitHub Secrets 中配置）'
 
 SSH_PORT="${SSH_PORT:-<REDACTED_PORT>}"
-DEPLOY_PATH="${DEPLOY_PATH:-$HOME/lioncare}"
-# GitHub env 传入的 ~/path 必须在本地展开，避免远端单引号 \$DEPLOY_PATH 变成字面量 ~
-DEPLOY_PATH="${DEPLOY_PATH/#\~/$HOME}"
+DEPLOY_PATH="${DEPLOY_PATH:-~/lioncare}"
+# 注意：~ 必须由远端按远端 HOME 展开；在 runner 本地展开会错误变成 /home/runner/lioncare
 SITE_DIST="${SITE_DIST:-dist}"
 ADMIN_DIST="${ADMIN_DIST:-apps/admin/dist}"
 REMOTE="${SSH_USER}@${SSH_HOST}"
@@ -78,25 +77,32 @@ SSH_OPTS=(
 printf -v RSYNC_RSH 'ssh -i %q -p %s -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile=%q' \
   "$KEY_FILE" "$SSH_PORT" "$KNOWN_HOSTS"
 
-printf -v REMOTE_VARS 'BASE=%q RELEASE_ID=%q ROLLBACK_TO=%q' "$DEPLOY_PATH" "$RELEASE_ID" "$ROLLBACK_TO"
-
-log "连接 $REMOTE:$DEPLOY_PATH"
+log "连接 $REMOTE"
 ssh "${SSH_OPTS[@]}" "$REMOTE" 'echo "SSH OK: $(whoami)@$(hostname)"' >&2
+
+# 把 ~/path 交给远端 shell 按远端 HOME 展开，得到绝对部署路径。
+printf -v BASE_ENV 'DEPLOY_PATH=%q' "$DEPLOY_PATH"
+REMOTE_BASE="$(ssh "${SSH_OPTS[@]}" "$REMOTE" \
+  "env $BASE_ENV bash -c 'printf \"%s\" \"\${DEPLOY_PATH/#\\~/\$HOME}\"'")"
+[[ "$REMOTE_BASE" == /* ]] || die "远端部署路径非法：$REMOTE_BASE"
+log "远端部署目录：$REMOTE_BASE"
+
+printf -v REMOTE_VARS 'BASE=%q RELEASE_ID=%q ROLLBACK_TO=%q' "$REMOTE_BASE" "$RELEASE_ID" "$ROLLBACK_TO"
 
 if [[ -z "$ROLLBACK_TO" ]]; then
   log "准备 release 目录"
   ssh "${SSH_OPTS[@]}" "$REMOTE" \
-    "mkdir -p '$DEPLOY_PATH/releases/$RELEASE_ID/site' '$DEPLOY_PATH/releases/$RELEASE_ID/admin' '$DEPLOY_PATH/releases/$RELEASE_ID/server'"
+    "mkdir -p '$REMOTE_BASE/releases/$RELEASE_ID/site' '$REMOTE_BASE/releases/$RELEASE_ID/admin' '$REMOTE_BASE/releases/$RELEASE_ID/server'"
 
   log "上传 release $RELEASE_ID（server 源码 / 官网 dist / admin dist）"
   rsync -az --delete -e "$RSYNC_RSH" \
-    "$SITE_DIST/" "$REMOTE:$DEPLOY_PATH/releases/$RELEASE_ID/site/"
+    "$SITE_DIST/" "$REMOTE:$REMOTE_BASE/releases/$RELEASE_ID/site/"
   rsync -az --delete -e "$RSYNC_RSH" \
-    "$ADMIN_DIST/" "$REMOTE:$DEPLOY_PATH/releases/$RELEASE_ID/admin/"
+    "$ADMIN_DIST/" "$REMOTE:$REMOTE_BASE/releases/$RELEASE_ID/admin/"
   rsync -az --delete \
     --exclude 'node_modules/' --exclude 'data/' --exclude 'config.json' --exclude '*.db*' \
     -e "$RSYNC_RSH" \
-    "apps/server/" "$REMOTE:$DEPLOY_PATH/releases/$RELEASE_ID/server/"
+    "apps/server/" "$REMOTE:$REMOTE_BASE/releases/$RELEASE_ID/server/"
 fi
 
 log "远端：${ROLLBACK_TO:+回滚到 $ROLLBACK_TO}${ROLLBACK_TO:-切换到 $RELEASE_ID} 并重启服务"
