@@ -220,6 +220,8 @@ npm run rollback:select -- --dry-run    # 验证选择逻辑，不触发
 - `main`：`完整验证（构建 / 静态契约 / API / 浏览器）`、`校验 main 的 PR 来源`
 - `release`：`完整验证（构建 / 静态契约 / API / 浏览器）`（部署与 Release 在合并后的 `push` 中运行，不放在 PR 检查里）
 
+PR 事件实测：`pull_request` 到 `release` 时只运行 verify job（示例 run `https://github.com/dragonnie/lioncare/actions/runs/46255618851`），部署、线上冒烟、Release 与回滚 job 均跳过；合并进 `release` 后由 `push` 事件触发完整链路。
+
 分支保护前置条件：GitHub 免费方案的私有仓库不支持分支保护 / rulesets。保持私有需升级 GitHub Pro；若改为公开仓库也可启用。启用后可在仓库 Settings → Branches 添加规则，或用 REST API `PUT /repos/{owner}/{repo}/branches/{branch}/protection`。启用前请确认没有自动化再向这两个分支直接推送；当前本地回滚选择器只读取远端快照，不写仓库。
 
 针对 `main` 与 `release` 建议的分支保护参数（API 字段）：
