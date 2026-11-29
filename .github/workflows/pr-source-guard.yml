@@ -1,0 +1,33 @@
+name: PR source guard
+
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, reopened, synchronize, edited]
+
+permissions:
+  contents: read
+
+jobs:
+  source-guard:
+    name: 校验 main 的 PR 来源
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: 仅接受 release 分支的 PR
+        env:
+          HEAD_REF: ${{ github.event.pull_request.head.ref }}
+          HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+          BASE_REF: ${{ github.event.pull_request.base.ref }}
+          THIS_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          if [[ "$HEAD_REPO" != "$THIS_REPO" ]]; then
+            echo "main 只接受本仓库内 release 分支的 PR；当前来源仓库: $HEAD_REPO" >&2
+            exit 1
+          fi
+          if [[ "$HEAD_REF" != "release" ]]; then
+            echo "main 只接受来自 release 的 PR；当前来源分支: $HEAD_REF" >&2
+            exit 1
+          fi
+          echo "OK: ${BASE_REF} <- ${HEAD_REF} (${HEAD_REPO})"
