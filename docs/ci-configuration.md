@@ -34,7 +34,9 @@
 | 输入 | 类型 | 选项 / 默认值 | 必填 | 说明 |
 |---|---|---|---|---|
 | `target` | choice | `verify`（默认）、`production`、`rollback` | 是 | 已移除 `cloudflare` 选项 |
-| `release` | string | 空 | 仅 `target=rollback` 时必填 | 目标 release id，来自 `~/lioncare/.ci-current` 或部署日志 |
+| `release` | string | 空 | 仅 `target=rollback` 时必填 | 目标 release id，来自 `~/lioncare/.ci-current`、部署日志，或用 `npm run rollback:select` 搜索选择 |
+
+`release` 不能做成动态可搜索下拉：GitHub 的 `workflow_dispatch` 只支持静态 `choice` 选项，而「Use workflow from」那种带搜索的分支/标签选择器是绑定 `GITHUB_REF` 的专用控件，数据源硬编码为仓库 refs，且选中后会改变 workflow 代码来源（可能跑回旧版回滚脚本）。因此改用本地选择器脚本读取远端真实快照。
 
 ## 4. GitHub Secrets
 
@@ -160,7 +162,14 @@ gh secret set SSH_KNOWN_HOSTS -R dragonnie/lioncare < /tmp/lioncare-known-hosts
 gh workflow run ci.yml -R dragonnie/lioncare -f target=verify
 gh workflow run ci.yml -R dragonnie/lioncare -f target=production
 gh workflow run ci.yml -R dragonnie/lioncare -f target=rollback -f release=<release-id>
+
+# 交互式回滚选择器（实时读取远端有效快照，带搜索）
+npm run rollback:select                 # 选择 + 确认 + 触发 + 跟踪
+npm run rollback:select -- --list       # 只列出候选，不触发
+npm run rollback:select -- --dry-run    # 验证选择逻辑，不触发
 ```
+
+`scripts/ci/rollback-select.sh` 读取 `~/lioncare/releases/` 中 `site/` 与 `admin/` 齐全的快照，关联 GitHub Release 标签和 commit 说明，标出当前线上版本。有 `fzf` 时用 `fzf` 模糊搜索；没有时用内置关键词过滤菜单（输入关键词过滤、序号选择，或直接粘贴完整 release id）。默认使用本地 `<REDACTED_KEYPATH>`，可用 `SSH_KEY_PATH` / `SSH_HOST` / `SSH_USER` / `SSH_PORT` / `DEPLOY_PATH` 覆盖。
 
 ## 13. 已移除 / 明确不在 CI 内
 

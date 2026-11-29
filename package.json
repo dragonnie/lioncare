@@ -14,7 +14,8 @@
     "verify:browser": "node scripts/ci/browser-smoke.mjs",
     "verify:live": "node scripts/ci/verify-live.mjs",
     "verify:live-browser": "node scripts/ci/verify-live-browser.mjs",
-    "verify:ci": "npm run verify:build && npm run verify:api && npm run verify:browser"
+    "verify:ci": "npm run verify:build && npm run verify:api && npm run verify:browser",
+    "rollback:select": "bash scripts/ci/rollback-select.sh"
   },
   "dependencies": {
     "@astrojs/cloudflare": "12",
