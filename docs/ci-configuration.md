@@ -38,6 +38,8 @@
 
 `release` 不能做成动态可搜索下拉：GitHub 的 `workflow_dispatch` 只支持静态 `choice` 选项，而「Use workflow from」那种带搜索的分支/标签选择器是绑定 `GITHUB_REF` 的专用控件，数据源硬编码为仓库 refs，且选中后会改变 workflow 代码来源（可能跑回旧版回滚脚本）。因此改用本地选择器脚本读取远端真实快照。
 
+最终决定：不再改造 `workflow_dispatch` 的可读性下拉；`release` 保持 `string` 输入，回滚候选统一通过 `npm run rollback:select` 在本地获取。脚本直接读取远端 `~/lioncare/releases/`，输出带 Release 标签、commit 说明、当前线上标记的完整 release id，不依赖 GitHub UI 的静态选项。
+
 ## 4. GitHub Secrets
 
 设置位置：GitHub 仓库 → Settings → Secrets and variables → Actions → Secrets。

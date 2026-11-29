@@ -96,9 +96,11 @@ Variables（非敏感）：
 
 ## 7. 回滚
 
-1. 查看 Actions 日志中的 `已部署 release <id>`，或 SSH 查看 `~/lioncare/.ci-current`。
-2. `workflow_dispatch → rollback`，填写目标 release id。
+1. 本地执行 `npm run rollback:select -- --list`，获取带 Release 标签、commit 说明、当前线上标记的完整 release id；也可查看 Actions 日志中的 `已部署 release <id>`，或 SSH 查看 `~/lioncare/.ci-current`。
+2. `workflow_dispatch → rollback`，填写上一步得到的完整 release id。
 3. 脚本校验快照存在，恢复该 release 的 server 源码（不动 config/data）、切换静态软链、重启 pm2，再做 HTTP 公网校验。
+
+不改造 `workflow_dispatch` 的 `release` 输入为下拉列表：GitHub 只支持静态 `choice` 选项，无法读取远端快照；带搜索的分支选择器绑定 `GITHUB_REF` 且会改变 workflow 代码来源。回滚目标以本地 npm 脚本输出为准。
 
 ## 8. 本地复现
 
