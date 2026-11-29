@@ -174,15 +174,19 @@ gh workflow run ci.yml -R dragonnie/lioncare -f target=rollback -f release=<rele
 | `EXPECT_APP=0` 的 CF 校验分支 | 脚本参数仍保留供本地/特殊用途使用，CI 不再使用 |
 | 其它 SSH 主机 / 143 开发机 | 无 job、无 Secret 入口；`PROD_SSH_HOST` 断言阻止 |
 
-## 14. 最近一次生产发布与回滚候选
+## 14. 发布与回滚历史（当前线上状态）
 
 | 项 | 值 |
 |---|---|
-| 当前 Commit | `68411b4fd8cb67e2dd5847c3e814a1e2c045e08c` |
-| 当前远端 release | `68411b4fd8cb67e2dd5847c3e814a1e2c045e08c-7` |
-| 当前 GitHub Release | `v2026.11.29.7` |
-| 当前部署 workflow | `https://github.com/dragonnie/lioncare/actions/runs/46220921620` |
-| 上一可回滚快照 | `3e4b1e2fba81f0ee9a01cf6c6e955ed58d3f45cc-4`（GitHub Release `v2026.11.29.4`） |
-| 线上验证 | 公网 HTTP + 真实 Chromium 均通过，SHA 与 commit 一致 |
+| 当前 Commit | `3e4b1e2fba81f0ee9a01cf6c6e955ed58d3f45cc` |
+| 当前远端 release | `3e4b1e2fba81f0ee9a01cf6c6e955ed58d3f45cc-4` |
+| 当前 GitHub Release | `v2026.11.29.4`（回滚不新建 Release） |
+| 当前生效来源 | 手动回滚 workflow `https://github.com/dragonnie/lioncare/actions/runs/46222083593` |
+| 被回滚的版本 | `68411b4fd8cb67e2dd5847c3e814a1e2c045e08c-7`（GitHub Release `v2026.11.29.7` 保留为历史） |
+| 再次可回滚快照 | `68411b4fd8cb67e2dd5847c3e814a1e2c045e08c-7`（快照仍在远端） |
+| 线上验证 | 公网 HTTP + 真实 Chromium 均通过，`/ci-test/` SHA 与当前 commit 一致 |
+| 数据保护 | `apps/server/data/lioncare.db` 与 `config.json`（含 `auth.secret`）未变，`pm2 lioncare-app` online |
 
 `rollback` 使用的 `release` 参数是这里的「远端 release」目录名，不是 GitHub Release tag。
+
+回滚脚本修复记录：早期版本在回滚 run 中误用当前 run 的默认 `RELEASE_ID` 作为目标，导致报错「回滚目标不完整或不存在: …/<当前 run id>」。现已在 `scripts/ci/deploy-production.sh` 的远端脚本中改为 `ID="${ROLLBACK_TO:-$RELEASE_ID}"`，并修正了重复打印 release id 的日志。首次回滚失败 run：`https://github.com/dragonnie/lioncare/actions/runs/46221886056`（未改动线上任何文件）。
