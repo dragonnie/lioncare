@@ -189,12 +189,12 @@ npm run rollback:select -- --dry-run    # 验证选择逻辑，不触发
 
 | 项 | 值 |
 |---|---|
-| 当前 Commit | `34d5afc9787899c737262dc27fe82c7819585cfa` |
-| 当前远端 release | `34d5afc9787899c737262dc27fe82c7819585cfa-12` |
-| 当前 GitHub Release | `v2026.11.29.12` |
-| 当前生效来源 | 发布 workflow `https://github.com/dragonnie/lioncare/actions/runs/46249731347` |
-| 可回滚快照 1 | `68411b4fd8cb67e2dd5847c3e814a1e2c045e08c-7`（GitHub Release `v2026.11.29.7`） |
-| 可回滚快照 2 | `3e4b1e2fba81f0ee9a01cf6c6e955ed58d3f45cc-4`（GitHub Release `v2026.11.29.4`） |
+| 当前 Commit | `9b707e8fa0887c82e405b4ab70d9259b6d1dfce8` |
+| 当前远端 release | `9b707e8fa0887c82e405b4ab70d9259b6d1dfce8-20` |
+| 当前 GitHub Release | `v2026.11.29.20` |
+| 当前生效来源 | 发布 workflow `https://github.com/dragonnie/lioncare/actions/runs/46256316644` |
+| 可回滚快照 1 | `34d5afc9787899c737262dc27fe82c7819585cfa-12`（GitHub Release `v2026.11.29.12`） |
+| 可回滚快照 2 | `68411b4fd8cb67e2dd5847c3e814a1e2c045e08c-7`（GitHub Release `v2026.11.29.7`） |
 | 线上验证 | 公网 HTTP + 真实 Chromium 均通过，`/ci-test/` SHA 与当前 commit 一致 |
 | 数据保护 | `apps/server/data/lioncare.db` 与 `config.json`（含 `auth.secret`）未变，`pm2 lioncare-app` online |
 
@@ -206,25 +206,25 @@ npm run rollback:select -- --dry-run    # 验证选择逻辑，不触发
 
 | 规则 | 实现方式 | 当前状态 |
 |---|---|---|
-| 不可直接提交到 `main` / `release` | 分支保护：Require a pull request before merging + 至少 1 个 approval；普通协作者无法直推 | **待启用**：当前私有仓库在免费方案下 API 返回 403，需升级 GitHub Pro 或将仓库公开 |
-| 审批人必须非提交者 | GitHub 原生禁止作者审批自己的 PR；再启用 `require_last_push_approval`，要求最后一次提交由他人批准 | 待分支保护启用后配置 |
+| 不可直接提交到 `main` / `release` | 分支保护：Require a pull request before merging + 至少 1 个 approval；普通协作者无法直推 | **已启用**（`main` + `release`） |
+| 审批人必须非提交者 | GitHub 原生禁止作者审批自己的 PR；再启用 `require_last_push_approval`，要求最后一次提交由他人批准 | **已启用** |
 | 冲突提示与阻断 | GitHub PR 页面原生检测并展示冲突，冲突时 Merge 按钮不可用；head/base 变化后自动重新计算 | 原生支持，无需额外 workflow |
-| 仓库所有者/管理者可强制跳过 | 分支保护 `enforce_admins: false`，管理员可使用 “Merge without waiting for requirements to be met”；冲突仍由 GitHub 阻断 | 待分支保护启用后配置 |
-| `main` 只接受来自 `release` 的 PR | `.github/workflows/pr-source-guard.yml` 作为 `main` 的必需 status check，校验 head ref 必须是 `release` 且来源仓库必须是本仓库 | workflow 已提供；启用分支保护并加入 required checks 后才会强制 |
+| 仓库所有者/管理者可强制跳过 | 分支保护 `enforce_admins: false`，管理员可使用 “Merge without waiting for requirements to be met”；冲突仍由 GitHub 阻断 | **已启用** |
+| `main` 只接受来自 `release` 的 PR | `.github/workflows/pr-source-guard.yml` 作为 `main` 的必需 status check，校验 head ref 必须是 `release` 且来源仓库必须是本仓库 | **已启用**（加入 `main` required checks） |
 | PR 合并触发全流程 | `ci.yml` 的 `pull_request` 只跑验证；合并进 `release` 产生 `push`，自动执行部署 → 公网冒烟 → GitHub Release；合并进 `main` 只跑验证 | 已支持 |
 | 回滚不受 PR 影响 | `rollback` job 仅在 `workflow_dispatch` 且 `target=rollback` 时运行 | 已支持 |
 | PR 合并时 skip ci 开关 | GitHub 没有原生按钮/选项；只能在合并提交信息中写入 `[skip ci]` | 无法做成选项，见下文说明 |
 
-启用分支保护后，建议的 required status checks：
+已配置的 required status checks：
 
 - `main`：`完整验证（构建 / 静态契约 / API / 浏览器）`、`校验 main 的 PR 来源`
 - `release`：`完整验证（构建 / 静态契约 / API / 浏览器）`（部署与 Release 在合并后的 `push` 中运行，不放在 PR 检查里）
 
 PR 事件实测：`pull_request` 到 `release` 时只运行 verify job（示例 run `https://github.com/dragonnie/lioncare/actions/runs/46255618851`），部署、线上冒烟、Release 与回滚 job 均跳过；合并进 `release` 后由 `push` 事件触发完整链路。
 
-分支保护前置条件：GitHub 免费方案的私有仓库不支持分支保护 / rulesets。保持私有需升级 GitHub Pro；若改为公开仓库也可启用。启用后可在仓库 Settings → Branches 添加规则，或用 REST API `PUT /repos/{owner}/{repo}/branches/{branch}/protection`。启用前请确认没有自动化再向这两个分支直接推送；当前本地回滚选择器只读取远端快照，不写仓库。
+仓库已改为公开仓库，分支保护已通过 REST API `PUT /repos/{owner}/{repo}/branches/{branch}/protection` 应用到 `main` 与 `release`。公开后代码、提交历史与 Actions 日志可被公开访问；GitHub Secrets 仍保持机密。当前本地回滚选择器只读取远端快照，不写仓库，不会与保护规则冲突。
 
-针对 `main` 与 `release` 建议的分支保护参数（API 字段）：
+已应用的分支保护参数（API 字段）：
 
 ```text
 required_pull_request_reviews.required_approving_review_count = 1
