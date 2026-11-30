@@ -2,7 +2,7 @@
 
 LionCare 家庭医疗管家项目仓库:
 
-1. **官网**(Astro 静态站,中英双语) — 线上 https://<REDACTED_BACKEND>
+1. **官网**(Astro 静态站,中英双语) — 线上地址见 Variable `PUBLIC_URL`
 2. **业务系统**(`apps/`,用户注册 + 订单管理,业务员操作端)
 
 ---
@@ -11,8 +11,7 @@ LionCare 家庭医疗管家项目仓库:
 
 基于 [Astro 5](https://astro.build/) 静态构建。
 
-- 线上地址:https://<REDACTED_BACKEND>(工作室主机托管)
-- CF 版固定域名:https://lioncare-cf.ndltech.top(Cloudflare Workers,见 `wrangler.jsonc` 的 custom domain)
+- 线上地址:见 GitHub Variable `PUBLIC_URL`(公开站点,具体主机信息不入库)
 - 路由:`/`、`/zh/`、`/en/` 及各自下的 `solutions`、`pricing`、`membership`、`contact`
 
 ### 技术栈
@@ -30,19 +29,20 @@ npm run build    # 产物输出到 dist/
 npm run preview
 ```
 
-### 部署到 <REDACTED_HOST> 工作室主机
+### 部署(官网静态站)
 
 ```bash
-./sync_studio.sh           # 构建并同步 dist/ 到远程 ~/lioncare/dist
-./sync_studio.sh --no-build # 仅同步(使用现有 dist/)
+SSH_HOST=... SSH_USER=... SSH_PORT=... SSH_KEY=... REMOTE_DIR=... \
+PUBLIC_URL=... ./sync_studio.sh           # 构建并同步 dist/ 到远程目录
+SSH_HOST=... SSH_USER=... SSH_PORT=... SSH_KEY=... REMOTE_DIR=... \
+PUBLIC_URL=... ./sync_studio.sh --no-build # 仅同步(使用现有 dist/)
 ```
 
-流程:本地 `npm run build` → rsync 仅同步 `dist/` 到 `<REDACTED_USER>@<REDACTED_HOST>:~/lioncare/dist`
-→ 该 `dist/` 目录现由业务系统 Node 服务(<REDACTED_PORT>)同域托管官网根路径;
-Python 静态服务(37161,`run-static.sh` 守护)仍随部署保留,仅作为局域网回退。
+流程:本地 `npm run build` → rsync 仅同步 `dist/` 到操作者指定的远程目录 → 该目录由业务系统 Node 服务同域托管官网根路径。
 
-> 部署只传输静态网站文件(`dist/`),不包含 git 仓库及任何仓库内部文件。
-> 仓库中刻意忽略 `dist/`、`node_modules/`、`.astro/`,构建产物不入库。
+- 所有连接信息(主机 / 账号 / 端口 / 密钥 / 远端目录 / 站点地址)必须由操作者从自己的安全存储中**本地提供**,脚本**没有任何默认值**,缺失即失败。
+- 部署只传输静态网站文件(`dist/`),不包含 git 仓库及任何仓库内部文件。
+- 仓库中刻意忽略 `dist/`、`node_modules/`、`.astro/`,构建产物不入库。
 
 ---
 
@@ -50,8 +50,6 @@ Python 静态服务(37161,`run-static.sh` 守护)仍随部署保留,仅作为局
 
 业务员操作端:登记用户、基于产品/服务子系统极简开单、管理订单与服务项、
 上传/展示本人企业微信名片二维码。一期仅开放业务员端,企微登录为预留骨架。
-
-架构契约见 `docs/apps-architecture.md`(接口、数据模型、部署均以该文档为准)。
 
 ### 组成
 
@@ -62,43 +60,33 @@ Python 静态服务(37161,`run-static.sh` 守护)仍随部署保留,仅作为局
 ### 本地开发
 
 ```bash
-# 后端(需 Node 22+,监听 127.0.0.1:<REDACTED_PORT>)
+# 后端(需 Node 22+,监听 config.json 中配置的本地地址)
 cd apps/server && node server.js
 
-# 前端 dev server(挂载于 /app/,代理 /app/api → <REDACTED_PORT>)
+# 前端 dev server(挂载于 /app/,代理 /app/api → 后端端口)
 cd apps/admin && npm install && npm run dev
 # dev 访问:http://localhost:5173/app/
 ```
 
-首次启动会自动建库 + 幂等 seed(2 名业务员、4 项服务),
-并生成 `auth.secret` 写回 `config.json`(各环境密钥独立)。
-数据库在 `apps/server/data/lioncare.db`(不入库)。
-新建账号 / 清空密码的账号会在启动日志里打印一次随机初始密码。
+首次启动会自动建库 + 幂等 seed(2 名业务员、4 项服务)。
+运行密钥需由操作者通过环境变量 `LIONCARE_AUTH_SECRET` 或本地 `config.json` 提供,
+缺失时服务拒绝启动,绝不自动生成或回退到默认值。
+数据库在 `apps/server/data/lioncare.db`(不入库,`.gitignore` 已忽略 `config.json` 与 `*.db*`)。
+新建账号 / 清空密码的账号会在启动日志里打印一次随机初始密码;仓库与文档中不存在任何默认或可推导口令。
 
 登录方式:输入「账号(姓名或绑定手机号)+ 密码」。口令以 PBKDF2-SHA256 散列存储,
 同一账号连续失败 5 次锁定 15 分钟;不再提供公开的业务员列表接口。
 `POST /app/api/auth/wecom/login` 为企微登录骨架,当前返回 403「尚未开通」。
 
-### 构建与部署到 <REDACTED_HOST>
+### 构建与部署(业务系统)
 
-```bash
-./deploy_apps.sh
-```
+线上部署统一走 GitHub Actions:`release` 分支推送即自动部署(见 `docs/ci-pipeline.md`)。
+如需手动同步,部署脚本同样要求操作者从自己的安全存储中本地提供全部连接信息,
+无任何默认主机 / 账号 / 端口;运行配置与数据库在部署时绝不覆盖。
 
-流程:构建 admin(base 为 `/app/`)→ rsync 仅同步 `apps/server` 源码 + `admin/dist` 构建产物到
-`<REDACTED_USER>@<REDACTED_HOST>:~/lioncare/apps/{server,admin-dist}`(排除 `data/` 与 `node_modules/`,
-不同步远端数据库)→ 远端 config 合并 `paths.siteDist`(保留已生成的 `auth.secret`)
-→ pm2 启动/重启服务 `lioncare-app`(端口 <REDACTED_PORT>)→ 健康检查。
-
-- 同一 Node 服务同时托管:官网 `dist/`(根路径,目录映射 index.html)
-  与业务系统(全部收敛在 `/app/` 前缀:`/app/` SPA、`/app/api/*` 接口)
+- 同一 Node 服务同时托管:官网静态站(根路径)与业务系统(全部收敛在 `/app/` 前缀:`/app/` SPA、`/app/api/*` 接口)
 - 官网根路径不注册任何业务接口:`/api/*`、`/uploads/*` 访问返回 404
-- 局域网访问:`http://<REDACTED_HOST>:<REDACTED_PORT>/`(官网)与 `http://<REDACTED_HOST>:<REDACTED_PORT>/app/`(业务系统)
-- 线上访问:Cloudflare ingress 将 `<REDACTED_BACKEND>` 指向 <REDACTED_PORT> ——
-  官网 `https://<REDACTED_BACKEND>/en/`、业务系统 `https://<REDACTED_BACKEND>/app/`
-  (不再为业务系统单列二级域名)
-- 旧 Python 静态服务(37161)保留为局域网回退,不再承载公网流量
-- 远程配置 `~/lioncare/apps/server/config.json` 仅首次创建,`paths.siteDist` 由部署脚本合并写入(密钥不随部署覆盖)
+- 远程配置 `config.json` 仅首次创建,`paths.siteDist` 由部署脚本合并写入(密钥不随部署覆盖)
 - 部署只传输运行所需代码,不包含 git 仓库及任何仓库内部文件
 
 ### 目录结构
@@ -111,10 +99,13 @@ src/
   pages/      # 官网路由(en/zh)
   styles/     # CSS
 public/       # 静态资源(favicon 等)
-docs/         # 产品资料 + 业务系统架构契约
+docs/         # 产品资料 + CI/安全文档
 apps/
   server/     # 业务系统后端(Node 内置模块,零生产依赖)
   admin/      # 业务系统前端 SPA(Vite + React + TS)
-sync_studio.sh # 官网构建 + 部署脚本
-deploy_apps.sh # 业务系统构建 + 部署脚本
+sync_studio.sh # 官网构建 + 部署脚本(连接信息全部来自环境变量)
 ```
+
+## 安全
+
+本仓库为公开仓库,安全策略见 `docs/security-posture.md`。

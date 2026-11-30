@@ -157,7 +157,7 @@ try {
 
   // 询价表单：成功 + 重复
   await page.goto(`${base}/zh/pricing/?form=1`, { waitUntil: 'load' });
-  const phone = '+65 9123 4567';
+  const phone = '+65 9000 1234';
   await page.fill('#inquire-name-inline', 'CI 校验');
   await page.fill('#inquire-phone-inline', phone);
   await page.click('#inquiry-form-inline button[type="submit"]');

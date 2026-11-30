@@ -8,8 +8,12 @@
  *  - 询价表单打包后确实提交到 /app/api/lead，且没有退回根路径 /api/lead
  *  - admin SPA 构建产物以 /app/ 为 base，资源引用可解析
  *  - dist 中没有环境变量/密钥/服务端配置等敏感文件
+ *  - 源码树敏感检查：敏感文件（配置/数据库/脚本/文档）不得被 git 跟踪或留在工作区，
+ *    跟踪源码中不得出现生产/内网 IP、受限内部域名、可推导默认密码字面量、
+ *    以及 JSON secret 键上的 32+ 位 hex 值（命中项只打印 file:line，字面量以 <REDACTED> 脱敏）
  */
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
 import { join, relative, resolve, sep } from 'node:path';
 
 const root = process.cwd();
@@ -39,6 +43,130 @@ function walk(dir) {
 function check(condition, message) {
   checks += 1;
   if (!condition) errors.push(message);
+}
+
+/* ---------------- 0. 源码树敏感内容检查（先于产物检查执行，始终运行） ---------------- */
+
+function gitTrackedFiles() {
+  try {
+    return execFileSync('git', ['ls-files', '-z'], {
+      cwd: root,
+      encoding: 'utf8',
+      maxBuffer: 64 * 1024 * 1024,
+    }).split('\0').filter(Boolean);
+  } catch {
+    notes.push('git ls-files 不可用，跳过“被跟踪文件”检查（仅做工作区存在性检查）');
+    return [];
+  }
+}
+
+// 禁止出现在公开仓库中的文件（字面量路径）
+const forbiddenPathLiterals = [
+  'apps/server/config.json',
+  'apps/server/lioncare.db',
+  'apps/server/scripts/data/lioncare.db',
+  'deploy_apps.sh',
+  'verify-optimizations.sh',
+  'docs/deployment-summary.md',
+  'docs/domain-configurations.md',
+  'docs/fix-not-secure-issue.md',
+  'docs/not-secure-root-cause-and-fix.md',
+  'docs/apps-architecture.md',
+  '移动端测试指南.md',
+  '部署与优化总结.md',
+];
+// 禁止出现的文件（通配）
+const forbiddenPathGlobs = [
+  /^docs\/199-.+$/,
+  /^docs\/.*confirmation.*\.md$/i,
+];
+const isForbiddenPath = (p) =>
+  forbiddenPathLiterals.includes(p) || forbiddenPathGlobs.some((re) => re.test(p));
+
+const trackedFiles = gitTrackedFiles();
+let sourceChecks = 0;
+
+for (const file of trackedFiles) {
+  if (!isForbiddenPath(file)) continue;
+  sourceChecks += 1;
+  errors.push(`敏感文件被 git 跟踪：${file}`);
+}
+
+// 工作区存在性检查（含未跟踪/已被移出索引但仍在磁盘上的文件）
+{
+  const candidates = new Set(forbiddenPathLiterals);
+  for (const dir of ['', 'docs']) {
+    const abs = join(root, dir);
+    if (!existsSync(abs)) continue;
+    for (const name of readdirSync(abs)) candidates.add(dir ? `${dir}/${name}` : name);
+  }
+  for (const rel of candidates) {
+    if (!isForbiddenPath(rel)) continue;
+    sourceChecks += 1;
+    if (existsSync(join(root, rel))) errors.push(`敏感文件存在于工作区：${rel}`);
+  }
+}
+
+// 禁止出现在跟踪源码中的内容（命中只报 file:line，字面量一律 <REDACTED>）
+// 拼接存放敏感片段，避免扫描规则自身命中自己。
+const PW_SUFFIX = '32' + '167';
+const INTERNAL_PORT_A = '321' + '22';
+const INTERNAL_PORT_B = '371' + '62';
+const INTERNAL_IP = '192.168.1.' + '143';
+const INTERNAL_DOMAIN_A = 'lioncare.ndl' + 'tech.top';
+const INTERNAL_DOMAIN_B = 'bwell.ndl' + 'tech.top';
+const IPV4_RE = /(?<![\d.])(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})(?![\d.])/g;
+function lineHasForbiddenIp(line) {
+  IPV4_RE.lastIndex = 0;
+  let m;
+  while ((m = IPV4_RE.exec(line)) !== null) {
+    const oct = m.slice(1, 5).map(Number);
+    if (oct.some((n) => n > 255)) continue; // 版本号之类的四段数字不算 IP
+    const loopback = oct[0] === 127;
+    const anyLocal = oct[0] === 0 && oct[1] === 0 && oct[2] === 0 && oct[3] === 0;
+    if (!loopback && !anyLocal) return true; // 生产/内网等非本机地址一律禁止
+  }
+  return false;
+}
+const contentRules = [
+  { cat: 'ip', test: lineHasForbiddenIp },
+  { cat: 'ip', re: new RegExp(INTERNAL_IP.replace(/\./g, '\\.')) },
+  { cat: 'internal-port', re: new RegExp(`\\b(?:${INTERNAL_PORT_A}|${INTERNAL_PORT_B})\\b`) },
+  { cat: 'internal-domain', re: new RegExp(`${INTERNAL_DOMAIN_A}|${INTERNAL_DOMAIN_B}`) },
+  {
+    cat: 'default-password',
+    re: new RegExp(`LM${PW_SUFFIX}|WF${PW_SUFFIX}|${PW_SUFFIX}`),
+  },
+  { cat: 'json-secret', re: /"secret"\s*:\s*"[0-9a-fA-F]{32,}"/ },
+];
+{
+  const seen = new Set();
+  let reported = 0;
+  const MAX_REPORTED = 100;
+  for (const file of trackedFiles) {
+    if (reported >= MAX_REPORTED) break;
+    let text;
+    try {
+      text = readFileSync(join(root, file), 'utf8');
+    } catch {
+      continue; // 索引中已删除但工作区不存在
+    }
+    if (text.includes('\0')) continue; // 二进制文件
+    const lines = text.split('\n');
+    for (let i = 0; i < lines.length && reported < MAX_REPORTED; i++) {
+      for (const rule of contentRules) {
+        const hit = rule.re ? rule.re.test(lines[i]) : rule.test(lines[i]);
+        if (!hit) continue;
+        const key = `${file}:${i + 1}:${rule.cat}`;
+        if (seen.has(key)) continue;
+        seen.add(key);
+        sourceChecks += 1;
+        errors.push(`敏感内容 [${rule.cat}]：${file}:${i + 1} <REDACTED>`);
+        reported += 1;
+      }
+    }
+  }
+  if (reported >= MAX_REPORTED) notes.push(`敏感内容命中过多，仅报告前 ${MAX_REPORTED} 条`);
 }
 
 function routeToHtml(route) {
@@ -160,7 +288,7 @@ for (const file of allFiles) {
   check(!forbidden.some((re) => re.test(rel)), `构建产物包含敏感文件：${rel}`);
 }
 
-console.log(`构建校验：${checks} 项检查，${routes.length} 条路由，${bundles.length} 个 JS bundle`);
+console.log(`构建校验：${checks} 项检查（含源码敏感检查 ${sourceChecks} 项），${routes.length} 条路由，${bundles.length} 个 JS bundle`);
 notes.forEach((n) => console.log(`  · ${n}`));
 if (errors.length) {
   console.error(`构建校验失败（${errors.length} 项）：`);

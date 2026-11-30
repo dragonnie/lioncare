@@ -68,3 +68,26 @@ background_clean.png
 
 # Deepwork 状态（本地，不入库）
 .slim/deepwork/
+
+# 运行配置与数据库（含 auth.secret，任何环境均不入库）
+apps/server/config.json
+apps/server/*.db
+apps/server/*.db-wal
+apps/server/*.db-shm
+apps/server/scripts/data/*.db
+apps/server/scripts/data/*.db-wal
+apps/server/scripts/data/*.db-shm
+
+# 含主机/账号/端口/密钥路径等运维敏感信息的文档与脚本（不入库）
+docs/199-production-deploy.md
+docs/199-domain-config-confirmed.md
+docs/deployment-summary.md
+docs/domain-configurations.md
+docs/FINAL-CONFIRMATION.md
+docs/fix-not-secure-issue.md
+docs/not-secure-root-cause-and-fix.md
+docs/apps-architecture.md
+移动端测试指南.md
+部署与优化总结.md
+deploy_apps.sh
+verify-optimizations.sh
