@@ -2,8 +2,7 @@
 import { DatabaseSync } from 'node:sqlite';
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
-import { defaultPasswordFor } from './pwdefault.js';
-import { hashPassword, isHashed, randomPassword } from './auth.js';
+import { hashPassword, randomPassword } from './auth.js';
 
 export function openDb(dataDirPath) {
   mkdirSync(dataDirPath, { recursive: true });
@@ -12,7 +11,6 @@ export function openDb(dataDirPath) {
   migrate(db);
   seed(db);
   initPasswords(db);
-  warnWeakPasswords(db);
   return db;
 }
 
@@ -215,15 +213,6 @@ function initPasswords(db) {
   }
   console.log(`[auth] 为 ${created.length} 个未设置密码的业务员生成了随机初始密码(仅本次显示,请立即转交并提醒修改):`);
   for (const [row, pw] of created) console.log(`  #${row.id} ${row.name}: ${pw}`);
-}
-
-// 启动自检:仍在使用「姓名拼音首字母 + <REDACTED_SUFFIX>」这类可推导默认密码的账号
-function warnWeakPasswords(db) {
-  const rows = db.prepare('SELECT id, name, password FROM salespeople').all();
-  const weak = rows.filter(r => r.password && !isHashed(r.password) && r.password === defaultPasswordFor(r.name));
-  if (weak.length) {
-    console.warn(`[auth] 警告:${weak.length} 个账号仍在使用可推导的默认密码(id: ${weak.map(r => r.id).join(', ')}),请在「团队」页逐个重置。`);
-  }
 }
 
 // 幂等 seed:仅当表为空时写入

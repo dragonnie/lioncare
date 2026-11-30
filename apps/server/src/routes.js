@@ -33,6 +33,32 @@ function leadRateLimited(ip) {
   return false;
 }
 
+// 登录失败按 IP 限流:同一 IP 15 分钟内最多 20 次失败(单进程内存计数,
+// 与 leadHits 相同的非延长窗口:超限后只清理过期记录、不把被拒绝的请求计入,
+// 避免重试把封禁窗口无限往后推)。作为账号级锁定之外的第二道防线。
+const LOGIN_IP_WINDOW_MS = 15 * 60 * 1000;
+const LOGIN_IP_MAX_FAILS = 20;
+const loginIpFails = new Map();
+function pruneLoginIpFails(key, t) {
+  const hits = (loginIpFails.get(key) ?? []).filter(x => t - x < LOGIN_IP_WINDOW_MS);
+  if (hits.length) loginIpFails.set(key, hits);
+  else loginIpFails.delete(key);
+  return hits;
+}
+function loginIpThrottled(ip) {
+  const key = ip || 'unknown';
+  return pruneLoginIpFails(key, Date.now()).length >= LOGIN_IP_MAX_FAILS;
+}
+function registerLoginIpFailure(ip) {
+  const key = ip || 'unknown';
+  const t = Date.now();
+  const hits = pruneLoginIpFails(key, t);
+  if (hits.length >= LOGIN_IP_MAX_FAILS) return;
+  hits.push(t);
+  loginIpFails.set(key, hits);
+  if (loginIpFails.size > 5000) loginIpFails.clear();
+}
+
 // 账号不存在时用同一套散列校验消耗相近时间,避免通过响应耗时枚举账号
 function registerFailure(db, sp) {
   const n = Number(sp.failed_attempts ?? 0) + 1;
@@ -83,12 +109,16 @@ export function buildApiRouter(config) {
 
   // 登录:账号(姓名或绑定手机号)+ 密码。
   // 已移除公开的 /api/auth/salespeople —— 它曾把全体业务员的姓名/手机号/权限等级暴露给任何访问者。
-  // 失败一律返回同一文案,避免账号枚举;同一账号连续失败 5 次锁定 15 分钟。
-  r.add('POST', '/api/auth/login', ({ db, res, config, body }) => {
+  // 失败一律返回同一文案,避免账号枚举;同一账号连续失败 5 次锁定 15 分钟,
+  // 同一 IP 15 分钟内累计 20 次失败后一律 429(与账号是否存在无关)。
+  r.add('POST', '/api/auth/login', ({ db, res, config, body, ip }) => {
     // TODO(企微接入): 启用 wecom 配置后,身份改由企业微信网页授权得出(见 /api/auth/wecom/login),届时关闭本端点。
     const account = str(body?.account).trim();
     const password = str(body?.password);
     if (!account || !password) return httpError(res, 400, 'bad_request', '请输入账号与密码');
+
+    if (loginIpThrottled(ip))
+      return httpError(res, 429, 'rate_limited', '尝试次数过多,请稍后再试');
 
     const sp = db.prepare('SELECT * FROM salespeople WHERE name = ? OR phone = ? LIMIT 1').get(account, account);
 
@@ -106,6 +136,7 @@ export function buildApiRouter(config) {
     else { verifyPassword(password, DUMMY_HASH); ok = false; }
 
     if (!ok || !sp.active) {
+      registerLoginIpFailure(ip); // 按 IP 计数失败(与账号是否存在无关,不改变响应文案)
       if (sp) registerFailure(db, sp);
       return httpError(res, 401, 'bad_credentials', '账号或密码不正确');
     }
@@ -455,7 +486,6 @@ export function buildApiRouter(config) {
         !/^[+\d][\d\s-]{5,20}$/.test(String(body.phone).trim()))
       return httpError(res, 400, 'bad_request', '手机号格式不正确');
     // 创建业务员权限上限:调用者是 L4(SUPER) → 可授 L0–L3;调用者是 L3(ADMIN) → 最高 L2
-    // 默认密码 = 拼音首字母 + <REDACTED_SUFFIX>
     const maxLvl = lvl(sp) >= LVL.SUPER ? LVL.ADMIN : LVL.MANAGE;
     // 请求级别超过调用者可授予上限 → 400(明确拒绝,而非静默 clamp)
     if (body?.level !== undefined && Number(body.level) > maxLvl)
