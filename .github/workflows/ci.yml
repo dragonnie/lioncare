@@ -26,8 +26,7 @@ concurrency:
 
 env:
   NODE_VERSION: '22'
-  # CI 唯一允许的生产部署目标；其他主机 / Cloudflare 不在本管线范围内
-  PROD_SSH_HOST: '<REDACTED_HOST>'
+  # CI 唯一允许的生产部署目标由 secrets.PROD_SSH_HOST 提供；仓库不保存任何主机字面量
 
 jobs:
   verify:
@@ -126,9 +125,14 @@ jobs:
       - name: 校验生产目标（仅允许 IP 主机）
         env:
           SSH_HOST: ${{ secrets.SSH_HOST || vars.SSH_HOST }}
+          PROD_SSH_HOST: ${{ secrets.PROD_SSH_HOST }}
         run: |
-          [[ "$SSH_HOST" == "$PROD_SSH_HOST" ]] || {
-            echo "仅允许部署到 $PROD_SSH_HOST，当前 SSH_HOST=$SSH_HOST" >&2
+          [[ -n "$PROD_SSH_HOST" ]] || {
+            echo "缺少 secrets.PROD_SSH_HOST，无法校验生产部署目标" >&2
+            exit 1
+          }
+          [[ -n "$SSH_HOST" && "$SSH_HOST" == "$PROD_SSH_HOST" ]] || {
+            echo "仅允许部署到 secrets.PROD_SSH_HOST 指定的生产主机，当前 SSH_HOST 不匹配" >&2
             exit 1
           }
 
@@ -285,9 +289,14 @@ jobs:
       - name: 校验生产目标（仅允许 IP 主机）
         env:
           SSH_HOST: ${{ secrets.SSH_HOST || vars.SSH_HOST }}
+          PROD_SSH_HOST: ${{ secrets.PROD_SSH_HOST }}
         run: |
-          [[ "$SSH_HOST" == "$PROD_SSH_HOST" ]] || {
-            echo "仅允许回滚到 $PROD_SSH_HOST，当前 SSH_HOST=$SSH_HOST" >&2
+          [[ -n "$PROD_SSH_HOST" ]] || {
+            echo "缺少 secrets.PROD_SSH_HOST，无法校验回滚目标" >&2
+            exit 1
+          }
+          [[ -n "$SSH_HOST" && "$SSH_HOST" == "$PROD_SSH_HOST" ]] || {
+            echo "仅允许回滚到 secrets.PROD_SSH_HOST 指定的生产主机，当前 SSH_HOST 不匹配" >&2
             exit 1
           }
 

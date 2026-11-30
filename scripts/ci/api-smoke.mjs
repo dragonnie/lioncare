@@ -17,6 +17,11 @@ const serverDir = join(workDir, 'server');
 
 const delay = (ms) => new Promise((r) => setTimeout(r, ms));
 
+// CI 专用测试密钥(仅本地临时服务使用,非生产值):
+// 配置文件中保留测试字面量 ci-only-secret;服务端要求密钥 ≥32 位,
+// 启动时经 LIONCARE_AUTH_SECRET 覆盖为补齐后的同源值。
+const CI_AUTH_SECRET = 'ci-only-secret'.padEnd(32, '-');
+
 async function freePort() {
   return new Promise((resolvePort, reject) => {
     const probe = createServer();
@@ -68,7 +73,7 @@ try {
   let stderr = '';
   child = spawn(process.execPath, [join(serverDir, 'server.js')], {
     cwd: serverDir,
-    env: { ...process.env, NODE_NO_WARNINGS: '1' },
+    env: { ...process.env, NODE_NO_WARNINGS: '1', LIONCARE_AUTH_SECRET: CI_AUTH_SECRET },
     stdio: ['ignore', 'pipe', 'pipe'],
   });
   child.stdout.on('data', (c) => { stdout += c.toString(); });

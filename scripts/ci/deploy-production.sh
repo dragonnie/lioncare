@@ -22,9 +22,10 @@ die() { printf '\033[1;31m    FAIL: %s\033[0m\n' "$*" >&2; exit 1; }
 
 [[ -n "${SSH_HOST:-}" ]] || die '缺少环境变量 SSH_HOST（在 GitHub Secrets 中配置）'
 [[ -n "${SSH_USER:-}" ]] || die '缺少环境变量 SSH_USER（在 GitHub Secrets 中配置）'
+[[ -n "${SSH_PORT:-}" ]] || die '缺少环境变量 SSH_PORT（在 GitHub Secrets 中配置）'
 [[ -n "${SSH_KEY:-}" ]] || die '缺少环境变量 SSH_KEY（在 GitHub Secrets 中配置）'
 
-SSH_PORT="${SSH_PORT:-<REDACTED_PORT>}"
+SSH_PORT="$SSH_PORT"
 DEPLOY_PATH="${DEPLOY_PATH:-~/lioncare}"
 # 注意：~ 必须由远端按远端 HOME 展开；在 runner 本地展开会错误变成 /home/runner/lioncare
 SITE_DIST="${SITE_DIST:-dist}"
@@ -129,21 +130,25 @@ fi
 
 mkdir -p "$server" "$BASE/apps/data/uploads"
 
-# 首次部署创建 config.json；密钥由服务端首次启动自动生成，CI 永不覆盖。
-if [[ ! -f "$server/config.json" ]]; then
-  cat > "$server/config.json" <<'CFG'
-{
-  "port": <REDACTED_PORT>,
-  "host": "0.0.0.0",
-  "auth": { "secret": "", "tokenTtlDays": 7 },
-  "wecom": { "enabled": false, "mode": "dev", "corpId": "", "agentId": "", "secret": "" },
-  "paths": { "adminDist": "../admin-dist", "dataDir": "data", "siteDist": "../../dist" }
-}
-CFG
-  echo "已创建 config.json（auth.secret 将由服务端自动生成）"
-fi
-
+# 首次部署创建 config.json:auth.secret 在远端用 Node crypto 随机生成 64 位 hex,
+# 文件权限 600,密钥从不回显、从不进入 shell 变量;已存在时原样保留(含 auth.secret)。
 export SERVER_CONFIG="$server/config.json"
+if [[ ! -f "$server/config.json" ]]; then
+  node -e '
+const fs = require("fs");
+const crypto = require("crypto");
+const cfg = {
+  port: 3000,
+  host: "0.0.0.0",
+  auth: { secret: crypto.randomBytes(32).toString("hex"), tokenTtlDays: 7 },
+  wecom: { enabled: false, mode: "dev", corpId: "", agentId: "", secret: "" },
+  paths: { adminDist: "../admin-dist", dataDir: "data", siteDist: "../../dist" },
+};
+fs.writeFileSync(process.env.SERVER_CONFIG, JSON.stringify(cfg, null, 2) + "\n", { mode: 0o600 });
+'
+  chmod 600 "$server/config.json"
+  echo "已创建 config.json（auth.secret 已随机生成，文件权限 600，不回显）"
+fi
 
 # 只规范路径，保留 auth.secret 与其他业务配置。
 node -e '
@@ -173,7 +178,7 @@ switch_link "$rel/admin" "$BASE/apps/admin-dist"
 printf '%s\n' "$ID" > "$BASE/.ci-current"
 date -u '+%Y-%m-%dT%H:%M:%SZ' >> "$BASE/.ci-current"
 
-PORT="$(node -e 'const c=JSON.parse(require("fs").readFileSync(process.env.SERVER_CONFIG,"utf8"));process.stdout.write(String(c.port||<REDACTED_PORT>))')"
+PORT="$(node -e 'const c=JSON.parse(require("fs").readFileSync(process.env.SERVER_CONFIG,"utf8"));process.stdout.write(String(c.port||3000))')"
 
 if pm2 describe lioncare-app >/dev/null 2>&1; then
   pm2 restart lioncare-app --update-env >/dev/null

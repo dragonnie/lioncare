@@ -1,0 +1,20 @@
+{
+  "port": 3000,
+  "host": "0.0.0.0",
+  "auth": {
+    "secret": "",
+    "tokenTtlDays": 7
+  },
+  "wecom": {
+    "enabled": false,
+    "mode": "dev",
+    "corpId": "",
+    "agentId": "",
+    "secret": ""
+  },
+  "paths": {
+    "adminDist": "../../apps/admin/dist",
+    "dataDir": "data",
+    "siteDist": "../../dist"
+  }
+}

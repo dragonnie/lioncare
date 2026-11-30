@@ -140,14 +140,21 @@ export function startServer() {
   return server;
 }
 
-// 取客户端 IP:Cloudflare(含 Tunnel)会写 cf-connecting-ip;其次 x-forwarded-for
+// 取客户端 IP:仅当直连对端是回环地址(本机反向代理)时才信任代理头
+// (cf-connecting-ip / x-forwarded-for);来自非回环对端的这些头一律忽略,
+// 由客户端直接伪造的头不能用来绕过按 IP 的限流。
 function clientIp(req) {
+  const remote = String(req.socket?.remoteAddress ?? '');
+  const loopback = remote === '::1'
+    || remote.startsWith('::ffff:127.')
+    || /^127\./.test(remote);
+  if (!loopback) return remote;
   const h = req.headers ?? {};
   const cf = h['cf-connecting-ip'];
   if (cf) return String(Array.isArray(cf) ? cf[0] : cf);
   const xf = h['x-forwarded-for'];
   if (xf) return String(Array.isArray(xf) ? xf[0] : xf).split(',')[0].trim();
-  return req.socket?.remoteAddress ?? '';
+  return remote;
 }
 
 // 读取 JSON body;非法/过大时在 res 上应答 400 并置 req._bodyRejected

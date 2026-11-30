@@ -7,23 +7,23 @@
 #   - 未安装 fzf 时用内置关键词过滤菜单（输入关键词过滤 / 序号选择 / 可直接粘贴 release id）
 # 选中后调用 gh workflow run 触发 rollback，并默认跟踪运行到结束。
 #
-# 可用环境变量（均有默认值，无需把密钥写进仓库）：
-#   REPO / WORKFLOW / REF / SSH_HOST / SSH_USER / SSH_PORT / SSH_KEY_PATH /
-#   DEPLOY_PATH / REPO_DIR
+# 可用环境变量：
+#   SSH_HOST / SSH_USER / SSH_PORT（必填，不提供任何默认值，避免仓库出现生产主机信息）
+#   REPO / WORKFLOW / REF / SSH_KEY_PATH / DEPLOY_PATH / REPO_DIR（有默认值）
 #
 # 用法：
-#   bash scripts/ci/rollback-select.sh            # 搜索选择 + 确认 + 触发 + 跟踪
-#   bash scripts/ci/rollback-select.sh --list     # 只列出候选，不触发
-#   bash scripts/ci/rollback-select.sh --yes      # 跳过二次确认
-#   bash scripts/ci/rollback-select.sh --no-watch # 触发后不跟踪
+#   SSH_HOST=<host> SSH_USER=<user> SSH_PORT=<port> bash scripts/ci/rollback-select.sh
+#   SSH_HOST=<host> SSH_USER=<user> SSH_PORT=<port> bash scripts/ci/rollback-select.sh --list
+#   SSH_HOST=<host> SSH_USER=<user> SSH_PORT=<port> bash scripts/ci/rollback-select.sh --yes
+#   SSH_HOST=<host> SSH_USER=<user> SSH_PORT=<port> bash scripts/ci/rollback-select.sh --no-watch
 set -euo pipefail
 
 REPO="${REPO:-dragonnie/lioncare}"
 WORKFLOW="${WORKFLOW:-ci.yml}"
 REF="${REF:-release}"
-SSH_HOST="${SSH_HOST:-<REDACTED_HOST>}"
-SSH_USER="${SSH_USER:-bwell}"
-SSH_PORT="${SSH_PORT:-<REDACTED_PORT>}"
+SSH_HOST="${SSH_HOST:-}"
+SSH_USER="${SSH_USER:-}"
+SSH_PORT="${SSH_PORT:-}"
 SSH_KEY_PATH="${SSH_KEY_PATH:-$HOME/.ssh/lioncare_ci}"
 DEPLOY_PATH="${DEPLOY_PATH:-~/lioncare}"
 REPO_DIR="${REPO_DIR:-$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)}"
@@ -64,6 +64,11 @@ info() { printf '\033[1;36m==> %s\033[0m\n' "$*" >&2; }
 
 command -v gh >/dev/null 2>&1 || die '需要 gh CLI'
 command -v ssh >/dev/null 2>&1 || die '需要 ssh'
+[[ -n "$SSH_HOST" ]] || die '缺少环境变量 SSH_HOST（生产主机地址由使用方注入，仓库不保存默认值）'
+[[ -n "$SSH_USER" ]] || die '缺少环境变量 SSH_USER（SSH 用户名由使用方注入，仓库不保存默认值）'
+if [[ -z "$SSH_PORT" ]]; then
+  die '缺少环境变量 SSH_PORT（例如标准 SSH 端口可显式设置 SSH_PORT=22；仓库不保存默认值）'
+fi
 [[ -f "$SSH_KEY_PATH" ]] || die "找不到 SSH 私钥: $SSH_KEY_PATH"
 [[ "$SSH_PORT" =~ ^[0-9]+$ ]] || die "SSH_PORT 非法: $SSH_PORT"
 
