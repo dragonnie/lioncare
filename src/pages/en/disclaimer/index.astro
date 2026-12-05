@@ -3,7 +3,7 @@ import BaseLayout from '../../../layouts/BaseLayout.astro';
 import SiteNav from '../../../components/SiteNav.astro';
 import CompliancePage from '../../../components/CompliancePage.astro';
 import { site } from '../../../data';
-import { disclaimerEn } from '../../../data/compliance';
+import { disclaimerEn, findParagraph } from '../../../data/compliance';
 
 const locale = 'en' as const;
 const brand = site[locale];
@@ -13,8 +13,8 @@ const brand = site[locale];
  * document (verbatim). The body still keeps that paragraph in full, since it
  * also carries the registered address, phone number and UEN.
  */
-const scopeParagraph = disclaimerEn.blocks.find(
-  (b) => b.kind === 'paragraph' && b.text.startsWith('This disclaimer applies to')
+const scopeParagraph = findParagraph(disclaimerEn, (b) =>
+  b.text.startsWith('This disclaimer applies to')
 );
 const lede = scopeParagraph ? scopeParagraph.text.split('.')[0] + '.' : undefined;
 ---
@@ -24,7 +24,6 @@ const lede = scopeParagraph ? scopeParagraph.text.split('.')[0] + '.' : undefine
   <CompliancePage
     doc={disclaimerEn}
     eyebrow="Disclaimer"
-    locale={locale}
     keepTitleOnMobile={true}
     suppressFirstHeading={true}
     lede={lede}

@@ -5,7 +5,6 @@
  * 避免 20+ 处 max-width:var(--container-narrow) 造成风格漂移。
  */
 interface Props {
-  locale: 'zh' | 'en';
   eyebrow: string;
   title: string;
   englishTitle?: string;   // 仅 zh 页传
@@ -15,7 +14,6 @@ interface Props {
 }
 
 const {
-  locale,
   eyebrow,
   title,
   englishTitle,

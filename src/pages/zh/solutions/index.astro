@@ -16,7 +16,7 @@ const shortName = (title: string): string => title.split(/[｜|]/)[0].trim();
   <SiteNav slot="nav" locale={locale} />
 
   <!-- 页头 -->
-  <ChannelHeader locale={locale} eyebrow="四大服务" title={s.title} englishTitle={s.englishTitle} lede={s.intro} />
+  <ChannelHeader eyebrow="四大服务" title={s.title} englishTitle={s.englishTitle} lede={s.intro} />
 
   <!-- 四大方案循环 -->
   {s.solutions.map((sol, si) => (

@@ -4,6 +4,7 @@
  * 内容逐字来自 docs/compliance 源文档，仅语义化排版，不增删改任何文字。
  */
 import type { ComplianceBlock, ComplianceDoc } from '../data/compliance';
+import { findBlockByText } from '../data/compliance';
 
 interface Props {
   doc: ComplianceDoc;
@@ -46,7 +47,7 @@ const firstH1 = suppressFirstHeading
  */
 const promotedToLede =
   ledeSourceText !== undefined
-    ? doc.blocks.find((b) => b.text === ledeSourceText)
+    ? findBlockByText(doc, ledeSourceText)
     : undefined;
 
 type Group =

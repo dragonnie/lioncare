@@ -3,7 +3,7 @@ import BaseLayout from '../../../layouts/BaseLayout.astro';
 import SiteNav from '../../../components/SiteNav.astro';
 import CompliancePage from '../../../components/CompliancePage.astro';
 import { site } from '../../../data';
-import { aboutZh, aboutEn } from '../../../data/compliance';
+import { aboutZh, aboutEn, findHeading } from '../../../data/compliance';
 
 const locale = 'zh' as const;
 const brand = site[locale];
@@ -15,10 +15,8 @@ const description =
     : brand.slogan;
 
 /** 页头 lede：取自源文档的 slogan 块（逐字原文），提升到页头后正文不再重复 */
-const ledeSource = aboutZh.blocks.find(
-  (b) => b.kind === 'heading' && b.level === 2
-);
-const lede = ledeSource ? ledeSource.text : undefined;
+const ledeSource = findHeading(aboutZh, 2);
+const lede = ledeSource?.text;
 ---
 
 <BaseLayout locale={locale} title={`${brand.name} — 关于我们`} description={description}>
@@ -26,7 +24,6 @@ const lede = ledeSource ? ledeSource.text : undefined;
   <CompliancePage
     doc={aboutZh}
     eyebrow="关于我们"
-    locale={locale}
     keepTitleOnMobile={true}
     suppressFirstHeading={true}
     lede={lede}

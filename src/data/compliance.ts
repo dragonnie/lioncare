@@ -12,6 +12,47 @@ export interface ComplianceDoc {
   title: string;
   blocks: ComplianceBlock[];
 }
+
+/* ---------------------------------------------------------------------------
+   判别联合的收窄工具
+   ComplianceBlock 是判别联合，rule 分隔块没有 text 字段；
+   直接对 find() 的结果访问 .text 无法通过 TypeScript 检查（TS2339）。
+   统一在这里提供收窄后的类型别名与查找函数，避免各页面重复写窄化判断。
+   --------------------------------------------------------------------------- */
+
+/** 带正文的块：heading / paragraph / listItem（rule 分隔块无正文） */
+export type ComplianceTextBlock = Extract<ComplianceBlock, { text: string }>;
+export type ComplianceHeadingBlock = Extract<ComplianceBlock, { kind: 'heading' }>;
+export type ComplianceParagraphBlock = Extract<ComplianceBlock, { kind: 'paragraph' }>;
+
+/** 查找第一个指定层级的标题块 */
+export function findHeading(
+  doc: ComplianceDoc,
+  level: 1 | 2 | 3
+): ComplianceHeadingBlock | undefined {
+  return doc.blocks.find(
+    (b): b is ComplianceHeadingBlock => b.kind === 'heading' && b.level === level
+  );
+}
+
+/** 查找第一个满足条件的段落块 */
+export function findParagraph(
+  doc: ComplianceDoc,
+  match: (block: ComplianceParagraphBlock) => boolean
+): ComplianceParagraphBlock | undefined {
+  return doc.blocks.find(
+    (b): b is ComplianceParagraphBlock => b.kind === 'paragraph' && match(b)
+  );
+}
+
+/** 按正文原文查找块（仅带正文的块参与匹配；返回的是 blocks 里的同一对象） */
+export function findBlockByText(
+  doc: ComplianceDoc,
+  text: string
+): ComplianceTextBlock | undefined {
+  return doc.blocks.find((b): b is ComplianceTextBlock => 'text' in b && b.text === text);
+}
+
 export const aboutEn: ComplianceDoc = {
   "title": "About Us",
   "blocks": [

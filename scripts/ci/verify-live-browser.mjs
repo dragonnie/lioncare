@@ -4,7 +4,6 @@
  * 重点验证 /ci-test/ 页面展示的构建 SHA 与本次 workflow 一致，
  * 并检查官网/admin 关键页面在桌面与手机视口下的渲染。
  */
-import assert from 'node:assert/strict';
 import { mkdirSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { chromium } from 'playwright';

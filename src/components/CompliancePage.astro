@@ -11,7 +11,6 @@ import type { ComplianceDoc } from '../data/compliance';
 interface Props {
   doc: ComplianceDoc;
   eyebrow: string;
-  locale: 'zh' | 'en';
   keepTitleOnMobile?: boolean;
   suppressFirstHeading?: boolean;
   /** 页头标题下方的一句话介绍（文案取自源文档，不新造） */
@@ -25,7 +24,6 @@ interface Props {
 const {
   doc,
   eyebrow,
-  locale,
   keepTitleOnMobile = true,
   suppressFirstHeading = false,
   lede,
@@ -35,7 +33,6 @@ const {
 ---
 
 <ChannelHeader
-  locale={locale}
   eyebrow={eyebrow}
   title={doc.title}
   englishTitle={englishTitle}
