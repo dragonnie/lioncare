@@ -1,0 +1,15 @@
+---
+import BaseLayout from '../../../layouts/BaseLayout.astro';
+import SiteNav from '../../../components/SiteNav.astro';
+import CompliancePage from '../../../components/CompliancePage.astro';
+import { site } from '../../../data';
+import { privacyEn } from '../../../data/compliance';
+
+const locale = 'en' as const;
+const brand = site[locale];
+---
+
+<BaseLayout locale={locale} title={`${brand.name} — Privacy Notice`} description="Privacy Notice — how Brighton Wellness Technologies Pte. Ltd. (LionCare) collects, uses, stores, discloses and protects personal data.">
+  <SiteNav slot="nav" locale={locale} />
+  <CompliancePage doc={privacyEn} eyebrow="Privacy Notice" locale={locale} keepTitleOnMobile={true} suppressFirstHeading={true} />
+</BaseLayout>

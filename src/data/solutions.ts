@@ -1,4 +1,4 @@
-// Source: 《狮城医管家用户手册》p.2–p.7
+// Source: 《狮城医疗管家用户手册》p.2–p.7
 import type { SolutionsData } from './schema';
 
 export const solutions: { zh: SolutionsData; en: SolutionsData } = {

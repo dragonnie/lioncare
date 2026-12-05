@@ -7,6 +7,7 @@ const nav: NavData = {
     { label: '四大服务', href: '/solutions/' },
     { label: '医疗网络', href: '/network/' },
     { label: '会员与费用', href: '/pricing/' },
+    { label: '管理团队', href: '/team/' },
     { label: '关于我们', href: '/about/' },
   ],
 };
@@ -19,6 +20,7 @@ export const navEn: NavData = {
     { label: 'Services', href: '/solutions/' },
     { label: 'Medical network', href: '/network/' },
     { label: 'Membership & fees', href: '/pricing/' },
+    { label: 'Our management', href: '/team/' },
     { label: 'About us', href: '/about/' },
   ],
 };

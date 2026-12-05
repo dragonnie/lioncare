@@ -1,0 +1,61 @@
+---
+/**
+ * 模板化频道页骨架：页头 + 区块列表 + 可选底部 CTA。
+ * 路由页只需 0 行 style / script / 内联样式，所有版式由本模板与 ContentBlock 按契约映射。
+ */
+import type { Locale } from '../utils/i18n';
+import type { Block, Cta } from '../data/schema-channel';
+import ChannelHeader from './ChannelHeader.astro';
+import ContentBlock from './ContentBlock.astro';
+
+interface Props {
+  locale: Locale;
+  eyebrow?: string;
+  title: string;
+  englishTitle?: string;
+  lede?: string;
+  cta?: Cta;
+  keepTitleOnMobile?: boolean;
+  blocks: Block<Locale>[];
+  bottomCta?: Cta;
+}
+
+const {
+  locale,
+  eyebrow = '',
+  title,
+  englishTitle,
+  lede,
+  cta,
+  keepTitleOnMobile = false,
+  blocks,
+  bottomCta,
+} = Astro.props;
+---
+
+<ChannelHeader
+  locale={locale}
+  eyebrow={eyebrow}
+  title={title}
+  englishTitle={englishTitle}
+  lede={lede}
+  cta={cta}
+  keepTitleOnMobile={keepTitleOnMobile}
+/>
+
+{blocks.map((block, i) => <ContentBlock locale={locale} block={block} index={i} />)}
+
+{
+  bottomCta && (
+    <section class="section section--dark grain">
+      <div class="container container--narrow">
+        <div class="section__head">
+          <h2 class="section__title">{bottomCta.label}</h2>
+        </div>
+        <div class="btn-row">
+          <a class="btn btn--onDark" href={bottomCta.href}>{bottomCta.label}</a>
+        </div>
+      </div>
+    </section>
+  )
+}

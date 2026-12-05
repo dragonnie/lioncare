@@ -1,4 +1,4 @@
-// Source: 《狮城医管家用户手册》p.9–p.10（管理团队）+ p.8（医生主导等服务原则）
+// Source: 《狮城医疗管家用户手册》p.9–p.10（管理团队）+ p.8（医生主导等服务原则）
 import type { TeamData } from './schema';
 
 export const team: { zh: TeamData; en: TeamData } = {

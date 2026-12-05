@@ -1,4 +1,4 @@
-// Source: 《狮城医管家用户手册》p.12–p.13
+// Source: 《狮城医疗管家用户手册》p.12–p.13
 import type { PricingData } from './schema';
 
 export const pricing: { zh: PricingData; en: PricingData } = {

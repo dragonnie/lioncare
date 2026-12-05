@@ -1,0 +1,192 @@
+---
+/**
+ * 合规内容块渲染（共享）。
+ * 内容逐字来自 docs/compliance 源文档，仅语义化排版，不增删改任何文字。
+ */
+import type { ComplianceBlock, ComplianceDoc } from '../data/compliance';
+
+interface Props {
+  doc: ComplianceDoc;
+  suppressFirstHeading?: boolean;
+  /** 已提升到页头 lede 的源文档块原文；该块在正文中不再重复渲染 */
+  ledeSourceText?: string;
+  /**
+   * 标题标签下沉量。
+   * 本组件渲染的是「独立文档」的标题结构（level-1 → h1）。
+   * 当它被嵌入到另一个已有标题层级的容器里时（例如全站共用的 Cookie 同意弹层），
+   * 直接输出 h1 会让该页出现第二个 h1，破坏文档大纲。
+   * 传入下沉量后：level-1 → h(1+N)、level-2 → h(2+N)、level-3 → h(3+N)，
+   * 文字与视觉类名完全不变，仅语义标签下沉。
+   */
+  headingOffset?: number;
+}
+
+const { doc, suppressFirstHeading = false, ledeSourceText, headingOffset = 0 } = Astro.props;
+
+/**
+ * 源文档 level(1..3) → 实际输出的标题标签。
+ * base：level-1 在「页头已有 h1」时降级为 h2（visually-hidden），否则为 h1；
+ *      level-2/3 原样。
+ * 再叠加 headingOffset（用于把整份文档嵌入到已有标题层级的容器里）。
+ */
+function headingTag(level: number, isFirstH1: boolean): 'h1' | 'h2' | 'h3' | 'h4' | 'h5' | 'h6' {
+  const base = level === 1 ? (isFirstH1 ? 2 : 1) : level;
+  const n = Math.min(6, Math.max(1, base + headingOffset));
+  return `h${n}` as 'h1' | 'h2' | 'h3' | 'h4' | 'h5' | 'h6';
+}
+
+/** 页头已渲染 h1 时，正文首个 h1 降级为视觉隐藏 h2（文字逐字不变，避免重复 h1） */
+const firstH1 = suppressFirstHeading
+  ? doc.blocks.find((b) => b.kind === 'heading' && b.level === 1)
+  : undefined;
+
+/**
+ * 已被提升到页头 lede 的源文档块：正文不再重复渲染（文字仍逐字来自源文档，
+ * 只是换了展示位置）。按块对象身份匹配，未命中则不跳过任何内容。
+ */
+const promotedToLede =
+  ledeSourceText !== undefined
+    ? doc.blocks.find((b) => b.text === ledeSourceText)
+    : undefined;
+
+type Group =
+  | { type: 'block'; block: ComplianceBlock }
+  | { type: 'list'; items: string[] };
+
+/** 将连续的 listItem 合并为一个 <ul> */
+const groups: Group[] = [];
+for (const block of doc.blocks) {
+  if (block === promotedToLede) continue;
+  if (block.kind === 'listItem') {
+    const last = groups[groups.length - 1];
+    if (last && last.type === 'list') last.items.push(block.text);
+    else groups.push({ type: 'list', items: [block.text] });
+  } else {
+    groups.push({ type: 'block', block });
+  }
+}
+
+function escapeHtml(s: string): string {
+  return s
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+/** 行内语义：仅支持源文档使用的 **粗体**；其余字符原样转义输出 */
+function renderInline(text: string): string {
+  const escaped = escapeHtml(text);
+  return escaped.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+}
+---
+
+<div class="compliance-blocks">
+  {
+    groups.map((g) => {
+      if (g.type === 'list') {
+        return (
+          <ul class="compliance__list">
+            {g.items.map((item) => <li set:html={renderInline(item)} />)}
+          </ul>
+        );
+      }
+      const b = g.block;
+      if (b.kind === 'rule') return <hr class="compliance__rule" />;
+      if (b.kind === 'heading') {
+        if (b.level === 1) {
+          if (b === firstH1) {
+            const H = headingTag(1, true);
+            return <H class="visually-hidden" set:html={renderInline(b.text)} />;
+          }
+          const H = headingTag(1, false);
+          return <H class="compliance__h1" set:html={renderInline(b.text)} />;
+        }
+        if (b.level === 2) {
+          const H = headingTag(2, false);
+          return <H class="compliance__h2" set:html={renderInline(b.text)} />;
+        }
+        const H = headingTag(3, false);
+        return <H class="compliance__h3" set:html={renderInline(b.text)} />;
+      }
+      if (b.kind === 'paragraph') return <p class="compliance__p" set:html={renderInline(b.text)} />;
+      return null;
+    })
+  }
+</div>
+
+<style>
+  .compliance-blocks {
+    overflow-wrap: break-word;
+  }
+
+  .compliance__h1 {
+    font-family: var(--font-serif);
+    font-size: clamp(1.875rem, 3.5vw, 2.75rem);
+    font-weight: var(--weight-semibold);
+    letter-spacing: var(--tracking-tight);
+    line-height: var(--leading-display);
+    color: var(--color-heading);
+    margin: 0 0 var(--space-5);
+  }
+
+  .compliance__h2 {
+    font-family: var(--font-serif);
+    font-size: clamp(1.375rem, 2.4vw, 1.875rem);
+    font-weight: var(--weight-semibold);
+    letter-spacing: var(--tracking-tight);
+    line-height: var(--leading-snug);
+    color: var(--color-heading);
+    margin: var(--space-7) 0 var(--space-4);
+  }
+
+  .compliance__h3 {
+    font-family: var(--font-serif);
+    font-size: clamp(1.125rem, 1.8vw, 1.375rem);
+    font-weight: var(--weight-semibold);
+    letter-spacing: var(--tracking-tight);
+    line-height: var(--leading-snug);
+    color: var(--color-heading);
+    margin: var(--space-6) 0 var(--space-3);
+  }
+
+  .compliance__p {
+    font-family: inherit;
+    font-size: var(--text-base);
+    line-height: var(--leading-relaxed);
+    color: var(--color-text-secondary);
+    margin: 0 0 var(--space-4);
+  }
+
+  .compliance__list {
+    margin: 0 0 var(--space-4);
+    padding-left: var(--space-5);
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+  }
+
+  .compliance__list li {
+    font-family: inherit;
+    font-size: var(--text-base);
+    line-height: var(--leading-relaxed);
+    color: var(--color-text-secondary);
+    padding-left: var(--space-2);
+  }
+
+  .compliance__list li::marker {
+    color: var(--color-gold-700);
+  }
+
+  .compliance__rule {
+    border: 0;
+    border-top: var(--rule-hairline);
+    margin: var(--space-6) 0;
+  }
+
+  :lang(zh) .compliance__p,
+  :lang(zh) .compliance__list li {
+    line-height: var(--leading-relaxed);
+  }
+</style>

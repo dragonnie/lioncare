@@ -1,4 +1,4 @@
-// Source: 《狮城医管家用户手册》p.11–p.12
+// Source: 《狮城医疗管家用户手册》p.11–p.12
 import type { MembershipData } from './schema';
 
 export const membership: { zh: MembershipData; en: MembershipData } = {

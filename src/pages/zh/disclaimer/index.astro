@@ -1,0 +1,32 @@
+---
+import BaseLayout from '../../../layouts/BaseLayout.astro';
+import SiteNav from '../../../components/SiteNav.astro';
+import CompliancePage from '../../../components/CompliancePage.astro';
+import { site } from '../../../data';
+import { disclaimerZh } from '../../../data/compliance';
+
+const locale = 'zh' as const;
+const brand = site[locale];
+
+/**
+ * 页头 lede：取自源文档首段的第一句（概括适用范围），逐字来自源文档。
+ * 正文仍保留该段完整原文（含注册地址、电话、UEN 等法定信息，不可删减）。
+ */
+const scopeParagraph = disclaimerZh.blocks.find(
+  (b) => b.kind === 'paragraph' && b.text.startsWith('本免责声明适用于')
+);
+const lede = scopeParagraph ? scopeParagraph.text.split('。')[0] + '。' : undefined;
+---
+
+<BaseLayout locale={locale} title={`${brand.name} — 免责声明`} description="免责声明 — 适用于 LionCare 家庭医疗管家相关服务、手册、沟通材料及会员权益说明。">
+  <SiteNav slot="nav" locale={locale} />
+  <CompliancePage
+    doc={disclaimerZh}
+    eyebrow="免责声明"
+    locale={locale}
+    keepTitleOnMobile={true}
+    suppressFirstHeading={true}
+    lede={lede}
+    englishTitle="Disclaimer"
+  />
+</BaseLayout>

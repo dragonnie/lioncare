@@ -1,0 +1,35 @@
+---
+/**
+ * 全站频道页统一深色页头。
+ * DOM 结构固定：各页只通过 props 传文案，不再手写内联样式，
+ * 避免 20+ 处 max-width:var(--container-narrow) 造成风格漂移。
+ */
+interface Props {
+  locale: 'zh' | 'en';
+  eyebrow: string;
+  title: string;
+  englishTitle?: string;   // 仅 zh 页传
+  lede?: string;
+  cta?: { label: string; href: string };
+  keepTitleOnMobile?: boolean;  // 仅合规页传 true
+}
+
+const {
+  locale,
+  eyebrow,
+  title,
+  englishTitle,
+  lede,
+  cta,
+  keepTitleOnMobile = false,
+} = Astro.props;
+---
+
+<section class:list={['section', 'section--dark', 'grain', 'channel-header', keepTitleOnMobile && 'channel-header--keep-title']}>
+  <div class="container channel-header__inner">
+    <p class="eyebrow"><span class="eyebrow__line"></span>{eyebrow}</p>
+    <h1 class="section__title">{title}{englishTitle && <span class="section__en">{englishTitle}</span>}</h1>
+    {lede && <p class="section__lede">{lede}</p>}
+    {cta && <div class="channel-header__actions"><a class="btn btn--onDark" href={cta.href}>{cta.label}</a></div>}
+  </div>
+</section>

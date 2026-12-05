@@ -32,6 +32,17 @@
   max-width: var(--container-wide);
 }
 
+/* ---------- 频道页统一页头 ---------- */
+/* 复用 .container 的左右留白，仅收紧内容最大宽度；不额外加 padding/负 margin，
+   避免与固定站点头部的占位逻辑冲突。 */
+.channel-header__inner {
+  max-width: var(--container-narrow);
+}
+
+.channel-header__actions {
+  margin-top: var(--space-6);
+}
+
 /* ---------- Stats Bar（信任信号） ---------- */
 .stats-bar {
   position: relative;
@@ -148,6 +159,56 @@
 .section__head {
   max-width: var(--container-narrow);
   margin-bottom: clamp(0.9rem, 1.6vw, 1.35rem);
+}
+
+/* ---------- 分区标题带（宽容器：左标题 / 右说明 / 底部金线收口） ----------
+   旧规则把 .section__head 的 max-width 写死为 --container-narrow(760px)，
+   放进 --container-wide(1320px) 或默认 container(1200px) 时，
+   标题组只占左侧 760px，下方通栏内容占满 1272px —— 中间形成 400~540px 的单侧大留白。
+   此处改为「标题组在左栏、说明文案在右栏、整条金线横贯容器」的编辑式版面：
+   标题左边缘与下方内容左边缘对齐，说明文案填满右半，底部金线收口，不再留空洞。
+   仅在 ≥961px 生效；≤960px 回落为单栏纵向堆叠（沿用移动端既有节奏）。 */
+@media (min-width: 961px) {
+  .section__head--band {
+    max-width: none;
+    display: grid;
+    /* 左栏略宽（3:2）：标题组多为大字号中文长标题，右栏为说明文案，行长要求更宽松 */
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    column-gap: clamp(2rem, 4.5vw, 4rem);
+    align-items: start;
+    padding-bottom: var(--space-4);
+    border-bottom: var(--rule-gold-soft);
+    margin-bottom: clamp(1.2rem, 2.2vw, 1.9rem);
+  }
+
+  /* 标题组：眉标 / 主标题 / 英文副题 —— 统一占左栏 */
+  .section__head--band > .eyebrow,
+  .section__head--band > .section__title,
+  .section__head--band > .section__en,
+  .section__head--band > .statement__text {
+    grid-column: 1;
+  }
+
+  /* 说明文案：其余子元素（lede / tagline / intro）—— 统一占右栏 */
+  .section__head--band > :not(.eyebrow):not(.section__title):not(.section__en):not(.statement__text) {
+    grid-column: 2;
+    min-width: 0;
+  }
+
+  /* 右栏首元素取消上外边距，避免与标题组产生错位空隙 */
+  .section__head--band > :not(.eyebrow):not(.section__title):not(.section__en):not(.statement__text):first-of-type {
+    margin-top: 0;
+  }
+
+  /* 无说明文案时（例如仅一张表的分区），标题组横贯整行，金线直接收口 */
+  .section__head--band:not(:has(> :not(.eyebrow):not(.section__title):not(.section__en):not(.statement__text))) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  /* 深色分区：金线在深底上需更亮才可见，改用金色实线 */
+  .section--dark .section__head--band {
+    border-bottom-color: var(--color-dark-gold);
+  }
 }
 
 .section__title {
@@ -563,5 +624,464 @@
 
   .data-table td strong {
     font-size: var(--text-base);
+  }
+}
+
+/* ---------- 手机端（≤640）：频道页页头补丁 ----------
+   放在上述隐藏规则之后；.channel-header--keep-title .section__title
+   特异度 (0,2,0) 高于隐藏规则的 (0,1,0)，无需 !important。 */
+@media (max-width: 640px) {
+  .channel-header__actions {
+    margin-top: var(--space-4);
+  }
+
+  .channel-header--keep-title .section__title {
+    position: static;
+    width: auto;
+    height: auto;
+    margin: 0;
+    padding: 0;
+    overflow: visible;
+    clip-path: none;
+    white-space: normal;
+    border: 0;
+    font-size: var(--text-lg);
+  }
+}
+
+/* ==========================================================================
+   模板化频道页新增共享类（Phase C-1）
+   仅使用 tokens.css 既有令牌；断点集合仍为 960 / 760 / 720 / 640 / 380 / 360。
+   说明：.card 基础样式（暖白 surface / 1px border / radius / hover 上浮 3px）
+   已在上方定义，此处直接复用，避免重复定义造成既有页面视觉漂移。
+   ========================================================================== */
+
+/* ---------- 内容容器 ---------- */
+.container--narrow {
+  max-width: var(--container-narrow);
+}
+
+/* ---------- 卡片网格（columns: auto） ---------- */
+.cards-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: var(--space-5);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cards-grid--2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.cards-grid--3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.cards-grid--4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+
+/* ---------- 卡片内容（复用既有 .card 外壳） ---------- */
+.card__body {
+  padding: var(--space-5);
+}
+
+.card__index {
+  display: block;
+  font-family: var(--font-serif-en);
+  font-size: var(--text-sm);
+  letter-spacing: var(--tracking-caps);
+  color: var(--color-gold-700);
+}
+
+.card__title {
+  margin-top: var(--space-2);
+  font-family: var(--font-serif);
+  font-size: var(--text-lg);
+  font-weight: var(--weight-semibold);
+  line-height: var(--leading-snug);
+  letter-spacing: var(--tracking-tight);
+  color: var(--color-heading);
+}
+
+.card__title a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.card__title a:hover {
+  color: var(--color-link-hover);
+}
+
+.card__desc {
+  margin-top: var(--space-3);
+  font-size: var(--text-sm);
+  line-height: var(--leading-relaxed);
+  color: var(--color-text-secondary);
+}
+
+.card__meta {
+  margin-top: var(--space-4);
+  padding-top: var(--space-3);
+  border-top: var(--rule-hairline);
+  font-size: var(--text-xs);
+  letter-spacing: var(--tracking-wide);
+  color: var(--color-text-muted);
+}
+
+/* ---------- 原则列表 ---------- */
+.principles-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  margin: var(--space-6) 0 0;
+  padding: 0;
+}
+
+.principles-list--unnumbered {
+  list-style: none;
+}
+
+.principle-item {
+  display: grid;
+  grid-template-columns: minmax(24px, 36px) 1fr;
+  gap: var(--space-4);
+  align-items: baseline;
+  font-size: var(--text-base);
+  line-height: var(--leading-relaxed);
+  color: var(--color-text-secondary);
+}
+
+.principle-item__num {
+  font-family: var(--font-serif-en);
+  font-size: var(--text-sm);
+  letter-spacing: var(--tracking-caps);
+  color: var(--color-gold-700);
+}
+
+.principle-item__title {
+  font-family: var(--font-serif);
+  font-size: var(--text-base);
+  font-weight: var(--weight-semibold);
+  color: var(--color-heading);
+}
+
+.principle-item__text {
+  margin: var(--space-1) 0 0;
+  line-height: var(--leading-relaxed);
+  color: var(--color-text-secondary);
+}
+
+.principle-item__body {
+  min-width: 0;
+}
+
+/* ---------- FAQ：dt / dd hairline 分隔 ---------- */
+.faq-list {
+  margin: var(--space-5) 0 0;
+  border-top: var(--rule-gold-soft);
+}
+
+.faq-item {
+  padding-block: clamp(1rem, 2vw, 1.4rem);
+  border-bottom: var(--rule-hairline);
+}
+
+.faq-item__q {
+  font-family: var(--font-serif);
+  font-size: var(--text-xl);
+  font-weight: var(--weight-semibold);
+  line-height: var(--leading-snug);
+  letter-spacing: var(--tracking-tight);
+  color: var(--color-heading);
+}
+
+.faq-item__a {
+  margin: var(--space-3) 0 0;
+  max-width: 76ch;
+  font-size: var(--text-base);
+  line-height: var(--leading-relaxed);
+  color: var(--color-text-secondary);
+}
+
+/* ---------- 引文块 ---------- */
+.callout {
+  margin: var(--space-5) 0 0;
+  padding: var(--space-5);
+  border-inline-start: 3px solid var(--color-gold-500);
+  font-family: var(--font-sans);
+  font-size: var(--text-base);
+  line-height: var(--leading-relaxed);
+}
+
+.callout--gold {
+  background: var(--color-gold-50);
+  color: var(--color-text-secondary);
+}
+
+.callout--dark {
+  background: var(--color-dark-bg);
+  color: var(--color-dark-text);
+  border-inline-start-color: var(--color-dark-gold);
+}
+
+.callout__body {
+  margin: 0;
+}
+
+.callout__list {
+  margin: var(--space-3) 0 0;
+  padding-left: var(--space-5);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.callout__list li::marker {
+  color: var(--color-gold-700);
+}
+
+/* ---------- 数据表容器 / 说明 ---------- */
+.table-scroll {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.table-caption {
+  text-align: start;
+  padding-block: var(--space-2) var(--space-3);
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+}
+
+/* narrow='scroll'：覆盖上方 ≤720 的默认堆叠规则，保持横向滚动 */
+@media (max-width: 720px) {
+  .table-scroll--scroll .data-table {
+    display: table;
+    min-width: max-content;
+  }
+
+  .table-scroll--scroll .data-table thead {
+    display: table-header-group;
+  }
+
+  .table-scroll--scroll .data-table tbody {
+    display: table-row-group;
+  }
+
+  .table-scroll--scroll .data-table tr {
+    display: table-row;
+    padding-block: 0;
+    border-bottom: 0;
+  }
+
+  .table-scroll--scroll .data-table th,
+  .table-scroll--scroll .data-table td {
+    display: table-cell;
+    padding: var(--space-2) var(--space-4);
+    border-bottom: var(--rule-hairline);
+  }
+
+  .table-scroll--scroll .data-table td + td {
+    margin-top: 0;
+  }
+
+  .table-scroll--scroll .data-table td:first-child {
+    white-space: nowrap;
+    font-size: var(--text-sm);
+    letter-spacing: var(--tracking-normal);
+    text-transform: none;
+  }
+}
+
+/* ---------- 模板表单（复用 inquiry 表单 id / class 契约） ---------- */
+.content-form {
+  margin-top: var(--space-5);
+  padding: var(--space-5);
+  background: var(--color-surface);
+  border: var(--rule-hairline);
+  border-top: 2px solid var(--color-gold-600);
+  box-shadow: var(--shadow-md);
+}
+
+.content-form__form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.content-form__field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.content-form__field label {
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+  color: var(--color-text-secondary);
+}
+
+.content-form__field input {
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-bg-subtle);
+  font-family: var(--font-sans);
+  font-size: var(--text-base);
+  color: var(--color-heading);
+  transition: border-color var(--duration-base) var(--ease-standard);
+}
+
+.content-form__field input:focus {
+  outline: none;
+  border-color: var(--color-gold-500);
+}
+
+.content-form__actions {
+  margin-top: var(--space-2);
+}
+
+.inquiry-form-inline__msg {
+  margin-top: var(--space-3);
+  min-height: var(--space-4);
+  font-size: var(--text-sm);
+  line-height: var(--leading-normal);
+  color: var(--color-text-secondary);
+  text-align: center;
+}
+
+.inquiry-form-inline__msg--err {
+  color: var(--color-danger);
+}
+
+.content-block__cta {
+  margin-top: var(--space-6);
+}
+
+@media (min-width: 640px) {
+  .content-form__form {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: var(--space-4);
+  }
+
+  .content-form__field {
+    flex: 1 1 180px;
+  }
+
+  .content-form__actions {
+    flex: 0 0 auto;
+    margin-top: 0;
+  }
+}
+
+@media (max-width: 960px) {
+  .cards-grid--3,
+  .cards-grid--4 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  .cards-grid,
+  .cards-grid--2,
+  .cards-grid--3,
+  .cards-grid--4 {
+    grid-template-columns: 1fr;
+  }
+
+  .card__body {
+    padding: var(--space-4);
+  }
+
+  .principles-list {
+    margin-top: var(--space-4);
+    gap: var(--space-3);
+  }
+
+  .principle-item {
+    grid-template-columns: 20px 1fr;
+    gap: var(--space-3);
+  }
+
+  .faq-item__a {
+    font-size: var(--text-sm);
+  }
+
+  .callout {
+    padding: var(--space-4);
+  }
+}
+
+/* ==========================================================================
+   Phase C-2：现有业务页骨架收敛新增共享类
+   既有业务页（solutions / pricing / network / team）改为复用本文件的共享类，
+   页级 <style> 只保留内容特化样式（人物卡 / 专家卡 / 价格牌 / 表格列宽等）。
+   断点集合不变：960 / 760 / 720 / 640 / 380 / 360。
+   ========================================================================== */
+
+/* ---------- 大标题变体（方案页标题，比通用标题更大） ---------- */
+.section__title--lg {
+  font-size: clamp(1.75rem, 3vw, 2.5rem);
+  margin-bottom: var(--space-4);
+}
+
+/* 方案页标题在 ≤640 保持可见（不套用通用 .section__title 的视觉隐藏规则） */
+@media (max-width: 640px) {
+  .section__title--lg {
+    position: static;
+    width: auto;
+    height: auto;
+    margin: 0 0 var(--space-2);
+    padding: 0;
+    overflow: visible;
+    clip-path: none;
+    white-space: normal;
+    border: 0;
+    font-size: 1.5rem;
+  }
+}
+
+@media (max-width: 360px) {
+  .section__title--lg {
+    font-size: 1.375rem;
+  }
+}
+
+/* ---------- 引文块补充样式 ---------- */
+/* 置于网格 / 已由父级控制间距的场景下，取消默认上间距 */
+.callout--flush {
+  margin-top: 0;
+}
+
+/* 行内标签（声明 / 提示类） */
+.callout__body strong {
+  font-family: var(--font-serif);
+  font-weight: var(--weight-semibold);
+  letter-spacing: var(--tracking-tight);
+  color: var(--color-heading);
+}
+
+/* 块级标签（深底强调类） */
+.callout__label {
+  display: block;
+  margin-bottom: var(--space-3);
+  font-family: var(--font-sans);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-medium);
+  letter-spacing: var(--tracking-caps);
+  text-transform: uppercase;
+  color: var(--color-gold-600);
+}
+
+.callout--dark .callout__body strong {
+  color: var(--color-dark-text);
+}
+
+.callout--dark .callout__label {
+  color: var(--color-gold-500);
+}
+
+/* ---------- FAQ 小屏间距（与既有 pricing 页 ≤640 行为一致） ---------- */
+@media (max-width: 640px) {
+  .faq-item {
+    padding-block: var(--space-4);
   }
 }

@@ -1,6 +1,7 @@
 ---
 import BaseLayout from '../../../layouts/BaseLayout.astro';
 import SiteNav from '../../../components/SiteNav.astro';
+import ChannelHeader from '../../../components/ChannelHeader.astro';
 import { pricing, membership, site } from '../../../data';
 // 表单成功/重复提交的 toast 弹窗样式(倒计时进度条),仅本页需要
 import '../../../styles/inquiry-toast.css';
@@ -15,14 +16,7 @@ const brand = site[locale];
   <SiteNav slot="nav" locale={locale} />
 
   <!-- Page header -->
-  <section class="section section--dark grain">
-    <div class="container container--wide" style="max-width:var(--container-narrow)">
-      <p class="eyebrow"><span class="eyebrow__line"></span>Membership &amp; fees</p>
-      <h1 class="section__title">{s.title}</h1>
-      <p class="section__lede">{s.intro}</p>
-      <a class="btn btn--onDark" href="#inquiry">Interested →</a>
-    </div>
-  </section>
+  <ChannelHeader locale={locale} eyebrow="Membership & fees" title={s.title} lede={s.intro} cta={{ label: 'Interested', href: '#inquiry' }} />
 
   <!-- Annual fee and membership benefits -->
   <section class="section">
@@ -47,7 +41,7 @@ const brand = site[locale];
 
   <!-- Four-tier fee structure -->
   <section class="section section--tint grain">
-    <div class="container container--wide" style="max-width:var(--container-wide)">
+    <div class="container container--wide">
       <div class="table-scroll">
         <table class="data-table pricing-table reveal" data-reveal>
           <thead>
@@ -72,11 +66,11 @@ const brand = site[locale];
   <!-- Full-year journey -->
   <section class="section">
     <div class="container container--wide">
-      <div class="section__head" data-reveal>
+      <div class="section__head section__head--band" data-reveal>
         <p class="eyebrow"><span class="eyebrow__line"></span>{m.journey.label}</p>
         <h2 class="section__title">{m.journey.label}</h2>
       </div>
-      <div style="overflow-x:auto">
+      <div class="table-scroll">
         <table class="data-table">
           <thead>
             <tr>
@@ -93,19 +87,19 @@ const brand = site[locale];
           </tbody>
         </table>
       </div>
-      <p class="journey-note" data-reveal>{m.journey.note}</p>
+      <blockquote class="callout callout--gold" data-reveal><p class="callout__body">{m.journey.note}</p></blockquote>
     </div>
   </section>
 
   <!-- Key fee principles -->
   <section class="section section--tint grain">
-    <div class="container container--wide" style="max-width:var(--container-narrow)">
+    <div class="container container--narrow">
       <p class="eyebrow"><span class="eyebrow__line"></span>{s.principles.label}</p>
       <ul class="principles-list">
         {s.principles.items.map((item, i) => (
           <li class:list={['principle-item', 'reveal']} data-reveal style={`--reveal-order:${i}`}>
-            <span class="principle-item__num">{i + 1}</span>
-            <span>{item}</span>
+            <span class="principle-item__num">{String(i + 1).padStart(2, '0')}</span>
+            <span class="principle-item__text">{item}</span>
           </li>
         ))}
       </ul>
@@ -114,8 +108,8 @@ const brand = site[locale];
 
   <!-- Membership notes and FAQ -->
   <section class="section faq">
-    <div class="container container--wide" style="max-width:var(--container-narrow)">
-      <div class="section__head" data-reveal>
+    <div class="container container--narrow">
+      <div class="section__head section__head--band" data-reveal>
         <p class="eyebrow"><span class="eyebrow__line"></span>{s.faq.label}</p>
         <h2 class="section__title">{s.faq.label}</h2>
       </div>
@@ -132,8 +126,8 @@ const brand = site[locale];
 
   <!-- Online enquiry -->
   <section class="section" id="inquiry">
-    <div class="container container--wide" style="max-width:var(--container-narrow)">
-      <div class="section__head" data-reveal>
+    <div class="container container--narrow">
+      <div class="section__head section__head--band" data-reveal>
         <p class="eyebrow"><span class="eyebrow__line"></span>Online enquiry</p>
         <h2 class="section__title">Leave your contact details</h2>
         <p class="section__lede">Want to learn more? Leave your name and phone number and we'll get back to you one-on-one shortly.</p>
@@ -160,10 +154,6 @@ const brand = site[locale];
 </BaseLayout>
 
 <style>
-.btn--onDark::after {
-  content: none;
-}
-
 .membership-card {
   display: grid;
   grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
@@ -239,16 +229,6 @@ const brand = site[locale];
   color: var(--color-text-secondary);
 }
 
-.journey-note {
-  margin-top: var(--space-4);
-  padding: var(--space-4) var(--space-5);
-  background: rgba(184, 147, 63, 0.07);
-  border-inline-start: 3px solid var(--color-gold-600);
-  font-size: var(--text-sm);
-  line-height: var(--leading-relaxed);
-  color: var(--color-text-secondary);
-}
-
 .tier-label {
   font-family: var(--font-serif-en);
   font-size: var(--text-sm);
@@ -256,150 +236,9 @@ const brand = site[locale];
   letter-spacing: 0.06em;
 }
 
-.pricing-tier {
-  opacity: 0;
-  transform: translateY(14px);
-}
-.pricing-tier.is-revealed {
-  opacity: 1;
-  transform: none;
-  transition:
-    opacity 0.55s var(--ease-out-expo),
-    transform 0.55s var(--ease-out-expo);
-  transition-delay: calc(var(--reveal-order, 0) * 80ms);
-}
-
-.principles-list {
-  list-style: none;
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
-  margin-top: var(--space-6);
-}
-
-.principle-item {
-  display: grid;
-  grid-template-columns: minmax(24px, 36px) 1fr;
-  gap: var(--space-4);
-  align-items: baseline;
-  font-size: var(--text-base);
-  line-height: var(--leading-relaxed);
-  color: var(--color-text-secondary);
-  opacity: 0;
-  transform: translateY(12px);
-}
-.principle-item.is-revealed {
-  opacity: 1;
-  transform: none;
-  transition:
-    opacity 0.5s var(--ease-out-expo),
-    transform 0.5s var(--ease-out-expo);
-  transition-delay: calc(var(--reveal-order, 0) * 70ms);
-}
-
-.principle-item__num {
-  font-family: var(--font-serif-en);
-  font-size: var(--text-sm);
-  color: var(--color-gold-500);
-}
-
-/* FAQ */
-.faq-list {
-  margin: 0;
-  border-top: var(--rule-gold-soft);
-}
-
-.faq-item {
-  padding-block: clamp(1rem, 2vw, 1.4rem);
-  border-bottom: var(--rule-hairline);
-}
-
-.faq-item__q {
-  font-family: var(--font-serif);
-  font-size: clamp(1.05rem, 1.5vw, 1.25rem);
-  font-weight: var(--weight-semibold);
-  line-height: var(--leading-snug);
-  letter-spacing: var(--tracking-tight);
-  color: var(--color-heading);
-}
-
-.faq-item__a {
-  margin: var(--space-3) 0 0;
-  max-width: 76ch;
-  font-size: var(--text-base);
-  line-height: var(--leading-relaxed);
-  color: var(--color-text-secondary);
-}
-
-@media (max-width: 900px) {
-  .membership-card {
-    grid-template-columns: 1fr;
-    gap: var(--space-6);
-  }
-}
-
-@media (max-width: 640px) {
-  .membership-card {
-    padding: var(--space-5);
-    gap: var(--space-5);
-  }
-
-  .membership-card__highlight {
-    margin-top: var(--space-4);
-    padding-top: var(--space-4);
-    font-size: var(--text-sm);
-  }
-
-  .membership-card__list li {
-    padding-block: var(--space-3);
-  }
-
-  .principles-list {
-    margin-top: var(--space-4);
-    gap: var(--space-3);
-  }
-
-  .principle-item {
-    grid-template-columns: 20px 1fr;
-    gap: var(--space-3);
-    line-height: var(--leading-relaxed);
-  }
-
-  .journey-note {
-    padding: var(--space-4) var(--space-5);
-  }
-
-  .faq-item {
-    padding-block: var(--space-4);
-  }
-
-  .faq-item__a {
-    font-size: 0.95rem;
-  }
-}
-
-@media (max-width: 360px) {
-  .principles-list {
-    margin-top: var(--space-3);
-    gap: var(--space-2);
-  }
-
-  .principle-item {
-    grid-template-columns: 16px 1fr;
-    gap: var(--space-2);
-    font-size: var(--text-sm);
-  }
-}
-
 /* Anchor offset for the fixed header */
 #inquiry {
   scroll-margin-top: calc(var(--header-height) + var(--space-4));
-}
-
-/* Responsive table: avoid forced wrapping in narrow columns */
-.table-scroll {
-  overflow-x: auto;
-  -webkit-overflow-scrolling: touch;
 }
 
 /* 价格层级表：宽屏保持单行，窄屏回落为卡片堆叠（sections.css 数据表规则） */
@@ -463,21 +302,36 @@ const brand = site[locale];
   border-color: var(--color-gold-500);
 }
 
-.inquiry-form-inline__msg {
-  margin-top: var(--space-3);
-  min-height: var(--space-4);
-  font-size: var(--text-sm);
-  line-height: var(--leading-normal);
-  color: var(--color-text-secondary);
-  text-align: center;
-}
-
-.inquiry-form-inline__msg--err {
-  color: var(--color-danger);
-}
-
 .inquiry-form-inline__actions {
   margin-top: var(--space-2);
+}
+
+@media (max-width: 960px) {
+  .membership-card {
+    grid-template-columns: 1fr;
+    gap: var(--space-6);
+  }
+}
+
+@media (max-width: 640px) {
+  .membership-card {
+    padding: var(--space-5);
+    gap: var(--space-5);
+  }
+
+  .membership-card__highlight {
+    margin-top: var(--space-4);
+    padding-top: var(--space-4);
+    font-size: var(--text-sm);
+  }
+
+  .membership-card__list li {
+    padding-block: var(--space-3);
+  }
+
+  .inquiry-form-inline {
+    padding: var(--space-5);
+  }
 }
 
 @media (min-width: 640px) {
@@ -495,12 +349,6 @@ const brand = site[locale];
   .inquiry-form-inline__actions {
     flex: 0 0 auto;
     margin-top: 0;
-  }
-}
-
-@media (max-width: 640px) {
-  .inquiry-form-inline {
-    padding: var(--space-5);
   }
 }
 </style>

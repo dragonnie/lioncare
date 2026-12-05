@@ -1,4 +1,4 @@
-// Source: 《狮城医管家用户手册》p.1–p.2 / p.8 / p.12
+// Source: 《狮城医疗管家用户手册》p.1–p.2 / p.8 / p.12
 import type { HomeData } from './schema';
 
 export const home: { zh: HomeData; en: HomeData } = {

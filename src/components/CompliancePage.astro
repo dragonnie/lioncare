@@ -1,0 +1,66 @@
+---
+/**
+ * 合规内容页（About Us / Disclaimer / Privacy Notice）
+ * 内容逐字来自 docs/compliance 源文档；全站统一 BaseLayout + .section + .container--wide。
+ * 深色页头统一由 ChannelHeader 提供，正文保留原有 .compliance__inner 与样式。
+ */
+import ComplianceBlocks from './ComplianceBlocks.astro';
+import ChannelHeader from './ChannelHeader.astro';
+import type { ComplianceDoc } from '../data/compliance';
+
+interface Props {
+  doc: ComplianceDoc;
+  eyebrow: string;
+  locale: 'zh' | 'en';
+  keepTitleOnMobile?: boolean;
+  suppressFirstHeading?: boolean;
+  /** 页头标题下方的一句话介绍（文案取自源文档，不新造） */
+  lede?: string;
+  /** 对应 lede 的源文档块原文：该块提升到页头后，正文不再重复渲染 */
+  ledeSourceText?: string;
+  /** 中文页标题下的斜体英文副题（与其它中文内页的 section__en 一致）；英文页不传 */
+  englishTitle?: string;
+}
+
+const {
+  doc,
+  eyebrow,
+  locale,
+  keepTitleOnMobile = true,
+  suppressFirstHeading = false,
+  lede,
+  ledeSourceText,
+  englishTitle,
+} = Astro.props;
+---
+
+<ChannelHeader
+  locale={locale}
+  eyebrow={eyebrow}
+  title={doc.title}
+  englishTitle={englishTitle}
+  lede={lede}
+  keepTitleOnMobile={keepTitleOnMobile}
+/>
+
+<section class="section compliance">
+  <div class="container container--wide compliance__inner">
+    <ComplianceBlocks
+      doc={doc}
+      suppressFirstHeading={suppressFirstHeading}
+      ledeSourceText={ledeSourceText}
+    />
+  </div>
+</section>
+
+<style>
+  .compliance__inner {
+    max-width: var(--container-narrow);
+  }
+
+  @media (max-width: 640px) {
+    .compliance__inner {
+      padding-inline: var(--space-4);
+    }
+  }
+</style>

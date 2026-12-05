@@ -97,7 +97,7 @@ const pathname = Astro.url.pathname;
           <img
             class="site-logo__img"
             src="/images/brand/lioncare-logo.png"
-            alt="LIONCARE · 狮城医管家"
+            alt="LIONCARE · 狮城医疗管家"
             width="1790"
             height="530"
           />
@@ -124,24 +124,6 @@ const pathname = Astro.url.pathname;
       <div class="container site-footer__inner">
         <div class="site-footer__row site-footer__row--top">
           <p class="site-footer__logo">LIONCARE</p>
-          <p class="site-footer__lang">
-            {
-              locales.map((l, i) => (
-                <>
-                  {i > 0 && <span class="site-footer__lang-sep" aria-hidden="true">|</span>}
-                  <a
-                    href={switchLocaleHref(pathname, l)}
-                    hreflang={l}
-                    rel="alternate"
-                    aria-current={isSameLocale(pathname, l) ? 'page' : undefined}
-                    class:list={['site-footer__lang-link', isSameLocale(pathname, l) && 'is-current']}
-                  >
-                    {FOOTER_LANG_LABEL[l]}
-                  </a>
-                </>
-              ))
-            }
-          </p>
           <nav class="site-footer__nav" aria-label={locale === 'en' ? 'Footer navigation' : '页脚导航'}>
             {footerNav.map((item) => (
               <a href={`/${locale}${item.href}`}>{item.label}</a>
@@ -150,10 +132,36 @@ const pathname = Astro.url.pathname;
         </div>
         <div class="site-footer__row site-footer__row--bottom">
           <p class="site-footer__copy">© {new Date().getFullYear()} {site.legalName} All rights reserved.</p>
+          <div class="site-footer__meta">
+            <p class="site-footer__lang">
+              {
+                locales.map((l, i) => (
+                  <>
+                    {i > 0 && <span class="site-footer__lang-sep" aria-hidden="true">|</span>}
+                    <a
+                      href={switchLocaleHref(pathname, l)}
+                      hreflang={l}
+                      rel="alternate"
+                      aria-current={isSameLocale(pathname, l) ? 'page' : undefined}
+                      class:list={['site-footer__lang-link', isSameLocale(pathname, l) && 'is-current']}
+                    >
+                      {FOOTER_LANG_LABEL[l]}
+                    </a>
+                  </>
+                ))
+              }
+            </p>
+            <nav class="site-footer__legal" aria-label={locale === 'en' ? 'Legal' : '法律声明'}>
+              <a href={`/${locale}/disclaimer/`}>{locale === 'en' ? 'Disclaimer' : '免责声明'}</a>
+              <span class="site-footer__lang-sep" aria-hidden="true">|</span>
+              <a href={`/${locale}/privacy-notice/`}>{locale === 'en' ? 'Privacy Notice' : '隐私声明'}</a>
+            </nav>
+          </div>
         </div>
       </div>
     </footer>
 
+    <!-- Cookie 通栏：固定于视口底部的覆盖层，组件内按几何关系为页脚让位 -->
     <CookieConsent locale={locale} />
 
     <!-- 入场动效：全站统一挂载。此前仅首页有该脚本，内页 [data-reveal]

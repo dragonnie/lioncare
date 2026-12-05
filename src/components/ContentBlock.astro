@@ -1,0 +1,298 @@
+---
+/**
+ * 模板化内容区块渲染器（8 种 kind）。
+ *
+ * 硬约束：
+ *  - 数据层零 CSS 类名 / 零内联 style；所有类名在此按 kind / tone 白名单映射。
+ *  - tone 仅 default | tint | dark；columns 仅 2 | 3 | 4 | 'auto'；callout variant 仅 gold | dark。
+ *  - width 由 kind 固定（narrow: intro / faq / form / prose / callout，其余 wide）。
+ *  - revealOrder = block.revealOrder ?? Math.min(localIndex, 3)，最大延迟 210ms。
+ *  - 本文件不写 <style>；表单脚本在此统一挂载，路由页保持 0 行 script。
+ */
+import type { Locale } from '../utils/i18n';
+import {
+  TONE_VALUES,
+  COLUMN_VALUES,
+  CTA_VARIANT_VALUES,
+  CALLOUT_VARIANT_VALUES,
+  NARROW_VALUES,
+  FORM_VALUES,
+  type Block,
+  type Cta,
+  type Tone,
+} from '../data/schema-channel';
+import {
+  aboutZh,
+  aboutEn,
+  disclaimerZh,
+  disclaimerEn,
+  privacyZh,
+  privacyEn,
+  type ComplianceDoc,
+} from '../data/compliance';
+import inquiry from '../data/inquiry';
+import ComplianceBlocks from './ComplianceBlocks.astro';
+import '../styles/inquiry-toast.css';
+
+interface Props {
+  locale: Locale;
+  block: Block<Locale>;
+  /** 区块在页面 blocks 数组中的下标，用于 reveal 顺序兜底 */
+  index?: number;
+}
+
+const { locale, block, index = 0 } = Astro.props;
+
+function assertAllowed(value: unknown, allowed: readonly unknown[], label: string): void {
+  if (!allowed.includes(value)) {
+    throw new Error(
+      `[ContentBlock] ${label} 非法值：${JSON.stringify(value)}（允许：${allowed.join(' | ')}）`
+    );
+  }
+}
+
+/* ---- 白名单校验 + 渲染层映射 ---- */
+const tone: Tone = block.kind === 'prose' ? 'default' : (block.tone ?? 'default');
+if (block.kind !== 'prose' && block.tone !== undefined) {
+  assertAllowed(block.tone, TONE_VALUES, 'tone');
+}
+
+const sectionClass =
+  tone === 'tint'
+    ? 'section section--tint grain'
+    : tone === 'dark'
+      ? 'section section--dark grain'
+      : 'section';
+
+const revealOrder = block.revealOrder ?? Math.min(index, 3);
+
+function ctaClass(cta: Cta): string {
+  const variant = cta.variant ?? (tone === 'dark' ? 'onDark' : 'primary');
+  assertAllowed(variant, CTA_VARIANT_VALUES, 'cta.variant');
+  return variant === 'onDark' ? 'btn btn--onDark' : 'btn btn--primary';
+}
+
+const NARROW_KINDS = ['intro', 'faq', 'form', 'prose', 'callout'] as const;
+const widthClass = (NARROW_KINDS as readonly string[]).includes(block.kind)
+  ? 'container--narrow'
+  : 'container--wide';
+
+const head = 'head' in block ? block.head : undefined;
+
+const columns = block.kind === 'cards' ? (block.columns ?? 'auto') : undefined;
+if (columns !== undefined) assertAllowed(columns, COLUMN_VALUES, 'columns');
+const cardsGridClass =
+  columns === undefined || columns === 'auto' ? 'cards-grid' : `cards-grid cards-grid--${columns}`;
+
+if (block.kind === 'table' && block.narrow !== undefined) {
+  assertAllowed(block.narrow, NARROW_VALUES, 'table.narrow');
+}
+
+if (block.kind === 'form') assertAllowed(block.form, FORM_VALUES, 'form.form');
+
+const calloutVariant = block.kind === 'callout' ? block.variant : undefined;
+if (calloutVariant !== undefined) {
+  assertAllowed(calloutVariant, CALLOUT_VARIANT_VALUES, 'callout.variant');
+}
+
+/* ---- prose：docKey 查不到必须抛明确错误 ---- */
+const DOC_MAP = {
+  about: { zh: aboutZh, en: aboutEn },
+  disclaimer: { zh: disclaimerZh, en: disclaimerEn },
+  privacyNotice: { zh: privacyZh, en: privacyEn },
+} as const satisfies Record<string, Record<Locale, ComplianceDoc>>;
+
+let proseDoc: ComplianceDoc | undefined;
+let sectionHead = false;
+let suppressFirstHeading = true;
+if (block.kind === 'prose') {
+  if (!(block.docKey in DOC_MAP)) {
+    throw new Error(`[ContentBlock] 未知 docKey：${String(block.docKey)}`);
+  }
+  proseDoc = DOC_MAP[block.docKey][locale];
+  if (!proseDoc) throw new Error(`[ContentBlock] docKey=${block.docKey} 缺少 ${locale} 文案`);
+  // sectionHead 默认 false：ComplianceBlocks 被 Cookie 弹层复用，绝不无条件注入 eyebrow/head
+  sectionHead = block.sectionHead ?? false;
+  // 页头已有 h1，默认抑制正文首个 h1，避免重复
+  suppressFirstHeading = block.suppressFirstHeading ?? true;
+}
+
+// 以变量展开：sectionHead 默认 false 仍透传给共享组件，
+// 同时避免在未改动 ComplianceBlocks 的前提下引入额外的 props 类型约束。
+const complianceProps = proseDoc
+  ? { doc: proseDoc, sectionHead, suppressFirstHeading }
+  : undefined;
+---
+
+<section
+  id={block.id}
+  class:list={[sectionClass, 'reveal']}
+  style={`--reveal-order:${revealOrder}`}
+  data-reveal
+>
+  <div class:list={['container', widthClass]}>
+    {
+      head && (
+        <div class="section__head section__head--band">
+          {head.eyebrow && (
+            <p class="eyebrow"><span class="eyebrow__line" />{head.eyebrow}</p>
+          )}
+          {head.title && <h2 class="section__title">{head.title}</h2>}
+          {head.englishTitle && (
+            <span class="section__en" lang="en">{head.englishTitle}</span>
+          )}
+          {head.lede && <p class="section__lede">{head.lede}</p>}
+        </div>
+      )
+    }
+
+    {block.kind === 'intro' && block.paragraphs?.map((paragraph) => <p class="section__lede">{paragraph}</p>)}
+
+    {
+      block.kind === 'cards' && (
+        <ul class={cardsGridClass}>
+          {block.items.map((item) => (
+            <li class="card card--content">
+              <div class="card__body">
+                {item.index && <span class="card__index">{item.index}</span>}
+                <h3 class="card__title">
+                  {item.href ? <a href={item.href}>{item.title}</a> : item.title}
+                </h3>
+                {item.description && <p class="card__desc">{item.description}</p>}
+                {item.meta && <p class="card__meta">{item.meta}</p>}
+              </div>
+            </li>
+          ))}
+        </ul>
+      )
+    }
+
+    {
+      block.kind === 'table' && (
+        <div class:list={['table-scroll', block.narrow === 'stack' ? 'table-scroll--stack' : 'table-scroll--scroll']}>
+          <table class="data-table">
+            {block.caption && <caption class="table-caption">{block.caption}</caption>}
+            <thead>
+              <tr>{block.headers.map((header) => <th>{header}</th>)}</tr>
+            </thead>
+            <tbody>
+              {block.rows.map((row) => (
+                <tr>{row.map((cell) => <td>{cell}</td>)}</tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )
+    }
+
+    {
+      block.kind === 'principles' && (
+        <ol class:list={['principles-list', block.numbered === false && 'principles-list--unnumbered']}>
+          {block.items.map((item, i) => (
+            <li class="principle-item">
+              {block.numbered !== false && (
+                <span class="principle-item__num">{String(i + 1).padStart(2, '0')}</span>
+              )}
+              {typeof item === 'string' ? (
+                <span class="principle-item__text">{item}</span>
+              ) : (
+                <div class="principle-item__body">
+                  <strong class="principle-item__title">{item.title}</strong>
+                  <p class="principle-item__text">{item.text}</p>
+                </div>
+              )}
+            </li>
+          ))}
+        </ol>
+      )
+    }
+
+    {
+      block.kind === 'faq' && (
+        <dl class="faq-list">
+          {block.items.map((item) => (
+            <div class="faq-item">
+              <dt class="faq-item__q">{item.question}</dt>
+              <dd class="faq-item__a">{item.answer}</dd>
+            </div>
+          ))}
+        </dl>
+      )
+    }
+
+    {
+      block.kind === 'form' && (
+        <div class="content-form" data-content-form data-locale={locale} data-form-kind={block.form}>
+          <form id="inquiry-form-inline" class="content-form__form inquiry-form-inline__form" novalidate>
+            <div class="content-form__field">
+              <label for="inquire-name-inline">{inquiry[locale].form.nameLabel}</label>
+              <input
+                type="text"
+                id="inquire-name-inline"
+                name="name"
+                placeholder={inquiry[locale].form.namePlaceholder}
+                required
+                autocomplete="name"
+              />
+            </div>
+            <div class="content-form__field">
+              <label for="inquire-phone-inline">{inquiry[locale].form.phoneLabel}</label>
+              <input
+                type="tel"
+                id="inquire-phone-inline"
+                name="phone"
+                placeholder={inquiry[locale].form.phonePlaceholder}
+                required
+                autocomplete="tel"
+              />
+            </div>
+            <div class="content-form__actions">
+              <button type="submit" class="btn btn--primary">{inquiry[locale].form.submit}</button>
+            </div>
+          </form>
+          <p class="inquiry-form-inline__msg" id="inquiry-form-inline__msg"></p>
+        </div>
+      )
+    }
+
+    {
+      block.kind === 'prose' && complianceProps && (
+        <ComplianceBlocks {...complianceProps} />
+      )
+    }
+
+    {
+      block.kind === 'callout' && (
+        <blockquote class:list={['callout', calloutVariant === 'dark' ? 'callout--dark' : 'callout--gold']}>
+          <p class="callout__body">{block.body}</p>
+          {block.items && block.items.length > 0 && (
+            <ul class="callout__list">
+              {block.items.map((item) => <li>{item}</li>)}
+            </ul>
+          )}
+        </blockquote>
+      )
+    }
+
+    {
+      block.cta && (
+        <div class="btn-row content-block__cta">
+          <a class={ctaClass(block.cta)} href={block.cta.href}>{block.cta.label}</a>
+        </div>
+      )
+    }
+  </div>
+</section>
+
+<script>
+  import inquiry from '../data/inquiry';
+  import { initInquiryForm } from '../scripts/inquiry';
+
+  // 表单区块统一挂载：脚本由 Astro 打包，路由页保持 0 行 script。
+  // 复用现有 inquiry 表单 id / class 契约，零改动 scripts/inquiry.ts。
+  const root = document.querySelector<HTMLElement>('[data-content-form]');
+  if (root) {
+    const locale = root.dataset.locale === 'en' ? 'en' : 'zh';
+    initInquiryForm(inquiry[locale].form, locale);
+  }
+</script>

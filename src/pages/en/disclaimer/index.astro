@@ -1,0 +1,32 @@
+---
+import BaseLayout from '../../../layouts/BaseLayout.astro';
+import SiteNav from '../../../components/SiteNav.astro';
+import CompliancePage from '../../../components/CompliancePage.astro';
+import { site } from '../../../data';
+import { disclaimerEn } from '../../../data/compliance';
+
+const locale = 'en' as const;
+const brand = site[locale];
+
+/**
+ * Page-header lede: the first sentence of the opening paragraph in the source
+ * document (verbatim). The body still keeps that paragraph in full, since it
+ * also carries the registered address, phone number and UEN.
+ */
+const scopeParagraph = disclaimerEn.blocks.find(
+  (b) => b.kind === 'paragraph' && b.text.startsWith('This disclaimer applies to')
+);
+const lede = scopeParagraph ? scopeParagraph.text.split('.')[0] + '.' : undefined;
+---
+
+<BaseLayout locale={locale} title={`${brand.name} — Disclaimer`} description="Disclaimer — LionCare Family Medical Concierge services, brochures, communications and membership benefits.">
+  <SiteNav slot="nav" locale={locale} />
+  <CompliancePage
+    doc={disclaimerEn}
+    eyebrow="Disclaimer"
+    locale={locale}
+    keepTitleOnMobile={true}
+    suppressFirstHeading={true}
+    lede={lede}
+  />
+</BaseLayout>

@@ -1,4 +1,4 @@
-// Source: 《狮城医管家用户手册》p.14（封底联系信息）+ p.13（PDPA / 优先协调口径）
+// Source: 《狮城医疗管家用户手册》p.14（封底联系信息）+ p.13（PDPA / 优先协调口径）
 import type { ContactData } from './schema';
 
 export const contact: { zh: ContactData; en: ContactData } = {

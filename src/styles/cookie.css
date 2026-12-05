@@ -3,12 +3,56 @@
    只引用 tokens.css 的既有令牌；--z-cookie 在 tokens.css 里
    ========================================================================== */
 
-/* ---------- 通栏容器 ---------- */
-.cookie-consent {
+:root {
+  /* 通栏与页脚之间的安全间距：页脚顶边与通栏底边至少留这么多 */
+  --cookie-safe-gap: 12px;
+  /* 让位时兜底保留的通栏可视高度（操作按钮所在区域），保证通栏不会被完全顶出视口 */
+  --cookie-min-visible: 56px;
+}
+
+/* 说明：这里【不】做 body { padding-bottom: 通栏高 } 的底部预留。
+   页脚是 body 的最后一个元素，底部预留会在「滚到底」时把页脚整体上抬一个通栏高度：
+     · 360×640 实测 —— 页脚顶被抬到 111px，通栏高 235px，
+       「页脚 294 + 通栏 235」在视口内根本放不下，必然残留遮挡；
+     · 还会让通栏弹出/收起时整页高度跳动一个通栏高度（实测 +235px）。
+   通栏改为「按几何实时上移、停在页脚上方」，页脚不再需要被顶开。 */
+
+@media (max-width: 640px) {
+  :root {
+    --cookie-safe-gap: 8px;
+  }
+}
+
+/* ---------- 通栏容器 ----------
+   通栏是固定在视口底部的覆盖层。覆盖层与「滚动的页脚」必然相交 ——
+   只要页脚下部进入视口底部区域，就会被通栏压住。
+
+   实测（1440×900，滚到距底 120px / 60px 时）：
+     被盖页脚元素 = LIONCARE、导航各项、版权行、中文 | English、
+                     Disclaimer | Privacy Notice —— 全部。
+   仅靠 body { padding-bottom } 预留高度只能保证「滚到底那一刻」不重叠，
+   滚动途中依然被遮挡；且页脚底与通栏顶仅差 0~1px、通栏底还悬空 12px，
+   页脚看起来像被「截断」。
+
+   方案：通栏外层加一个 fixed 定位的 wrapper，由 JS 按几何关系动态上移 ——
+   · 页面中段：wrapper 贴视口底，通栏正常吸附，可见可操作；
+   · 页脚进入视口且与通栏区域相交时：通栏底边抬到「页脚顶边 - 间距」，
+     通栏完整停在页脚【上方】，页脚任何内容都不再被遮挡；
+   · 上移量随滚动连续变化，是平滑的跟随而非跳变。
+
+   之所以用外层 wrapper 承担位移：通栏自身的 transform 已被入场/离场动画占用
+   （translateY 淡入淡出），复用会互相打架。 */
+.cookie-consent__layer {
   position: fixed;
   inset-inline: 0;
   bottom: 0;
   z-index: var(--z-cookie);
+  /* 上移由 JS 设置 --cookie-lift；此处只负责位移与阴影 */
+  transform: translateY(calc(-1 * var(--cookie-lift, 0px)));
+  will-change: transform;
+}
+
+.cookie-consent {
   background: var(--color-surface);
   border-top: 1px solid var(--color-gold-200);
   box-shadow: 0 -10px 30px rgba(11, 31, 51, 0.16);

@@ -1,4 +1,4 @@
-// Source: 《狮城医管家用户手册》p.4（深度合作医疗机构）+ p.15–p.22（附录·中国会诊专家）
+// Source: 《狮城医疗管家用户手册》p.4（深度合作医疗机构）+ p.15–p.22（附录·中国会诊专家）
 import type { NetworkData } from './schema';
 
 const sgHospitals = [
@@ -257,7 +257,7 @@ export const network: { zh: NetworkData; en: NetworkData } = {
         },
       ],
     },
-    note: '专家名单与职称信息以《狮城医管家用户手册》为准；具体会诊安排需根据病情、专家出诊与合规要求确认，不构成对诊疗结果的承诺。',
+    note: '专家名单与职称信息以《狮城医疗管家用户手册》为准；具体会诊安排需根据病情、专家出诊与合规要求确认，不构成对诊疗结果的承诺。',
   },
   en: {
     title: 'Medical network',

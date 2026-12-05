@@ -1,17 +1,17 @@
-// Source: 《狮城医管家用户手册》p.1 / p.8 / p.12 / p.14
+// Source: 《狮城医疗管家用户手册》p.1 / p.8 / p.12 / p.14
 import type { SiteData } from './schema';
 
 export const site: { zh: SiteData; en: SiteData } = {
   zh: {
     name: 'LIONCARE',
-    brandLine: 'Singapore Health Concierge · 狮城医管家',
+    brandLine: 'Singapore Health Concierge · 狮城医疗管家',
     productName: '家庭医疗管家',
     packageName: 'LionCare Family Medical Concierge',
     tagline: '家庭医疗管家｜中国新加坡双主场',
     slogan: '中国新加坡双主场，家庭长期、可信赖的医疗入口与医疗管理伙伴。',
     closing: '看病这件事，交给熟悉两地医疗体系的人来安排。',
     location: '新加坡',
-    docLabel: 'LIONCARE · 狮城医管家用户手册 · 2026',
+    docLabel: 'LIONCARE · 狮城医疗管家用户手册 · 2026',
     legalName: 'BRIGHTON WELLNESS TECHNOLOGIES PTE. LTD.',
     stats: [
       {

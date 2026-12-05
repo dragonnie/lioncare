@@ -5,37 +5,41 @@
 // - 行为契约见文件内脚本注释
 import type { Locale } from '../utils/i18n';
 import { cookie } from '../data/cookie';
+import { privacyEn, privacyZh } from '../data/compliance';
+import ComplianceBlocks from './ComplianceBlocks.astro';
 
 const { locale } = Astro.props as { locale: Locale };
 const b = cookie[locale].banner;
-const p = cookie[locale].policy;
+/** 原有 Cookie 政策已整块替换为完整最新隐私声明（含标题本身），中英双语与 /privacy-notice/ 同源严格复制 */
+const privacyDoc = locale === 'zh' ? privacyZh : privacyEn;
 ---
 
-<div id="cookie-consent" class="cookie-consent" data-state="minimal" data-sr-saved={b.saved} hidden>
-  <div class="cookie-consent__bar" role="region" aria-labelledby="cookie-consent-title">
-    <header class="cookie-consent__head">
-      <h2 class="cookie-consent__title" id="cookie-consent-title">{b.title}</h2>
-      <p class="cookie-consent__body">{b.body}</p>
-    </header>
+<div class="cookie-consent__layer" data-cookie-layer>
+  <div id="cookie-consent" class="cookie-consent" data-state="minimal" data-sr-saved={b.saved} hidden>
+    <div class="cookie-consent__bar" role="region" aria-labelledby="cookie-consent-title">
+      <header class="cookie-consent__head">
+        <h2 class="cookie-consent__title" id="cookie-consent-title">{b.title}</h2>
+        <p class="cookie-consent__body">{b.body}</p>
+      </header>
 
-    <footer class="cookie-consent__foot">
-      <div class="cookie-consent__actions">
-        <button
-          type="button"
-          class="btn btn--primary cookie-consent__btn"
-          data-cookie-choice="all"
-        >{b.acceptAll}</button>
-        <button
-          type="button"
-          class="btn btn--ghost cookie-consent__btn"
-          data-cookie-choice="necessary"
-        >{b.necessaryOnly}</button>
-      </div>
-      <p class="cookie-consent__hint">
-        <a href="#" data-cookie-policy>{b.policyLink}</a>
-      </p>
-    </footer>
-  </div>
+      <footer class="cookie-consent__foot">
+        <div class="cookie-consent__actions">
+          <button
+            type="button"
+            class="btn btn--primary cookie-consent__btn"
+            data-cookie-choice="all"
+          >{b.acceptAll}</button>
+          <button
+            type="button"
+            class="btn btn--ghost cookie-consent__btn"
+            data-cookie-choice="necessary"
+          >{b.necessaryOnly}</button>
+        </div>
+        <p class="cookie-consent__hint">
+          <a href="#" data-cookie-policy>{b.policyLink}</a>
+        </p>
+      </footer>
+    </div>
 
   <!-- 完整政策：在通栏内展开，默认隐藏，点击政策链接显示 -->
   <div class="cookie-consent__scroll" data-cookie-scroll>
@@ -49,35 +53,18 @@ const p = cookie[locale].policy;
       <span class="cookie-consent__collapse-text">{locale === 'zh' ? '收起政策' : 'Collapse'}</span>
     </button>
 
-    <div class="cookie-consent__policy">
-      <p class="cookie-policy__updated">
-        <span class="cookie-policy__updated-label">{p.updatedLabel}</span>
-        {p.updated}
-      </p>
-
-      {p.sections.map((sec, i) => (
-        <article class="cookie-policy__item">
-          <h3 class="cookie-policy__heading">
-            <span class="cookie-policy__num" aria-hidden="true">{String(i + 1).padStart(2, '0')}</span>
-            {sec.heading}
-          </h3>
-          {sec.paragraphs?.map((para) => <p class="cookie-policy__para">{para}</p>)}
-          {sec.list && (
-            <ul class="cookie-policy__list">
-              {sec.list.map((li) => <li>{li}</li>)}
-            </ul>
-          )}
-        </article>
-      ))}
-
-      <p class="cookie-policy__contact">
-        {p.contactLabel}
-        <a href={`/${locale}${p.contactHref}`}>{locale === 'zh' ? '联系我们' : 'Contact us'}</a>
-      </p>
+    <div class="cookie-consent__policy cookie-policy__full">
+      {/*
+        headingOffset=2：弹层自身标题是 h2，本处是完整隐私声明副本（level-1/2/3），
+        故整体下沉为 h3/h4/h5，避免与页面 h1 冲突、保证全站每页只有 1 个 h1。
+        文字与视觉类名不变，仅语义标签下沉。
+      */}
+      <ComplianceBlocks doc={privacyDoc} headingOffset={2} />
     </div>
-  </div>
+    </div>
 
-  <p class="cookie-consent__sr" data-cookie-sr aria-hidden="true"></p>
+    <p class="cookie-consent__sr" data-cookie-sr aria-hidden="true"></p>
+  </div>
 </div>
 
 <script>
@@ -90,6 +77,11 @@ const p = cookie[locale].policy;
     const rootEl = document.getElementById('cookie-consent');
     if (!rootEl) return;
     const root: HTMLElement = rootEl;
+
+    /** 外层位移层：承担「为页脚让位」的上移，通栏自身的 transform 留给淡入淡出动画 */
+    const layer = root.closest('.cookie-consent__layer') as HTMLElement | null;
+    /** 页面页脚：通栏需为它让位 */
+    const footer = document.querySelector('.site-footer') as HTMLElement | null;
 
     const scroll = root.querySelector('.cookie-consent__scroll');
 
@@ -126,11 +118,86 @@ const p = cookie[locale].policy;
       }
     }
 
+    /**
+     * 兜底：让位时至少保留这么高的通栏可视区域（对应 --cookie-min-visible），
+     * 保证通栏底部（操作按钮）始终留在视口内、可见可点。
+     */
+    function readMinVisible(): number {
+      const v = parseFloat(
+        getComputedStyle(document.documentElement).getPropertyValue('--cookie-min-visible')
+      );
+      return Number.isFinite(v) && v > 0 ? v : 56;
+    }
+
+    /**
+     * 为页脚让位：通栏是固定在视口底的覆盖层，页脚滚上来必然与它相交。
+     * 这里按几何关系把通栏整体上移，让它停在页脚【上方】：
+     *   · 页脚顶边 F、底边 B（视口坐标）；通栏高 H，视口高 vh；
+     *   · 通栏贴底时顶边 T = vh - H、底边 = vh；
+     *   · 仅当页脚已进入视口（F < vh）且与通栏区域相交（B > T）才需要让位；
+     *   · 上移量 need = vh - (F - gap)，即通栏底边落到页脚顶边上方 gap 处。
+     *
+     * 上限分两种状态：
+     *   · 简略模式：上限 vh - minVisible —— 允许裁切通栏顶部，
+     *     优先保证「页脚零遮挡」；通栏底部的接受按钮始终留在视口内。
+     *   · 完整政策模式：上限 vh - H —— 通栏是刻意打开的大覆盖层（自带内部滚动），
+     *     不裁切它，页脚允许在极端窄屏下被其覆盖。
+     */
+    function syncFooterAvoid() {
+      if (!layer) return;
+      if (root.hidden || !footer) {
+        layer.style.setProperty('--cookie-lift', '0px');
+        return;
+      }
+      const vh = window.innerHeight;
+      const gap =
+        parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--cookie-safe-gap')) || 0;
+      const h = root.offsetHeight;
+      if (!h) {
+        layer.style.setProperty('--cookie-lift', '0px');
+        return;
+      }
+      const fRect = footer.getBoundingClientRect();
+      const fTop = fRect.top;
+      const fBottom = fRect.bottom;
+      const barTop = vh - h;
+
+      let lift = 0;
+      if (fTop < vh && fBottom > barTop) {
+        const need = vh - (fTop - gap);
+        const isFull = root.dataset.state === 'full';
+        // 完整政策模式不裁切通栏；简略模式只保留按钮条可见
+        const maxLift = isFull
+          ? Math.max(0, vh - h)
+          : Math.max(0, vh - readMinVisible());
+        lift = Math.min(Math.max(0, need), maxLift);
+      }
+      layer.style.setProperty('--cookie-lift', lift + 'px');
+    }
+
+    // 滚动 / 缩放 / 通栏自身高度变化（简略↔完整政策切换）都要重算
+    let ticking = false;
+    function onViewportChange() {
+      if (ticking) return;
+      ticking = true;
+      window.requestAnimationFrame(() => {
+        ticking = false;
+        syncFooterAvoid();
+      });
+    }
+
+    window.addEventListener('scroll', onViewportChange, { passive: true });
+    window.addEventListener('resize', onViewportChange);
+    if ('ResizeObserver' in window) {
+      new ResizeObserver(onViewportChange).observe(root);
+    }
+
     function hide() {
       root.classList.add('is-leaving');
       hideTimer = window.setTimeout(() => {
         root.hidden = true;
         root.classList.remove('is-leaving');
+        syncFooterAvoid();
       }, 240);
     }
 
@@ -141,6 +208,7 @@ const p = cookie[locale].policy;
       if (scroll && root.dataset.state === 'full') {
         scroll.scrollTop = 0;
       }
+      syncFooterAvoid();
       requestAnimationFrame(() => root.classList.add('is-visible'));
     }
 
@@ -166,8 +234,22 @@ const p = cookie[locale].policy;
       if (policyLink) {
         policyLink.addEventListener('click', (e) => {
           e.preventDefault();
+          // 展开会让通栏变高、body 底部留白增大；若当前已滚到页面底部，
+          // 需在样式重算后继续贴住新底部，否则页脚会被变高的通栏盖住。
+          const doc = document.documentElement;
+          const wasAtBottom = window.scrollY + window.innerHeight >= doc.scrollHeight - 4;
           root.dataset.state = 'full';
           if (scroll) scroll.scrollTo({ top: 0, behavior: 'smooth' });
+          // 通栏变高 → 让位量需重算
+          requestAnimationFrame(() => {
+            syncFooterAvoid();
+          });
+          if (wasAtBottom) {
+            requestAnimationFrame(() => requestAnimationFrame(() => {
+              window.scrollTo(0, document.documentElement.scrollHeight);
+              syncFooterAvoid();
+            }));
+          }
         });
       }
 
@@ -176,6 +258,9 @@ const p = cookie[locale].policy;
       if (collapse) {
         collapse.addEventListener('click', () => {
           root.dataset.state = 'minimal';
+          requestAnimationFrame(() => {
+            syncFooterAvoid();
+          });
         });
       }
     }

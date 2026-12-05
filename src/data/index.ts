@@ -1,4 +1,4 @@
-// 内容入口：全部文案来自《狮城医管家用户手册》(2026-11)
+// 内容入口：全部文案来自《狮城医疗管家用户手册》(2026-11)
 // 页面结构：首页 + 四大服务 + 医疗网络 + 会员与费用（唯一收费口径）+ 管理团队 + 感兴趣 + 联系我们
 
 import site from './site';
@@ -40,3 +40,5 @@ export { default as inquiry } from './inquiry';
 export { default as cookie } from './cookie';
 
 export * from './schema';
+export * from './schema-channel';
+export { default as showcase } from './showcase';

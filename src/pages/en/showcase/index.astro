@@ -1,0 +1,15 @@
+---
+import BaseLayout from '../../../layouts/BaseLayout.astro';
+import SiteNav from '../../../components/SiteNav.astro';
+import ContentPage from '../../../components/ContentPage.astro';
+import { showcase, site } from '../../../data';
+
+const locale = 'en' as const;
+const page = showcase[locale];
+const brand = site[locale];
+---
+
+<BaseLayout locale={locale} title={`${brand.name} — ${page.seo.title}`} description={page.seo.description}>
+  <SiteNav slot="nav" locale={locale} />
+  <ContentPage locale={locale} {...page.header} blocks={page.blocks} bottomCta={page.bottomCta} />
+</BaseLayout>

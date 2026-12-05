@@ -1,4 +1,4 @@
-// Source: 《狮城医管家用户手册》(2026-11) —— 全站内容唯一口径
+// Source: 《狮城医疗管家用户手册》(2026-11) —— 全站内容唯一口径
 // 说明：zh / en 双语数据共用以下 interface，保证两侧结构同构、逐字段翻译对照。
 
 /* ============ 1. 品牌与站点 ============ */
@@ -6,7 +6,7 @@
 export interface SiteData {
   /** 品牌名：LIONCARE */
   name: string;
-  /** 品牌副行：Singapore Health Concierge · 狮城医管家 */
+  /** 品牌副行：Singapore Health Concierge · 狮城医疗管家 */
   brandLine: string;
   /** 产品名：家庭医疗管家 / Family Medical Concierge */
   productName: string;

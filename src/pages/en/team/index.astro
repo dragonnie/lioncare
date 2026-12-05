@@ -1,6 +1,7 @@
 ---
 import BaseLayout from '../../../layouts/BaseLayout.astro';
 import SiteNav from '../../../components/SiteNav.astro';
+import ChannelHeader from '../../../components/ChannelHeader.astro';
 import { team, site } from '../../../data';
 
 const locale = 'en' as const;
@@ -12,13 +13,7 @@ const brand = site[locale];
   <SiteNav slot="nav" locale={locale} />
 
   <!-- Page header -->
-  <section class="section section--dark grain">
-    <div class="container container--wide" style="max-width:var(--container-narrow)">
-      <p class="eyebrow"><span class="eyebrow__line"></span>Our management</p>
-      <h1 class="section__title">{s.title}</h1>
-      <p class="section__lede">{s.intro}</p>
-    </div>
-  </section>
+  <ChannelHeader locale={locale} eyebrow="Our management" title={s.title} lede={s.intro} />
 
   <!-- Team members -->
   <section class="section">
@@ -55,16 +50,19 @@ const brand = site[locale];
 
   <!-- How we work -->
   <section class="section section--tint grain">
-    <div class="container container--wide" style="max-width:var(--container-narrow)">
-      <div class="section__head" data-reveal>
+    <div class="container container--narrow">
+      <div class="section__head section__head--band" data-reveal>
         <p class="eyebrow"><span class="eyebrow__line"></span>{s.principles.label}</p>
         <h2 class="section__title">{s.principles.label}</h2>
       </div>
       <ul class="principles-list">
         {s.principles.items.map((item, i) => (
           <li class="principle-item reveal" data-reveal style={`--reveal-order:${i}`}>
-            <h3 class="principle-item__title">{item.title}</h3>
-            <p class="principle-item__text">{item.text}</p>
+            <span class="principle-item__num">{String(i + 1).padStart(2, '0')}</span>
+            <div class="principle-item__body">
+              <h3 class="principle-item__title">{item.title}</h3>
+              <p class="principle-item__text">{item.text}</p>
+            </div>
           </li>
         ))}
       </ul>
@@ -78,17 +76,6 @@ const brand = site[locale];
   background: var(--color-surface);
   border: var(--rule-hairline);
   border-radius: var(--radius-md);
-  opacity: 0;
-  transform: translateY(20px);
-  transition:
-    opacity 0.65s var(--ease-out-expo),
-    transform 0.65s var(--ease-out-expo);
-  transition-delay: calc(var(--reveal-order, 0) * 100ms);
-}
-
-.team-member.is-revealed {
-  opacity: 1;
-  transform: none;
 }
 
 .team-member + .team-member {
@@ -204,51 +191,9 @@ const brand = site[locale];
   border-radius: var(--radius-full);
 }
 
-/* Principles list */
-.principles-list {
-  list-style: none;
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-5);
-  margin: var(--space-5) 0 0;
-  padding: 0;
-}
+/* 原则列表样式已上提至 sections.css 共享类（.principles-list / .principle-item*） */
 
-.principle-item {
-  padding: var(--space-4) var(--space-5);
-  background: var(--color-surface);
-  border: var(--rule-hairline);
-  border-radius: var(--radius-sm);
-  opacity: 0;
-  transform: translateY(14px);
-  transition:
-    opacity 0.55s var(--ease-out-expo),
-    transform 0.55s var(--ease-out-expo);
-  transition-delay: calc(var(--reveal-order, 0) * 70ms);
-}
-
-.principle-item.is-revealed {
-  opacity: 1;
-  transform: none;
-}
-
-.principle-item__title {
-  font-family: var(--font-serif);
-  font-size: var(--text-lg);
-  font-weight: var(--weight-semibold);
-  letter-spacing: var(--tracking-tight);
-  color: var(--color-heading);
-  margin: 0 0 var(--space-2);
-}
-
-.principle-item__text {
-  font-size: var(--text-base);
-  line-height: var(--leading-relaxed);
-  color: var(--color-text-secondary);
-  margin: 0;
-}
-
-@media (max-width: 900px) {
+@media (max-width: 960px) {
   .team-member__head {
     grid-template-columns: 1fr;
     gap: var(--space-4);
@@ -278,18 +223,6 @@ const brand = site[locale];
 
   .team-member__focus-list li {
     font-size: var(--text-xs);
-  }
-
-  .principle-item {
-    padding: var(--space-4) var(--space-5);
-  }
-
-  .principle-item__title {
-    font-size: var(--text-base);
-  }
-
-  .principle-item__text {
-    font-size: var(--text-sm);
   }
 }
 
